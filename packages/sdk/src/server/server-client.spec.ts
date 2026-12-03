@@ -357,6 +357,7 @@ describe("server SDK public HTTP contract", () => {
     ])
   })
   it("rejects credential kinds at construction boundaries", () => {
+    expect(() => new Linea({} as { apiKey: string })).toThrow(/lin_/)
     expect(() => environmentKey("lin_workspace_secret")).toThrow(/lin_env_/)
     expect(() => new Linea({ apiKey: "workspace_secret" })).toThrow(/lin_/)
     expect(() => new Linea({ apiKey: "lin_" })).toThrow(/lin_/)

@@ -27,6 +27,9 @@ export function environmentKey(value: string): EnvironmentKey {
 }
 
 export function workspaceKey(value: string): WorkspaceKey {
+  if (typeof value !== "string") {
+    throw new Error(`Workspace keys must start with ${workspaceKeyPrefix}`)
+  }
   if (value.startsWith(environmentKeyPrefix))
     throw new Error("Environment keys cannot authenticate a Workspace client")
   if (
