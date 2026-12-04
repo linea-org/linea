@@ -52,10 +52,11 @@ function extractErrorMessage(body: unknown, statusText: string): string {
 
 /**
  * The one place every `Linea` resource method routes through. Deliberately has no retry/backoff —
- * the platform API has no server-side rate limiting to protect against, but retrying a
- * non-idempotent call like `POST /v1/triggers/:slug` on a transient 5xx risks a duplicate execution,
- * which is a bigger decision than a v0 client should make silently. Callers who want retries
- * should add their own, scoped to the calls that are actually safe to repeat.
+ * retrying a non-idempotent call like `workflows.run` (`POST /v1/workflows/:id/executions`) on a
+ * transient 5xx or 429 risks a duplicate execution, which is a bigger decision than a v0 client
+ * should make silently. The API does rate-limit (`Retry-After`); `ServerTransport` retries
+ * idempotent calls. Callers who want retries here should add their own, scoped to the calls that
+ * are actually safe to repeat.
  */
 export async function request<T>(config: RequestConfig): Promise<T> {
   const url = `${config.baseUrl.replace(/\/$/, "")}/v1${config.path}${buildQueryString(config.query)}`
