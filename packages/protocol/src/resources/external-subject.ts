@@ -42,7 +42,7 @@ export type ExternalSubjectStatus = z.infer<typeof externalSubjectStatusSchema>
 export type ExternalSubjectMetadata = z.infer<
   typeof externalSubjectMetadataSchema
 >
-export type ProvisionExternalSubject = z.infer<
+export type ProvisionExternalSubject = z.input<
   typeof provisionExternalSubjectSchema
 >
 export type ExternalSubjectProjection = z.infer<typeof externalSubjectSchema>
