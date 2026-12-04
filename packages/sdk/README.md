@@ -293,6 +293,10 @@ if (webhook.envelope) await handle(webhook.envelope)
 return new Response(null, { status: 204 })
 ```
 
+`listWebhookDeliveries` uses the same rule. It returns
+`ReceivedWebhookDelivery` (`envelope` may be null), not protocol
+`WebhookDelivery`, whose envelope is always present.
+
 ## A note on `costMicros`
 
 `Execution.costMicros` and `ExecutionStep.costMicros` are Postgres `bigint`
