@@ -8,6 +8,8 @@ Typed clients for Linea's public `/v1` protocol:
 
 - `Linea` builds, runs and monitors Workflows with a workspace API key.
 - `LineaEnvironmentClient` starts production runs with an Environment key.
+- `LineaConnectionAdminClient` manages Connections with a workspace session
+  cookie (`@linealabs/sdk/server`). Never construct it in a browser bundle.
 - `@linealabs/sdk/user` is the browser, edge and native End-User client.
 - `@linealabs/sdk/webhooks` verifies webhook deliveries.
 
@@ -18,12 +20,14 @@ unencrypted.
 
 ## ⚠️ The root entry point is server-side only
 
-An API key is a bearer credential scoped to your **entire workspace**, with
-no finer-grained permissions. The platform's CORS policy only blocks browser
-requests that carry an `Origin` header — it does nothing to protect a key
-that's embedded in client-side JavaScript. Only construct `Linea` from
-trusted server-side code (a backend service, a script, a CI job) — never
-from code that ships to an end user's device.
+An API key is a bearer credential for your **entire workspace**, minted with
+an explicit list of scopes such as `workflows:read` and `executions:start`.
+It can only call what those scopes allow; it is still a secret. The
+platform's CORS policy only blocks browser requests that carry an `Origin`
+header — it does nothing to protect a key that's embedded in client-side
+JavaScript. Only construct `Linea` from trusted server-side code (a backend
+service, a script, a CI job) — never from code that ships to an end user's
+device.
 
 The separate `@linealabs/sdk/user` entry point is safe for browsers, edge
 runtimes, and React Native. It never accepts an API key.
@@ -210,12 +214,43 @@ const detail = await linea.signals.get(signals[0]!.id)
 await linea.signals.resolve(detail.id)
 ```
 
-## Error handling
+## Connection admin client
 
-Every request throws one of two error types — never a raw `fetch` error (`executions.wait` adds `LineaTimeoutError`):
+`LineaConnectionAdminClient` authenticates with a workspace **session
+cookie**, not an API key. Import it from `@linealabs/sdk/server` and
+construct it only on a trusted server — never in a browser bundle.
 
 ```ts
-import { LineaApiError, LineaNetworkError } from "@linealabs/sdk"
+import { LineaConnectionAdminClient } from "@linealabs/sdk/server"
+
+const admin = new LineaConnectionAdminClient({
+  environmentId: "env_123",
+  sessionCookie: process.env.LINEA_SESSION_COOKIE!,
+})
+const connections = await admin.listConnections()
+```
+
+## Error handling
+
+Workspace and Environment calls throw one of four error types — never a raw
+`fetch` error:
+
+- `LineaApiError` — a non-2xx status, or (on `Linea` workspace helpers) a
+  2xx body that is empty or not JSON
+- `LineaNetworkError` — `fetch` failed, or the response body could not be
+  read. The server may already have answered.
+- `LineaProtocolError` — `ServerTransport` (Environment, Connection-admin,
+  `linea.regressions`, `linea.auditEvents`) got a response that did not
+  match the protocol
+- `LineaTimeoutError` — `executions.wait` hit its deadline
+
+```ts
+import {
+  LineaApiError,
+  LineaNetworkError,
+  LineaProtocolError,
+  LineaTimeoutError,
+} from "@linealabs/sdk"
 
 try {
   await linea.executions.get("does-not-exist")
@@ -227,13 +262,23 @@ try {
     // uniform (a validation failure's `message` can be an array of issues
     // rather than a string), so treat it as `unknown` if you need to inspect it.
   } else if (error instanceof LineaNetworkError) {
-    // The request never reached the server (DNS, connection, timeout).
+    // fetch failed, or the body could not be read after a response.
     console.error(error.message, error.cause)
+  } else if (error instanceof LineaProtocolError) {
+    console.error(error.message, error.cause)
+  } else if (error instanceof LineaTimeoutError) {
+    console.error(error.executionId, error.status)
   } else {
     throw error
   }
 }
 ```
+
+The End-User client (`@linealabs/sdk/user`) throws a separate
+`LineaUserApiError`, `LineaUserNetworkError`, `LineaUserProtocolError`, and
+`LineaUserSessionError` hierarchy. Those classes are not exported from
+`@linealabs/sdk`. They are not the same objects as the workspace errors, so
+`instanceof` fails if the app has two copies of the package.
 
 ## Newer API versions
 
@@ -260,9 +305,13 @@ const dollars = Number(BigInt(execution.costMicros)) / 1_000_000
 
 ## Current limitations
 
-- No retry/backoff — a failed request is never automatically retried.
-  Retrying a non-idempotent call like `workflows.run` risks a duplicate
-  execution, so this is left to the caller.
+- `Linea` helpers that use the workspace request path (`workflows`,
+  `executions`, `signals`, including `workflows.run`) do not retry.
+  Retrying a non-idempotent start risks a duplicate execution, so that is
+  left to the caller. `ServerTransport` (Environment and Connection-admin
+  clients, plus `linea.regressions` and `linea.auditEvents`) retries GET
+  requests and calls that send an idempotency key, up to three total
+  attempts, on 429, 502, 503, and 504, honoring `Retry-After`.
 - `executions.listForWorkflow` is capped at 50 rows server-side with no
   pagination — there's currently no way to read more than that for a single
   workflow.
