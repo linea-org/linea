@@ -235,9 +235,13 @@ const connections = await admin.listConnections()
 Workspace and Environment calls throw one of four error types — never a raw
 `fetch` error:
 
-- `LineaApiError` — the server responded with a non-2xx status
-- `LineaNetworkError` — the request never reached the server
-- `LineaProtocolError` — the response did not match the protocol
+- `LineaApiError` — a non-2xx status, or (on `Linea` workspace helpers) a
+  2xx body that is empty or not JSON
+- `LineaNetworkError` — `fetch` failed, or the response body could not be
+  read. The server may already have answered.
+- `LineaProtocolError` — `ServerTransport` (Environment, Connection-admin,
+  `linea.regressions`, `linea.auditEvents`) got a response that did not
+  match the protocol
 - `LineaTimeoutError` — `executions.wait` hit its deadline
 
 ```ts
@@ -258,7 +262,7 @@ try {
     // uniform (a validation failure's `message` can be an array of issues
     // rather than a string), so treat it as `unknown` if you need to inspect it.
   } else if (error instanceof LineaNetworkError) {
-    // The request never reached the server (DNS, connection, timeout).
+    // fetch failed, or the body could not be read after a response.
     console.error(error.message, error.cause)
   } else if (error instanceof LineaProtocolError) {
     console.error(error.message, error.cause)
@@ -301,11 +305,13 @@ const dollars = Number(BigInt(execution.costMicros)) / 1_000_000
 
 ## Current limitations
 
-- `Linea` workspace helpers such as `workflows.run` do not retry. Retrying a
-  non-idempotent start risks a duplicate execution, so that is left to the
-  caller. `ServerTransport` (Environment and Connection-admin clients)
-  retries GET requests and calls that send an idempotency key, up to three
-  times, on 429, 502, 503, and 504, honoring `Retry-After`.
+- `Linea` helpers that use the workspace request path (`workflows`,
+  `executions`, `signals`, including `workflows.run`) do not retry.
+  Retrying a non-idempotent start risks a duplicate execution, so that is
+  left to the caller. `ServerTransport` (Environment and Connection-admin
+  clients, plus `linea.regressions` and `linea.auditEvents`) retries GET
+  requests and calls that send an idempotency key, up to three total
+  attempts, on 429, 502, 503, and 504, honoring `Retry-After`.
 - `executions.listForWorkflow` is capped at 50 rows server-side with no
   pagination — there's currently no way to read more than that for a single
   workflow.
