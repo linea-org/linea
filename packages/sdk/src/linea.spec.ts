@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest"
 import { Linea } from "./linea.js"
 import { LineaApiError, LineaTimeoutError } from "./http/errors.js"
-import { nextExecutionsCursor } from "./types/index.js"
+import { nextExecutionsCursor } from "./types/execution.js"
 import type {
   Execution,
   ExecutionDetail,

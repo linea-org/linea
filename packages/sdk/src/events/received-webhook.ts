@@ -34,4 +34,4 @@ export const receivedDeliverySchema = webhookDeliverySchema.extend({
 })
 
 /** `envelope` is null for an event type this version of the SDK does not know. */
-export type WebhookDelivery = z.infer<typeof receivedDeliverySchema>
+export type ReceivedWebhookDelivery = z.infer<typeof receivedDeliverySchema>
