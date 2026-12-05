@@ -296,7 +296,8 @@ function curlExample(operation) {
   const query = requiredNames(operation.request.query)
     .map((name) => `${name}=$${environmentName(name)}`)
     .join("&")
-  const url = `${apiOrigin}${path}${query ? `?${query}` : ""}`
+  const queryString = query ? "?" + query : ""
+  const url = `${apiOrigin}${path}${queryString}`
   const lines = [
     `curl --request ${operation.method} \"${url}\"`,
     `--header \"Authorization: Bearer ${credential}\"`,
