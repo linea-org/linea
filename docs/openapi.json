@@ -491,7 +491,7 @@
     }
   },
   "info": {
-    "description": "Generated from @linealabs/protocol's public operation registry.",
+    "description": "The public /v1 API of Linea, generated from @linealabs/protocol's operation registry. Early access: the hosted API at https://api.getlinea.app is not generally available yet.",
     "title": "Linea Public API",
     "version": "1.0.0"
   },
@@ -15693,7 +15693,7 @@
   },
   "servers": [
     {
-      "url": "https://api.linea.dev"
+      "url": "https://api.getlinea.app"
     }
   ],
   "tags": [

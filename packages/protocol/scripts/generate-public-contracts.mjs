@@ -10,6 +10,8 @@ const repository = resolve(import.meta.dirname, "../../..")
 const openapiPath = resolve(repository, "docs/openapi.json")
 const routesPath = resolve(repository, "docs/route-reference.md")
 const checking = process.argv.includes("--check")
+// The hosted API is not live yet; this is where it will be served from.
+const apiOrigin = "https://api.getlinea.app"
 
 function ordered(value) {
   if (Array.isArray(value)) return value.map(ordered)
@@ -204,10 +206,9 @@ function generateOpenapi() {
       info: {
         title: "Linea Public API",
         version: "1.0.0",
-        description:
-          "Generated from @linealabs/protocol's public operation registry.",
+        description: `The public /v1 API of Linea, generated from @linealabs/protocol's operation registry. Early access: the hosted API at ${apiOrigin} is not generally available yet.`,
       },
-      servers: [{ url: "https://api.linea.dev" }],
+      servers: [{ url: apiOrigin }],
       tags: [
         { name: "control", description: "Trusted Operator control plane" },
         { name: "end_user", description: "Proof-bound End-User plane" },
@@ -295,7 +296,8 @@ function curlExample(operation) {
   const query = requiredNames(operation.request.query)
     .map((name) => `${name}=$${environmentName(name)}`)
     .join("&")
-  const url = `https://api.linea.dev${path}${query ? `?${query}` : ""}`
+  const queryString = query ? "?" + query : ""
+  const url = `${apiOrigin}${path}${queryString}`
   const lines = [
     `curl --request ${operation.method} \"${url}\"`,
     `--header \"Authorization: Bearer ${credential}\"`,
