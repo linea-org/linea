@@ -1613,7 +1613,7 @@ await client.listAuditEvents(/* typed arguments */)
 ### cURL
 
 ```sh
-curl --request GET "https://api.linea.dev/v1/environments/$ENVIRONMENT_ID/audit-events" \
+curl --request GET "https://api.getlinea.app/v1/environments/$ENVIRONMENT_ID/audit-events" \
   --header "Authorization: Bearer $LINEA_ENVIRONMENT_KEY"
 ```
 
@@ -1920,7 +1920,7 @@ await client.auditEvents.list(/* typed arguments */)
 ### cURL
 
 ```sh
-curl --request GET "https://api.linea.dev/v1/audit-events" \
+curl --request GET "https://api.getlinea.app/v1/audit-events" \
   --header "Authorization: Bearer $LINEA_WORKSPACE_KEY"
 ```
 
@@ -4367,7 +4367,7 @@ await client.provisionSubject(/* typed arguments */)
 ### cURL
 
 ```sh
-curl --request POST "https://api.linea.dev/v1/environments/$ENVIRONMENT_ID/subjects" \
+curl --request POST "https://api.getlinea.app/v1/environments/$ENVIRONMENT_ID/subjects" \
   --header "Authorization: Bearer $LINEA_ENVIRONMENT_KEY" \
   --header 'Content-Type: application/json' \
   --data "$REQUEST_JSON"
@@ -4660,7 +4660,7 @@ await client.createConversation(/* typed arguments */)
 ### cURL
 
 ```sh
-curl --request POST "https://api.linea.dev/v1/environments/$ENVIRONMENT_ID/conversations" \
+curl --request POST "https://api.getlinea.app/v1/environments/$ENVIRONMENT_ID/conversations" \
   --header "Authorization: Bearer $LINEA_ENVIRONMENT_KEY" \
   --header "idempotency-key: $IDEMPOTENCY_KEY" \
   --header 'Content-Type: application/json' \
@@ -4909,7 +4909,7 @@ await client.listConversations(/* typed arguments */)
 ### cURL
 
 ```sh
-curl --request GET "https://api.linea.dev/v1/environments/$ENVIRONMENT_ID/conversations" \
+curl --request GET "https://api.getlinea.app/v1/environments/$ENVIRONMENT_ID/conversations" \
   --header "Authorization: Bearer $LINEA_ENVIRONMENT_KEY"
 ```
 
@@ -5124,7 +5124,7 @@ await client.getConversation(/* typed arguments */)
 ### cURL
 
 ```sh
-curl --request GET "https://api.linea.dev/v1/environments/$ENVIRONMENT_ID/conversations/$CONVERSATION_ID" \
+curl --request GET "https://api.getlinea.app/v1/environments/$ENVIRONMENT_ID/conversations/$CONVERSATION_ID" \
   --header "Authorization: Bearer $LINEA_ENVIRONMENT_KEY"
 ```
 
@@ -5570,7 +5570,7 @@ await client.startExecution(/* typed arguments */)
 ### cURL
 
 ```sh
-curl --request POST "https://api.linea.dev/v1/environments/$ENVIRONMENT_ID/executions" \
+curl --request POST "https://api.getlinea.app/v1/environments/$ENVIRONMENT_ID/executions" \
   --header "Authorization: Bearer $LINEA_ENVIRONMENT_KEY" \
   --header "idempotency-key: $IDEMPOTENCY_KEY" \
   --header 'Content-Type: application/json' \
@@ -5959,7 +5959,7 @@ await client.getExecution(/* typed arguments */)
 ### cURL
 
 ```sh
-curl --request GET "https://api.linea.dev/v1/executions/$EXECUTION_ID" \
+curl --request GET "https://api.getlinea.app/v1/executions/$EXECUTION_ID" \
   --header "Authorization: Bearer $LINEA_ENVIRONMENT_KEY"
 ```
 
@@ -6353,7 +6353,7 @@ await client.cancelExecution(/* typed arguments */)
 ### cURL
 
 ```sh
-curl --request POST "https://api.linea.dev/v1/executions/$EXECUTION_ID/cancel" \
+curl --request POST "https://api.getlinea.app/v1/executions/$EXECUTION_ID/cancel" \
   --header "Authorization: Bearer $LINEA_ENVIRONMENT_KEY" \
   --header "idempotency-key: $IDEMPOTENCY_KEY"
 ```
@@ -10217,7 +10217,7 @@ await client.listWebhookDeliveries(/* typed arguments */)
 ### cURL
 
 ```sh
-curl --request GET "https://api.linea.dev/v1/environments/$ENVIRONMENT_ID/webhook-deliveries" \
+curl --request GET "https://api.getlinea.app/v1/environments/$ENVIRONMENT_ID/webhook-deliveries" \
   --header "Authorization: Bearer $LINEA_ENVIRONMENT_KEY"
 ```
 
@@ -10402,7 +10402,7 @@ await client.regressions.listCases(/* typed arguments */)
 ### cURL
 
 ```sh
-curl --request GET "https://api.linea.dev/v1/workflows/$WORKFLOW_ID/regression-cases" \
+curl --request GET "https://api.getlinea.app/v1/workflows/$WORKFLOW_ID/regression-cases" \
   --header "Authorization: Bearer $LINEA_WORKSPACE_KEY"
 ```
 
@@ -11074,7 +11074,7 @@ await client.regressions.listRuns(/* typed arguments */)
 ### cURL
 
 ```sh
-curl --request GET "https://api.linea.dev/v1/workflows/$WORKFLOW_ID/regression-runs" \
+curl --request GET "https://api.getlinea.app/v1/workflows/$WORKFLOW_ID/regression-runs" \
   --header "Authorization: Bearer $LINEA_WORKSPACE_KEY"
 ```
 
@@ -11415,6 +11415,6 @@ await client.regressions.getRun(/* typed arguments */)
 ### cURL
 
 ```sh
-curl --request GET "https://api.linea.dev/v1/workflows/$WORKFLOW_ID/regression-runs/$ID" \
+curl --request GET "https://api.getlinea.app/v1/workflows/$WORKFLOW_ID/regression-runs/$ID" \
   --header "Authorization: Bearer $LINEA_WORKSPACE_KEY"
 ```
