@@ -3,15 +3,21 @@
   "version": "0.0.1",
   "private": true,
   "type": "module",
+  "scripts": {
+    "build": "node ../dev-server.mjs build",
+    "start": "node ../dev-server.mjs start",
+    "typecheck": "tsc --noEmit"
+  },
   "dependencies": {
-    "@linealabs/sdk": "0.1.0",
-    "@linealabs/sdk-react": "0.1.0",
+    "@linealabs/sdk": "workspace:*",
+    "@linealabs/sdk-react": "workspace:*",
     "react": "^19.2.6",
     "react-dom": "^19.2.6"
   },
   "devDependencies": {
     "@types/react": "^19",
     "@types/react-dom": "^19",
+    "esbuild": "^0.28.2",
     "typescript": "^6"
   }
 }

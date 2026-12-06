@@ -1,0 +1,98 @@
+// Shared by the browser examples: `build` writes a static site to dist/, `start` serves it with esbuild's own dev server (rebuilt on every request).
+import { execFileSync } from "node:child_process"
+import { copyFileSync, existsSync, readFileSync } from "node:fs"
+import { createRequire } from "node:module"
+import { basename, join } from "node:path"
+import { pathToFileURL } from "node:url"
+
+// esbuild is each example's own dependency, so resolve it from the example, not from this shared file.
+const esbuildPath = createRequire(join(process.cwd(), "package.json")).resolve(
+  "esbuild"
+)
+const { build, context } = await import(pathToFileURL(esbuildPath).href)
+
+const [command] = process.argv.slice(2)
+if (command !== "build" && command !== "start") {
+  console.error("Usage: node ../dev-server.mjs build|start")
+  process.exit(2)
+}
+
+const example = basename(process.cwd())
+const environmentId = process.env.LINEA_ENVIRONMENT_ID ?? ""
+const apiUrl = process.env.LINEA_API_URL ?? ""
+const port = Number(process.env.PORT ?? 4100)
+const host = "127.0.0.1"
+// Must be `localhost`, not 127.0.0.1: it is the origin the Environment trusts and the identity provider redirects to.
+const origin = `http://localhost:${port}`
+
+if (command === "start" && !environmentId) {
+  console.error(
+    [
+      `${example} needs a Linea Environment before it can start. This value is not set:`,
+      "  LINEA_ENVIRONMENT_ID  the Environment ID, shown in the Linea UI",
+      "",
+      "Optional:",
+      "  LINEA_API_URL  the Linea API to call (default: the SDK's own default, https://api.getlinea.app); http is accepted for localhost only",
+      "  PORT           where to listen (default: 4100)",
+      "",
+      `In that Environment's trust settings, add ${origin} to Allowed browser origins and Allowed redirect origins,`,
+      `configure your identity provider and register ${origin}/ as a redirect URI there.`,
+      "The Linea SDK packages are not published yet and the hosted API is early access, so there is no local stand-in.",
+      "See examples/README.md.",
+    ].join("\n")
+  )
+  process.exit(1)
+}
+
+// In this repository the SDK packages are linked from source and must be built before the example can import them. `pnpm build` already does this, so only `start` does it itself; a packed copy (the pack test) has no workspace and installs built tarballs.
+const workspaceRoot = join(import.meta.dirname, "..")
+if (
+  command === "start" &&
+  existsSync(join(workspaceRoot, "pnpm-workspace.yaml"))
+) {
+  const name = JSON.parse(readFileSync("package.json", "utf8")).name
+  execFileSync("pnpm", ["--filter", `${name}^...`, "build"], {
+    cwd: workspaceRoot,
+    stdio: "inherit",
+    shell: process.platform === "win32",
+  })
+}
+
+const entryPoint = ["src/main.tsx", "src/main.ts"].find((file) =>
+  existsSync(file)
+)
+if (!entryPoint)
+  throw new Error(`${example} has no src/main.ts or src/main.tsx`)
+
+const options = {
+  entryPoints: [entryPoint],
+  bundle: true,
+  format: "esm",
+  target: "es2022",
+  platform: "browser",
+  loader: { ".ttf": "dataurl", ".woff": "dataurl", ".woff2": "dataurl" },
+  // Public values only: both end up in the browser bundle.
+  define: {
+    LINEA_ENVIRONMENT_ID: JSON.stringify(environmentId),
+    LINEA_API_URL: JSON.stringify(apiUrl),
+  },
+  entryNames: "main",
+}
+
+if (command === "build") {
+  await build({ ...options, outdir: "dist", logLevel: "warning" })
+  copyFileSync(join("public", "index.html"), join("dist", "index.html"))
+  console.log(`Built ${example} into dist/`)
+} else {
+  const server = await (
+    await context({
+      ...options,
+      outdir: "public",
+      write: false,
+      logLevel: "warning",
+    })
+  ).serve({ host, port, servedir: "public" })
+  console.log(
+    `Serving ${example} at ${origin} (listening on ${server.hosts[0]}:${server.port})`
+  )
+}

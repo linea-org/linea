@@ -9,7 +9,7 @@ import {
 } from "node:fs"
 import { tmpdir } from "node:os"
 import { join, resolve } from "node:path"
-import { buildSync } from "esbuild"
+import { verifyBrowserExample } from "../../../examples/verify-start.mjs"
 
 const repository = resolve(import.meta.dirname, "../../..")
 const temporary = mkdtempSync(join(tmpdir(), "linealabs-sdk-browser-"))
@@ -36,37 +36,43 @@ try {
   )
   const sdkArchive = archives.find((file) => file.startsWith("linealabs-sdk-"))
   if (!sdkArchive) throw new Error("Packed archives are missing")
-  cpSync(resolve(repository, "examples/sdk-browser"), temporary, {
+  // The example keeps its place under examples/ because its scripts use the shared ../dev-server.mjs.
+  const exampleDirectory = join(temporary, "examples", "sdk-browser")
+  cpSync(resolve(repository, "examples/sdk-browser"), exampleDirectory, {
     recursive: true,
   })
+  cpSync(
+    resolve(repository, "examples/dev-server.mjs"),
+    join(temporary, "examples", "dev-server.mjs")
+  )
   const packageJson = JSON.parse(
-    readFileSync(join(temporary, "package.json"), "utf8")
+    readFileSync(join(exampleDirectory, "package.json"), "utf8")
   )
   packageJson.dependencies["@linealabs/sdk"] =
     `file:${join(temporary, sdkArchive)}`
   writeFileSync(
-    join(temporary, "package.json"),
+    join(exampleDirectory, "package.json"),
     JSON.stringify(packageJson, null, 2)
   )
+  // Without a lockfile the install floats to whatever the registry lists, including versions published minutes ago and not yet installable.
+  writeFileSync(join(exampleDirectory, ".npmrc"), "minimum-release-age=1440\n")
   execFileSync(
     pnpmCommand,
     pnpmArguments(["install", "--ignore-scripts", "--no-lockfile"]),
-    { cwd: temporary, stdio: "inherit" }
+    { cwd: exampleDirectory, stdio: "inherit" }
   )
-  const typescript = resolve(temporary, "node_modules/typescript/bin/tsc")
-  execFileSync(process.execPath, [typescript, "--project", "tsconfig.json"], {
-    cwd: temporary,
+  execFileSync(pnpmCommand, pnpmArguments(["run", "typecheck"]), {
+    cwd: exampleDirectory,
     stdio: "inherit",
   })
-  buildSync({
-    absWorkingDir: temporary,
-    entryPoints: ["src/main.ts"],
-    bundle: true,
-    platform: "browser",
-    format: "esm",
-    outfile: "bundle.js",
+  await verifyBrowserExample({
+    directory: exampleDirectory,
+    pnpmCommand,
+    pnpmArguments,
+    rootMarkup: 'id="app"',
+    bundleIncludes: ["/v1/user/approval-requests"],
   })
-  const bundle = readFileSync(join(temporary, "bundle.js"), "utf8")
+  const bundle = readFileSync(join(exampleDirectory, "dist/main.js"), "utf8")
   if (!bundle.includes("/v1/user/approval-requests")) {
     throw new Error("Packed browser example omitted the public approval route")
   }
