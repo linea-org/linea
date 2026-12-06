@@ -162,9 +162,25 @@ describe("Linea", () => {
         method: "POST",
         body: JSON.stringify({
           triggerPayload: { ticket: "T-1" },
+          environment: "dev",
           externalSubjectId: "user-1",
         }),
       })
+    })
+    it("starts in the dev Environment unless one is given", async () => {
+      const fetchSpy = vi
+        .spyOn(globalThis, "fetch")
+        .mockImplementation(() =>
+          Promise.resolve(jsonResponse(fixtureExecution()))
+        )
+      await client().workflows.run("wf-1")
+      expect(lastCall(fetchSpy).body).toBe(
+        JSON.stringify({ environment: "dev" })
+      )
+      await client().workflows.run("wf-1", { environment: "production" })
+      expect(lastCall(fetchSpy).body).toBe(
+        JSON.stringify({ environment: "production" })
+      )
     })
     it("surfaces an unpublished workflow as LineaApiError", async () => {
       vi.spyOn(globalThis, "fetch").mockResolvedValue(
@@ -187,6 +203,8 @@ describe("Linea", () => {
         nodeConfigs: {},
         replayable: false,
         waitingNodes: [],
+        nestedAgents: [],
+        traceContentRestricted: false,
       }
     }
     it("polls until the execution finishes", async () => {
@@ -243,6 +261,16 @@ describe("Linea", () => {
           { nodeId: "n2", type: "agent" },
         ],
         pausedAtNode: { nodeId: "n1", type: "wait" },
+        nestedAgents: [
+          {
+            nodeId: "n2",
+            executionId: "exec-2",
+            agentId: "agent-1",
+            agentVersionId: "agentv-1",
+            status: "running",
+          },
+        ],
+        traceContentRestricted: false,
       }
       const fetchSpy = vi
         .spyOn(globalThis, "fetch")

@@ -90,6 +90,15 @@ export const workspaceExecutionStepSchema = z.object({
 
 const waitingNodeSchema = z.object({ nodeId: z.string(), type: z.string() })
 
+/** An Agent run a workflow's agent node started, linked to the Execution that holds its own trace. */
+export const workspaceNestedAgentSchema = z.object({
+  nodeId: z.string(),
+  executionId: z.string(),
+  agentId: z.string(),
+  agentVersionId: z.string(),
+  status: workspaceExecutionStatusSchema,
+})
+
 export const workspaceExecutionDetailSchema = z.object({
   execution: workspaceExecutionSchema,
   steps: z.array(workspaceExecutionStepSchema),
@@ -98,6 +107,10 @@ export const workspaceExecutionDetailSchema = z.object({
   waitingNodes: z.array(waitingNodeSchema),
   /** The first of `waitingNodes`. */
   pausedAtNode: waitingNodeSchema.optional(),
+  nestedAgents: z.array(workspaceNestedAgentSchema),
+  /** True when the caller is below admin and the run came from an End User: step content and the
+   * run output are removed from the trace. */
+  traceContentRestricted: z.boolean(),
 })
 
 export const workspaceExecutionPageSchema = z.object({
@@ -148,6 +161,7 @@ export type WorkspaceExecutionWithWorkflow = z.infer<
 export type WorkspaceExecutionStep = z.infer<
   typeof workspaceExecutionStepSchema
 >
+export type WorkspaceNestedAgent = z.infer<typeof workspaceNestedAgentSchema>
 export type WorkspaceExecutionDetail = z.infer<
   typeof workspaceExecutionDetailSchema
 >
