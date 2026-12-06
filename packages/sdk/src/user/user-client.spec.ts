@@ -331,6 +331,139 @@ describe("browser end-user client", () => {
     expect(idempotencyKeys).toHaveLength(2)
     expect(idempotencyKeys[0]).toBe(idempotencyKeys[1])
   })
+  describe("caller-supplied idempotency keys", () => {
+    const resourceEnvironmentId = "80000000-0000-4000-8000-000000000008"
+    const resourceSubjectId = "90000000-0000-4000-8000-000000000009"
+    const decision = {
+      id: "50000000-0000-4000-8000-000000000005",
+      outcome: "approved",
+      reason: "human",
+      comment: null,
+      decidedAt: "2026-09-18T00:00:00.000Z",
+    }
+    const projection = {
+      id: conversationId,
+      environmentId: resourceEnvironmentId,
+      workflowId: "50000000-0000-4000-8000-000000000005",
+      externalSubjectId: resourceSubjectId,
+      externalThreadKey: null,
+      title: null,
+      metadata: {},
+      environment: "production",
+      status: "active",
+      lastActivityAt: "2026-09-18T00:00:00.000Z",
+      createdAt: "2026-09-18T00:00:00.000Z",
+      updatedAt: "2026-09-18T00:00:00.000Z",
+    }
+    const message = {
+      id: "20000000-0000-4000-8000-000000000002",
+      conversationId,
+      clientMessageId: null,
+      executionId: null,
+      respondsToMessageId: null,
+      sequence: 1,
+      role: "user",
+      content: "Ship it",
+      createdAt: "2026-09-18T00:00:00.000Z",
+    }
+    const startedExecution = {
+      id: executionId,
+      environmentId: resourceEnvironmentId,
+      workflowId: "50000000-0000-4000-8000-000000000005",
+      externalSubjectId: resourceSubjectId,
+      conversationId,
+      status: "running",
+      output: null,
+      error: null,
+      createdAt: "2026-09-18T00:00:00.000Z",
+      startedAt: "2026-09-18T00:00:01.000Z",
+      completedAt: null,
+    }
+    const calls = [
+      [
+        "createConversation",
+        (client: LineaUserClient, options?: { idempotencyKey?: string }) =>
+          client.createConversation(
+            {
+              workflowId: "50000000-0000-4000-8000-000000000005",
+              metadata: {},
+            },
+            options
+          ),
+      ],
+      [
+        "sendMessage",
+        (client: LineaUserClient, options?: { idempotencyKey?: string }) =>
+          client.sendMessage(conversationId, { content: "Ship it" }, options),
+      ],
+      [
+        "startExecution",
+        (client: LineaUserClient, options?: { idempotencyKey?: string }) =>
+          client.startExecution(
+            {
+              workflowId: "50000000-0000-4000-8000-000000000005",
+              conversationId,
+              input: {},
+            },
+            options
+          ),
+      ],
+      [
+        "decide",
+        (client: LineaUserClient, options?: { idempotencyKey?: string }) =>
+          client.decide(approvalRequestId, { decision: "approved" }, options),
+      ],
+    ] as const
+
+    function respond(path: string): Response {
+      if (path.endsWith("/decisions")) return jsonResponse(decision, 201)
+      if (path.endsWith("/messages")) return jsonResponse(message, 201)
+      if (path.endsWith("/executions")) {
+        return jsonResponse(startedExecution, 201)
+      }
+      return jsonResponse(projection, 201)
+    }
+
+    it.each(calls)("%s sends the key the caller supplied", async (_, call) => {
+      const keys: (string | undefined)[] = []
+      const { client } = await authenticatedClient((path, init) => {
+        keys.push((init.headers as Record<string, string>)["Idempotency-Key"])
+        return respond(path)
+      })
+      await call(client, { idempotencyKey: "caller-key-1" })
+      expect(keys).toEqual(["caller-key-1"])
+    })
+    it.each(calls)(
+      "%s still generates a fresh key per call by default",
+      async (_, call) => {
+        const keys: (string | undefined)[] = []
+        const { client } = await authenticatedClient((path, init) => {
+          keys.push((init.headers as Record<string, string>)["Idempotency-Key"])
+          return respond(path)
+        })
+        await call(client)
+        await call(client, {})
+        expect(keys).toHaveLength(2)
+        expect(keys[0]).toBeTruthy()
+        expect(keys[1]).toBeTruthy()
+        expect(keys[0]).not.toBe(keys[1])
+      }
+    )
+    it("keeps a caller-supplied key when the first attempt is lost", async () => {
+      const keys: (string | undefined)[] = []
+      const { client } = await authenticatedClient((path, init) => {
+        keys.push((init.headers as Record<string, string>)["Idempotency-Key"])
+        if (keys.length === 1) throw new TypeError("connection lost")
+        return respond(path)
+      })
+      await client.decide(
+        approvalRequestId,
+        { decision: "approved" },
+        { idempotencyKey: "caller-key-2" }
+      )
+      expect(keys).toEqual(["caller-key-2", "caller-key-2"])
+    })
+  })
   it("revokes and removes opaque session state", async () => {
     const { client } = await authenticatedClient(
       () => new Response(null, { status: 204 })

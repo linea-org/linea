@@ -1,3 +1,5 @@
+"use client"
+
 import { useRenderTool } from "@copilotkit/react-core/v2"
 import { z } from "zod"
 import {

@@ -1,3 +1,5 @@
+"use client"
+
 import { useState, type ReactNode } from "react"
 import type { ApprovalRequest as ApprovalRequestResource } from "@linealabs/sdk/user"
 

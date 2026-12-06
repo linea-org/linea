@@ -131,6 +131,10 @@ export type LineaUserClientOptions = {
   proofKeys?: LineaUserProofKeyStore
 }
 
+/** Same option as the Environment client. Reuse one key to replay a call whose response was lost or that was submitted twice. */
+export type IdempotencyOptions = {
+  idempotencyKey?: string
+}
 export type StartAuthorizationInput = { redirectUri: string }
 export type CompleteAuthorizationInput = { code: string; state: string }
 export type LineaUserSession = {
@@ -456,7 +460,8 @@ export class LineaUserClient {
   }
 
   async createConversation(
-    input: CreateEndUserConversation
+    input: CreateEndUserConversation,
+    options: IdempotencyOptions = {}
   ): Promise<ConversationProjection> {
     const body = createEndUserConversationOperation.request.body.parse(input)
     return this.authorizedJson(
@@ -465,7 +470,7 @@ export class LineaUserClient {
       body,
       createEndUserConversationOperation.response.body,
       undefined,
-      randomId(this.cryptoImplementation)
+      this.idempotencyKey(options)
     )
   }
 
@@ -498,7 +503,8 @@ export class LineaUserClient {
 
   sendMessage(
     conversationId: string,
-    input: CreateMessage
+    input: CreateMessage,
+    options: IdempotencyOptions = {}
   ): Promise<MessageProjection> {
     const path = this.path(
       createEndUserMessageOperation.path,
@@ -512,7 +518,7 @@ export class LineaUserClient {
       body,
       createEndUserMessageOperation.response.body,
       undefined,
-      randomId(this.cryptoImplementation)
+      this.idempotencyKey(options)
     )
   }
 
@@ -536,7 +542,8 @@ export class LineaUserClient {
   }
 
   async startExecution(
-    input: StartEndUserExecution
+    input: StartEndUserExecution,
+    options: IdempotencyOptions = {}
   ): Promise<LineaExecutionHandle> {
     const body = startEndUserExecutionOperation.request.body.parse(input)
     const execution = await this.authorizedJson(
@@ -545,7 +552,7 @@ export class LineaUserClient {
       body,
       startEndUserExecutionOperation.response.body,
       undefined,
-      randomId(this.cryptoImplementation)
+      this.idempotencyKey(options)
     )
     return this.executionHandle(execution)
   }
@@ -611,7 +618,8 @@ export class LineaUserClient {
 
   decide(
     approvalRequestId: string,
-    input: DecideApprovalRequest
+    input: DecideApprovalRequest,
+    options: IdempotencyOptions = {}
   ): Promise<ApprovalDecision> {
     const path = this.path(
       decideEndUserApprovalRequestOperation.path,
@@ -625,7 +633,7 @@ export class LineaUserClient {
       body,
       decideEndUserApprovalRequestOperation.response.body,
       undefined,
-      randomId(this.cryptoImplementation)
+      this.idempotencyKey(options)
     )
   }
 
@@ -927,6 +935,10 @@ export class LineaUserClient {
       () => undefined
     )
     return result
+  }
+
+  private idempotencyKey(options: IdempotencyOptions): string {
+    return options.idempotencyKey ?? randomId(this.cryptoImplementation)
   }
 
   private path(template: string, name: string, value: string): string {
