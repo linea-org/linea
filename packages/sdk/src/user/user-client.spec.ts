@@ -449,6 +449,24 @@ describe("browser end-user client", () => {
         expect(keys[0]).not.toBe(keys[1])
       }
     )
+    it("newIdempotencyKey draws from the crypto the client was given", () => {
+      const getRandomValues = vi.fn((array: Uint8Array<ArrayBuffer>) =>
+        globalThis.crypto.getRandomValues(array)
+      )
+      const client = new LineaUserClient({
+        environmentId,
+        baseUrl: "https://api.example",
+        fetch: vi.fn(),
+        crypto: {
+          subtle: globalThis.crypto.subtle,
+          getRandomValues,
+        } as unknown as Crypto,
+      })
+      const first = client.newIdempotencyKey()
+      expect(first).toBeTruthy()
+      expect(client.newIdempotencyKey()).not.toBe(first)
+      expect(getRandomValues).toHaveBeenCalledTimes(2)
+    })
     it("keeps a caller-supplied key when the first attempt is lost", async () => {
       const keys: (string | undefined)[] = []
       const { client } = await authenticatedClient((path, init) => {

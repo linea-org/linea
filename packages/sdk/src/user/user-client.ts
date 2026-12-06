@@ -937,8 +937,13 @@ export class LineaUserClient {
     return result
   }
 
+  /** A key from the client's own Web Crypto, for callers that reuse one key across attempts. */
+  newIdempotencyKey(): string {
+    return randomId(this.cryptoImplementation)
+  }
+
   private idempotencyKey(options: IdempotencyOptions): string {
-    return options.idempotencyKey ?? randomId(this.cryptoImplementation)
+    return options.idempotencyKey ?? this.newIdempotencyKey()
   }
 
   private path(template: string, name: string, value: string): string {

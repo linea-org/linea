@@ -1,5 +1,6 @@
 import { act, renderHook, waitFor } from "@testing-library/react"
 import { http, HttpResponse } from "msw"
+import type { LineaUserClient } from "@linealabs/sdk/user"
 import type { ReactNode } from "react"
 import { describe, expect, it, vi } from "vitest"
 import {
@@ -35,6 +36,20 @@ function deferred<T>(): { promise: Promise<T>; resolve: (value: T) => void } {
   }
 }
 
+const approvedDecision = {
+  id: "60000000-0000-4000-8000-000000000006",
+  outcome: "approved",
+  reason: "human",
+  comment: null,
+  decidedAt: "2026-09-18T12:02:00.000Z",
+}
+
+function providerFor(client: LineaUserClient) {
+  return function wrapper({ children }: { children: ReactNode }): ReactNode {
+    return <LineaUserProvider client={client}>{children}</LineaUserProvider>
+  }
+}
+
 describe("headless React hooks", () => {
   it("refreshes shared reviewer approvals without requester stream events", async () => {
     const intervals = vi.spyOn(globalThis, "setInterval")
@@ -50,9 +65,7 @@ describe("headless React hooks", () => {
       http.get(`${apiBaseUrl}/v1/user/events`, () => stream.promise)
     )
     const client = await authenticatedClient()
-    function wrapper({ children }: { children: ReactNode }) {
-      return <LineaUserProvider client={client}>{children}</LineaUserProvider>
-    }
+    const wrapper = providerFor(client)
     const { result, unmount } = renderHook(() => useApprovalRequests(), {
       wrapper,
     })
@@ -99,9 +112,7 @@ describe("headless React hooks", () => {
       )
     )
     const client = await authenticatedClient()
-    function wrapper({ children }: { children: ReactNode }): ReactNode {
-      return <LineaUserProvider client={client}>{children}</LineaUserProvider>
-    }
+    const wrapper = providerFor(client)
     const { result } = renderHook(() => useConversation(conversationId), {
       wrapper,
     })
@@ -136,9 +147,7 @@ describe("headless React hooks", () => {
       )
     )
     const client = await authenticatedClient()
-    function wrapper({ children }: { children: ReactNode }): ReactNode {
-      return <LineaUserProvider client={client}>{children}</LineaUserProvider>
-    }
+    const wrapper = providerFor(client)
     const executionHook = renderHook(() => useExecution(executionId), {
       wrapper,
     })
@@ -157,6 +166,15 @@ describe("headless React hooks", () => {
     expect(decisionHook.result.current.error).toBeUndefined()
   })
   describe("useExecution follows the run", () => {
+    const otherExecutionId = "d0000000-0000-4000-8000-00000000000d"
+    const succeeded = {
+      ...execution,
+      status: "succeeded",
+      completedAt: "2026-09-18T12:05:00.000Z",
+    }
+    const executionUrl = `${apiBaseUrl}/v1/user/executions/${executionId}`
+    const eventsUrl = `${apiBaseUrl}/v1/user/events`
+
     function finishedEvent(id: string, finishedExecutionId: string): string {
       const envelope = {
         id,
@@ -172,42 +190,82 @@ describe("headless React hooks", () => {
       }
       return `id: ${id}\nevent: execution.completed\ndata: ${JSON.stringify(envelope)}\n\n`
     }
-    const succeeded = {
-      ...execution,
-      status: "succeeded",
-      completedAt: "2026-09-18T12:05:00.000Z",
+    // The body stays open after the chunks, like a live connection.
+    function liveStream(...chunks: string[]): Response {
+      const encoder = new TextEncoder()
+      // A comment line makes the headers reach the client before any event.
+      chunks.unshift(": open\n\n")
+      return new HttpResponse(
+        new ReadableStream({
+          start(controller) {
+            for (const chunk of chunks)
+              controller.enqueue(encoder.encode(chunk))
+          },
+        }),
+        { headers: { "content-type": "text/event-stream" } }
+      )
+    }
+    function neverResponds(): Promise<Response> {
+      return new Promise<Response>(() => {})
+    }
+    // Reads answer from the list in order, then keep repeating the last answer.
+    function readsInOrder(answers: (() => Response)[]): {
+      reads: () => number
+      handler: () => Response
+    } {
+      let reads = 0
+      return {
+        reads: () => reads,
+        handler: () => {
+          const answer = answers[Math.min(reads, answers.length - 1)]
+          reads += 1
+          if (!answer) throw new Error("No answer configured")
+          return answer()
+        },
+      }
+    }
+    const paused = () => HttpResponse.json(execution)
+    const finished = () => HttpResponse.json(succeeded)
+    async function mountExecution() {
+      const client = await authenticatedClient()
+      const streamSignals: (AbortSignal | undefined)[] = []
+      const streamEvents = client.streamEvents.bind(client)
+      vi.spyOn(client, "streamEvents").mockImplementation((options) => {
+        streamSignals.push(options?.signal)
+        return streamEvents(options)
+      })
+      const wrapper = providerFor(client)
+      const hook = renderHook(() => useExecution(executionId), { wrapper })
+      return { ...hook, streamSignals }
+    }
+    async function waitForStatus(
+      result: { current: { execution?: { status: string } } },
+      status: string
+    ) {
+      await waitFor(
+        () => expect(result.current.execution?.status).toBe(status),
+        {
+          timeout: 3_000,
+        }
+      )
     }
 
     it("refetches when the stream reports this execution finished", async () => {
-      let reads = 0
       let eventTypes: string[] = []
-      const streams = [
-        () =>
-          new HttpResponse(finishedEvent("event_1", executionId), {
-            headers: { "content-type": "text/event-stream" },
-          }),
-      ]
+      const read = readsInOrder([paused, paused, finished])
+      let opened = 0
       server.use(
-        http.get(`${apiBaseUrl}/v1/user/executions/${executionId}`, () => {
-          reads += 1
-          return HttpResponse.json(reads < 3 ? execution : succeeded)
-        }),
-        http.get(`${apiBaseUrl}/v1/user/events`, ({ request }) => {
+        http.get(executionUrl, read.handler),
+        http.get(eventsUrl, ({ request }) => {
           eventTypes = new URL(request.url).searchParams.getAll("eventType")
-          const next = streams.shift()
-          return next ? next() : new Promise<Response>(() => {})
+          opened += 1
+          return opened === 1
+            ? liveStream(finishedEvent("event_1", executionId))
+            : neverResponds()
         })
       )
-      const client = await authenticatedClient()
-      function wrapper({ children }: { children: ReactNode }): ReactNode {
-        return <LineaUserProvider client={client}>{children}</LineaUserProvider>
-      }
-      const { result, unmount } = renderHook(() => useExecution(executionId), {
-        wrapper,
-      })
-      await waitFor(() =>
-        expect(result.current.execution?.status).toBe("succeeded")
-      )
+      const { result, unmount } = await mountExecution()
+      await waitForStatus(result, "succeeded")
       expect(result.current.error).toBeUndefined()
       expect(eventTypes.sort()).toEqual([
         "execution.completed",
@@ -216,60 +274,84 @@ describe("headless React hooks", () => {
       unmount()
     })
     it("ignores finish events for other executions", async () => {
-      const otherExecutionId = "d0000000-0000-4000-8000-00000000000d"
-      let reads = 0
+      const read = readsInOrder([paused, paused, finished])
       server.use(
-        http.get(`${apiBaseUrl}/v1/user/executions/${executionId}`, () => {
-          reads += 1
-          return HttpResponse.json(reads < 3 ? execution : succeeded)
-        }),
-        http.get(`${apiBaseUrl}/v1/user/events`, () =>
-          reads === 0
-            ? new Promise<Response>(() => {})
-            : new HttpResponse(
-                finishedEvent("event_1", otherExecutionId) +
-                  finishedEvent("event_2", executionId),
-                { headers: { "content-type": "text/event-stream" } }
+        http.get(executionUrl, read.handler),
+        http.get(eventsUrl, () =>
+          read.reads() === 0
+            ? neverResponds()
+            : liveStream(
+                finishedEvent("event_1", otherExecutionId),
+                finishedEvent("event_2", executionId)
               )
         )
       )
-      const client = await authenticatedClient()
-      function wrapper({ children }: { children: ReactNode }): ReactNode {
-        return <LineaUserProvider client={client}>{children}</LineaUserProvider>
-      }
-      const { result, unmount } = renderHook(() => useExecution(executionId), {
-        wrapper,
-      })
-      await waitFor(() =>
-        expect(result.current.execution?.status).toBe("succeeded")
-      )
+      const { result, unmount } = await mountExecution()
+      await waitForStatus(result, "succeeded")
       await new Promise((resolve) => setTimeout(resolve, 50))
-      expect(reads).toBe(3)
+      expect(read.reads()).toBe(3)
       unmount()
     })
     it("does not open a stream for an execution that already finished", async () => {
+      const { handler } = readsInOrder([finished])
       let streams = 0
       server.use(
-        http.get(`${apiBaseUrl}/v1/user/executions/${executionId}`, () =>
-          HttpResponse.json(succeeded)
-        ),
-        http.get(`${apiBaseUrl}/v1/user/events`, () => {
+        http.get(executionUrl, handler),
+        http.get(eventsUrl, () => {
           streams += 1
-          return new Promise<Response>(() => {})
+          return neverResponds()
         })
       )
-      const client = await authenticatedClient()
-      function wrapper({ children }: { children: ReactNode }): ReactNode {
-        return <LineaUserProvider client={client}>{children}</LineaUserProvider>
-      }
-      const { result, unmount } = renderHook(() => useExecution(executionId), {
-        wrapper,
-      })
-      await waitFor(() =>
-        expect(result.current.execution?.status).toBe("succeeded")
-      )
+      const { result, unmount } = await mountExecution()
+      await waitForStatus(result, "succeeded")
       await new Promise((resolve) => setTimeout(resolve, 50))
       expect(streams).toBe(0)
+      unmount()
+    })
+    it("closes the stream when the run is already finished once it connects", async () => {
+      const read = readsInOrder([paused, finished])
+      server.use(
+        http.get(executionUrl, read.handler),
+        http.get(eventsUrl, () => liveStream())
+      )
+      const { result, streamSignals, unmount } = await mountExecution()
+      await waitForStatus(result, "succeeded")
+      await waitFor(() => expect(streamSignals[0]?.aborted).toBe(true))
+      unmount()
+    })
+    it("closes the stream when refresh shows the run finished", async () => {
+      const read = readsInOrder([paused, paused, finished])
+      server.use(
+        http.get(executionUrl, read.handler),
+        http.get(eventsUrl, () => liveStream())
+      )
+      const { result, streamSignals, unmount } = await mountExecution()
+      await waitFor(() => expect(read.reads()).toBe(2))
+      expect(streamSignals[0]?.aborted).toBe(false)
+      await act(async () => {
+        await result.current.refresh()
+      })
+      expect(result.current.execution?.status).toBe("succeeded")
+      await waitFor(() => expect(streamSignals[0]?.aborted).toBe(true))
+      unmount()
+    })
+    it("retries a failed read after a finish event without waiting for another event", async () => {
+      const read = readsInOrder([
+        paused,
+        paused,
+        () => HttpResponse.error(),
+        finished,
+      ])
+      server.use(
+        http.get(executionUrl, read.handler),
+        http.get(eventsUrl, () =>
+          liveStream(finishedEvent("event_1", executionId))
+        )
+      )
+      const { result, unmount } = await mountExecution()
+      await waitForStatus(result, "succeeded")
+      expect(read.reads()).toBe(4)
+      expect(result.current.error).toBeUndefined()
       unmount()
     })
   })
@@ -288,9 +370,7 @@ describe("headless React hooks", () => {
       )
     )
     const client = await authenticatedClient()
-    function wrapper({ children }: { children: ReactNode }): ReactNode {
-      return <LineaUserProvider client={client}>{children}</LineaUserProvider>
-    }
+    const wrapper = providerFor(client)
     const { result } = renderHook(() => useDecision(), { wrapper })
     const first = result.current.decide(approvalRequestId, {
       decision: "approved",
@@ -358,17 +438,8 @@ describe("headless React hooks", () => {
       )
     )
     const client = await authenticatedClient()
-    function wrapper({ children }: { children: ReactNode }): ReactNode {
-      return <LineaUserProvider client={client}>{children}</LineaUserProvider>
-    }
+    const wrapper = providerFor(client)
     const { result } = renderHook(() => useDecision(), { wrapper })
-    const decided = {
-      id: "60000000-0000-4000-8000-000000000006",
-      outcome: "approved",
-      reason: "human",
-      comment: null,
-      decidedAt: "2026-09-18T12:02:00.000Z",
-    }
     const first = result.current.decide(approvalRequestId, {
       decision: "approved",
     })
@@ -386,7 +457,7 @@ describe("headless React hooks", () => {
     expect(rejected?.key).toBeTruthy()
     expect(rejected?.key).not.toBe(approved[0]?.key)
     for (const response of responses) {
-      response.resolve(HttpResponse.json(decided, { status: 201 }))
+      response.resolve(HttpResponse.json(approvedDecision, { status: 201 }))
     }
     await Promise.all([first, doubleClick, opposite])
     await waitFor(() =>
@@ -398,8 +469,50 @@ describe("headless React hooks", () => {
     await waitFor(() => expect(keys).toHaveLength(4))
     expect(keys[3]?.key).toBeTruthy()
     expect(keys[3]?.key).not.toBe(approved[0]?.key)
-    responses[3]?.resolve(HttpResponse.json(decided, { status: 201 }))
+    responses[3]?.resolve(HttpResponse.json(approvedDecision, { status: 201 }))
     await afterSettle
+  })
+  describe("useDecision key source", () => {
+    async function mountDecision() {
+      const client = await authenticatedClient()
+      const wrapper = providerFor(client)
+      return { client, ...renderHook(() => useDecision(), { wrapper }) }
+    }
+    it("takes the key from the client's crypto when globalThis.crypto is missing", async () => {
+      let key: string | null = null
+      server.use(
+        http.post(
+          `${apiBaseUrl}/v1/user/approval-requests/${approvalRequestId}/decisions`,
+          ({ request }) => {
+            key = request.headers.get("idempotency-key")
+            return HttpResponse.json(approvedDecision, { status: 201 })
+          }
+        )
+      )
+      const { result } = await mountDecision()
+      vi.stubGlobal("crypto", undefined)
+      try {
+        await result.current.decide(approvalRequestId, {
+          decision: "approved",
+        })
+      } finally {
+        vi.unstubAllGlobals()
+      }
+      expect(key).toBeTruthy()
+    })
+    it("clears the pending approval when no key can be made", async () => {
+      const { client, result } = await mountDecision()
+      vi.spyOn(client, "newIdempotencyKey").mockImplementation(() => {
+        throw new Error("Web Crypto unavailable")
+      })
+      await expect(
+        result.current.decide(approvalRequestId, { decision: "approved" })
+      ).rejects.toThrow("Web Crypto unavailable")
+      await waitFor(() =>
+        expect(result.current.pendingApprovalRequestIds).toEqual([])
+      )
+      expect(result.current.error).toBeInstanceOf(Error)
+    })
   })
   it("does not append a completed send to a new conversation", async () => {
     const nextConversationId = "c0000000-0000-4000-8000-00000000000c"
@@ -431,9 +544,7 @@ describe("headless React hooks", () => {
       )
     )
     const client = await authenticatedClient()
-    function wrapper({ children }: { children: ReactNode }): ReactNode {
-      return <LineaUserProvider client={client}>{children}</LineaUserProvider>
-    }
+    const wrapper = providerFor(client)
     const { result, rerender } = renderHook(
       ({ id }: { id: string }) => useConversation(id),
       { initialProps: { id: conversationId }, wrapper }
@@ -486,9 +597,7 @@ describe("headless React hooks", () => {
       )
     )
     const client = await authenticatedClient()
-    function wrapper({ children }: { children: ReactNode }): ReactNode {
-      return <LineaUserProvider client={client}>{children}</LineaUserProvider>
-    }
+    const wrapper = providerFor(client)
     const { result, rerender, unmount } = renderHook(
       ({ id }: { id: string }) => useApprovalRequests({ conversationId: id }),
       { initialProps: { id: conversationId }, wrapper }
@@ -527,9 +636,7 @@ describe("headless React hooks", () => {
       })
     )
     const client = await authenticatedClient()
-    function wrapper({ children }: { children: ReactNode }): ReactNode {
-      return <LineaUserProvider client={client}>{children}</LineaUserProvider>
-    }
+    const wrapper = providerFor(client)
     const { result, unmount } = renderHook(
       () => useApprovalRequests({ conversationId }),
       { wrapper }
