@@ -9,7 +9,10 @@ import {
 } from "node:fs"
 import { tmpdir } from "node:os"
 import { join, resolve } from "node:path"
-import { verifyBrowserExample } from "../../../examples/verify-start.mjs"
+import {
+  copyExampleSource,
+  verifyBrowserExample,
+} from "../../../examples/verify-start.mjs"
 
 const repository = resolve(import.meta.dirname, "../../..")
 const temporary = mkdtempSync(join(tmpdir(), "linealabs-sdk-browser-"))
@@ -38,9 +41,10 @@ try {
   if (!sdkArchive) throw new Error("Packed archives are missing")
   // The example keeps its place under examples/ because its scripts use the shared ../dev-server.mjs.
   const exampleDirectory = join(temporary, "examples", "sdk-browser")
-  cpSync(resolve(repository, "examples/sdk-browser"), exampleDirectory, {
-    recursive: true,
-  })
+  copyExampleSource(
+    resolve(repository, "examples/sdk-browser"),
+    exampleDirectory
+  )
   cpSync(
     resolve(repository, "examples/dev-server.mjs"),
     join(temporary, "examples", "dev-server.mjs")

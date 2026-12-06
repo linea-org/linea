@@ -51,11 +51,25 @@ if (
   existsSync(join(workspaceRoot, "pnpm-workspace.yaml"))
 ) {
   const name = JSON.parse(readFileSync("package.json", "utf8")).name
-  execFileSync("pnpm", ["--filter", `${name}^...`, "build"], {
-    cwd: workspaceRoot,
-    stdio: "inherit",
-    shell: process.platform === "win32",
-  })
+  // Run pnpm by the absolute path it started us from, never by a PATH lookup.
+  const pnpmCli = process.env.npm_execpath
+  if (!pnpmCli) {
+    console.error(
+      `Start ${example} through pnpm (pnpm --filter ${name} start) so the SDK packages can be built first.`
+    )
+    process.exit(1)
+  }
+  const pnpmIsJavaScript = /\.(?:c|m)?js$/.test(pnpmCli)
+  execFileSync(
+    pnpmIsJavaScript ? process.execPath : pnpmCli,
+    [
+      ...(pnpmIsJavaScript ? [pnpmCli] : []),
+      "--filter",
+      `${name}^...`,
+      "build",
+    ],
+    { cwd: workspaceRoot, stdio: "inherit" }
+  )
 }
 
 const entryPoint = ["src/main.tsx", "src/main.ts"].find((file) =>

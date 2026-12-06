@@ -9,7 +9,10 @@ import {
 } from "node:fs"
 import { tmpdir } from "node:os"
 import { join, resolve } from "node:path"
-import { verifyBrowserExample } from "../../../examples/verify-start.mjs"
+import {
+  copyExampleSource,
+  verifyBrowserExample,
+} from "../../../examples/verify-start.mjs"
 
 const repository = resolve(import.meta.dirname, "../../..")
 const temporary = mkdtempSync(join(tmpdir(), "linealabs-sdk-react-"))
@@ -63,12 +66,10 @@ try {
   if (!sdkArchive || !reactArchive) {
     throw new Error("Packed archives are missing")
   }
-  for (const consumer of consumers) {
+  const verifyConsumer = async (consumer) => {
     // Kept under examples/ because the example's scripts use the shared ../dev-server.mjs.
     const consumerDirectory = join(temporary, "examples", consumer.directory)
-    cpSync(resolve(repository, consumer.example), consumerDirectory, {
-      recursive: true,
-    })
+    copyExampleSource(resolve(repository, consumer.example), consumerDirectory)
     const packageJson = JSON.parse(
       readFileSync(join(consumerDirectory, "package.json"), "utf8")
     )
@@ -107,6 +108,11 @@ try {
       bundleIncludes: [consumer.expected],
     })
   }
+  // One at a time: the installs and dev servers must not compete.
+  await consumers.reduce(
+    (previous, consumer) => previous.then(() => verifyConsumer(consumer)),
+    Promise.resolve()
+  )
 } finally {
   rmSync(temporary, { recursive: true, force: true })
 }

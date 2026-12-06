@@ -1,8 +1,8 @@
 // Used by the pack tests: runs a browser example's own build and start scripts from an installed copy, so they cannot silently rot.
 import { execFileSync, spawn, spawnSync } from "node:child_process"
-import { existsSync, readFileSync } from "node:fs"
+import { cpSync, existsSync, readFileSync } from "node:fs"
 import { createServer } from "node:net"
-import { join } from "node:path"
+import { basename, join } from "node:path"
 
 const environmentId = "80000000-0000-4000-8000-000000000008"
 
@@ -23,16 +23,31 @@ function freePort() {
   })
 }
 
-async function waitFor(url, child, output) {
-  for (let attempt = 0; attempt < 100; attempt++) {
-    if (child.exitCode !== null) {
-      throw new Error(`start exited early (${child.exitCode}):\n${output()}`)
-    }
-    const response = await fetch(url).catch(() => undefined)
-    if (response) return response
-    await new Promise((resolve) => setTimeout(resolve, 100))
+async function waitFor(url, child, output, attemptsLeft = 100) {
+  if (child.exitCode !== null) {
+    throw new Error(`start exited early (${child.exitCode}):\n${output()}`)
   }
-  throw new Error(`start never listened:\n${output()}`)
+  if (attemptsLeft === 0) throw new Error(`start never listened:\n${output()}`)
+  const response = await fetch(url).catch(() => undefined)
+  if (response) return response
+  await new Promise((resolve) => setTimeout(resolve, 100))
+  return waitFor(url, child, output, attemptsLeft - 1)
+}
+
+// Only sources: a copy that carries node_modules (linked back to the checkout) or a stale dist would not prove a clean install.
+export function copyExampleSource(example, destination) {
+  cpSync(example, destination, {
+    recursive: true,
+    filter: (source) => {
+      const name = basename(source)
+      return (
+        name !== "node_modules" &&
+        name !== "dist" &&
+        name !== ".turbo" &&
+        !name.endsWith(".tsbuildinfo")
+      )
+    },
+  })
 }
 
 /**

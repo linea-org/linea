@@ -2,19 +2,6 @@ import assert from "node:assert/strict"
 import { spawnSync } from "node:child_process"
 import { test } from "node:test"
 
-// A clean checkout has none of the Linea values, so this is what a first run sees.
-function run(entry: string, extra: Record<string, string> = {}) {
-  const env: Record<string, string> = {}
-  for (const [name, value] of Object.entries(process.env))
-    if (value !== undefined && !name.startsWith("LINEA_")) env[name] = value
-  return spawnSync(process.execPath, [entry], {
-    cwd: new URL("..", import.meta.url),
-    env: { ...env, ...extra },
-    encoding: "utf8",
-    timeout: 10_000,
-  })
-}
-
 const required = [
   "LINEA_ENVIRONMENT_ID",
   "LINEA_ENVIRONMENT_KEY",
@@ -24,6 +11,19 @@ const required = [
   "DEMO_ACCESS_CODE",
   "ALLOWED_REPOSITORIES",
 ]
+
+// A clean checkout has none of the required values, so this is what a first run sees. A developer's shell may already export some of them.
+function run(entry: string, extra: Record<string, string> = {}) {
+  const env: Record<string, string> = {}
+  for (const [name, value] of Object.entries(process.env))
+    if (value !== undefined && !required.includes(name)) env[name] = value
+  return spawnSync(process.execPath, [entry], {
+    cwd: new URL("..", import.meta.url),
+    env: { ...env, ...extra },
+    encoding: "utf8",
+    timeout: 10_000,
+  })
+}
 
 for (const entry of ["src/check-environment.ts", "src/server.ts"]) {
   test(`${entry} lists every missing value and where to get it`, () => {
@@ -57,4 +57,18 @@ test("passes quietly when everything is set", () => {
   })
   assert.equal(result.status, 0)
   assert.equal(result.stderr, "")
+})
+
+test("values exported in the developer's shell do not hide missing ones", () => {
+  const saved = required.map((name) => [name, process.env[name]] as const)
+  for (const name of required) process.env[name] = "set-in-the-parent-shell"
+  try {
+    const result = run("src/check-environment.ts")
+    assert.equal(result.status, 1)
+    for (const name of required) assert.match(result.stderr, new RegExp(name))
+  } finally {
+    for (const [name, value] of saved)
+      if (value === undefined) delete process.env[name]
+      else process.env[name] = value
+  }
 })
