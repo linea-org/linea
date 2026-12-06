@@ -96,7 +96,7 @@ export function useExecution(executionId: string): ExecutionState {
           eventType: ["execution.completed", "execution.failed"],
           signal: controller.signal,
         })) {
-          if (!active) return
+          if (!active || controller.signal.aborted) return
           if (update.kind === "reconnecting") continue
           if (
             update.kind === "event" &&
@@ -109,7 +109,8 @@ export function useExecution(executionId: string): ExecutionState {
           if (await sync()) return
         }
       } catch (cause) {
-        if (active) setError(cause)
+        // Aborting the connection ourselves (finished run, unmount) is not a failure.
+        if (active && !controller.signal.aborted) setError(cause)
       } finally {
         // Finished, failed or unmounted: the connection must not outlive following.
         controller.abort()

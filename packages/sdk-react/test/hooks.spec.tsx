@@ -226,8 +226,8 @@ describe("headless React hooks", () => {
     }
     const paused = () => HttpResponse.json(execution)
     const finished = () => HttpResponse.json(succeeded)
-    async function mountExecution() {
-      const client = await authenticatedClient()
+    async function mountExecution(client?: LineaUserClient) {
+      client ??= await authenticatedClient()
       const streamSignals: (AbortSignal | undefined)[] = []
       const streamEvents = client.streamEvents.bind(client)
       vi.spyOn(client, "streamEvents").mockImplementation((options) => {
@@ -333,6 +333,39 @@ describe("headless React hooks", () => {
       })
       expect(result.current.execution?.status).toBe("succeeded")
       await waitFor(() => expect(streamSignals[0]?.aborted).toBe(true))
+      unmount()
+    })
+    it("does not report its own abort as an error when refresh shows the run finished", async () => {
+      const read = readsInOrder([paused, paused, finished])
+      server.use(http.get(executionUrl, read.handler))
+      // Like a browser, the body fails with an AbortError once the request is aborted.
+      const client = await authenticatedClient((input, init) => {
+        const url = input instanceof Request ? input.url : input.toString()
+        if (!url.startsWith(eventsUrl)) return undefined
+        const signal = init?.signal
+        return Promise.resolve(
+          new Response(
+            new ReadableStream({
+              start(controller) {
+                controller.enqueue(new TextEncoder().encode(": open\n\n"))
+                signal?.addEventListener("abort", () =>
+                  controller.error(new DOMException("Aborted", "AbortError"))
+                )
+              },
+            }),
+            { headers: { "content-type": "text/event-stream" } }
+          )
+        )
+      })
+      const { result, streamSignals, unmount } = await mountExecution(client)
+      await waitFor(() => expect(read.reads()).toBe(2))
+      await act(async () => {
+        await result.current.refresh()
+      })
+      await waitFor(() => expect(streamSignals[0]?.aborted).toBe(true))
+      await new Promise((resolve) => setTimeout(resolve, 100))
+      expect(result.current.execution?.status).toBe("succeeded")
+      expect(result.current.error).toBeUndefined()
       unmount()
     })
     it("retries a failed read after a finish event without waiting for another event", async () => {
