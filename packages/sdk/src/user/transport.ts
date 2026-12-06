@@ -6,6 +6,7 @@ import type { z } from "zod"
 import { parseResponse, safeParseResponse } from "../http/parse-response.js"
 import {
   abortable,
+  abortReason,
   throwIfInterrupted,
   withRequestControl,
   type RequestOptions,
@@ -58,13 +59,18 @@ export async function fetchResponse(
   url: string,
   init: RequestInit
 ): Promise<Response> {
+  const endpoint = new URL(url).pathname
+  // Checked before fetch starts, so nothing is sent for a call that is already over.
+  if (init.signal?.aborted) {
+    throw new LineaUserNetworkError(endpoint, abortReason(init.signal))
+  }
   try {
     return await abortable(
       fetchImplementation(url, init),
       init.signal ?? undefined
     )
   } catch (cause) {
-    throw new LineaUserNetworkError(new URL(url).pathname, cause)
+    throw new LineaUserNetworkError(endpoint, cause)
   }
 }
 
@@ -78,7 +84,9 @@ export function withUserRequestControl<T>(
 ): Promise<T> {
   return withRequestControl(options, async (control) => {
     try {
-      return await run(control.signal)
+      // The whole operation is raced, not just fetch: signing a proof, a stalled body or a
+      // fetch that ignores its signal must not hold the call past the deadline.
+      return await abortable(run(control.signal), control.signal)
     } catch (error) {
       throwIfInterrupted(
         control,

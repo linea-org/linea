@@ -103,11 +103,12 @@ export function abortable<T>(
   if (!signal) return pending
   return new Promise<T>((resolve, reject) => {
     const onAbort = () => reject(abortReason(signal))
-    if (signal.aborted) return onAbort()
-    signal.addEventListener("abort", onAbort, { once: true })
+    // Attached first and on every path, so a rejection that loses the race is still observed.
     pending.then(resolve, reject).finally(() => {
       signal.removeEventListener("abort", onAbort)
     })
+    if (signal.aborted) return onAbort()
+    signal.addEventListener("abort", onAbort, { once: true })
   })
 }
 

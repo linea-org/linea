@@ -1258,4 +1258,90 @@ describe("end-user client abort, deadline and retry", () => {
     await client.listConversations()
     expect(init?.signal).toBeUndefined()
   })
+
+  const failingBody = () =>
+    ({
+      ok: true,
+      status: 200,
+      headers: new Headers(),
+      body: null,
+      text: () => Promise.reject(new TypeError("terminated")),
+    }) as unknown as Response
+
+  it("retries a read whose body fails after the headers arrived", async () => {
+    let attempts = 0
+    const { client } = await authenticatedClient(() => {
+      attempts += 1
+      return attempts === 1 ? failingBody() : conversationPage()
+    })
+    fakeTimers()
+    const pending = client.listConversations()
+    await afterAttempt(() => attempts, 1, 100)
+    await expect(pending).resolves.toEqual({ data: [], nextCursor: null })
+    expect(attempts).toBe(2)
+  })
+
+  it("does not retry a write without a key whose body fails after the headers arrived", async () => {
+    let attempts = 0
+    const { client } = await authenticatedClient(() => {
+      attempts += 1
+      return failingBody()
+    })
+    await expect(client.revokeConnection(connectionId)).rejects.toBeInstanceOf(
+      LineaUserNetworkError
+    )
+    expect(attempts).toBe(1)
+  })
+
+  it("ends at the deadline when the response body stalls and ignores cancellation", async () => {
+    const { client } = await authenticatedClient(
+      () =>
+        ({
+          ok: true,
+          status: 200,
+          headers: new Headers(),
+          body: null,
+          text: () => new Promise<string>(() => undefined),
+        }) as unknown as Response
+    )
+    const error = await settle(client.listConversations({}, { timeoutMs: 50 }))
+    expect(error).toBeInstanceOf(LineaUserNetworkError)
+    expect((error as LineaUserNetworkError).cause).toMatchObject({
+      name: "TimeoutError",
+    })
+  })
+
+  it("ends at the deadline when proof signing is slower than it and sends nothing after", async () => {
+    const platform = await reactNativePlatform()
+    let slowSign = false
+    let sent = 0
+    const { client } = await authenticatedClient(
+      () => {
+        sent += 1
+        return conversationPage()
+      },
+      {
+        storage: platform.storage,
+        proofKeys: {
+          ...platform.proofKeys,
+          async sign(id, data) {
+            if (slowSign)
+              await new Promise((resolve) => setTimeout(resolve, 200))
+            return platform.proofKeys.sign(id, data)
+          },
+        },
+      }
+    )
+    sent = 0
+    slowSign = true
+    const started = Date.now()
+    const error = await settle(client.listConversations({}, { timeoutMs: 50 }))
+    expect(Date.now() - started).toBeLessThan(150)
+    expect(error).toBeInstanceOf(LineaUserNetworkError)
+    expect((error as LineaUserNetworkError).cause).toMatchObject({
+      name: "TimeoutError",
+    })
+    await new Promise((resolve) => setTimeout(resolve, 350))
+    expect(sent).toBe(0)
+  })
 })

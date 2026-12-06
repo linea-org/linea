@@ -866,22 +866,35 @@ export class LineaUserClient {
     idempotencyKey?: string,
     options?: RequestOptions
   ): Promise<T> {
-    return withUserRequestControl(options, path, async (signal) => {
-      const response = await this.requestWithSession({
-        method,
-        path,
-        query,
-        body,
-        lastEventId: undefined,
-        retryable: method === "GET" || idempotencyKey !== undefined,
-        signal,
-        idempotencyKey,
-      })
-      return parseJsonResponse(response, path, schema)
-    })
+    return withUserRequestControl(options, path, (signal) =>
+      this.sendWithSession(
+        {
+          method,
+          path,
+          query,
+          body,
+          lastEventId: undefined,
+          retryable: method === "GET" || idempotencyKey !== undefined,
+          signal,
+          idempotencyKey,
+        },
+        // Read inside the retry loop: a body that drops after the headers is as retryable as a
+        // connection that drops before them.
+        (response) => parseJsonResponse(response, path, schema)
+      )
+    )
   }
 
-  private async requestWithSession(request: SessionRequest): Promise<Response> {
+  private requestWithSession(request: SessionRequest): Promise<Response> {
+    return this.sendWithSession(request, (response) =>
+      Promise.resolve(response)
+    )
+  }
+
+  private async sendWithSession<T>(
+    request: SessionRequest,
+    consume: (response: Response) => Promise<T>
+  ): Promise<T> {
     let nonceRetried = false
     let attempt = 1
     while (true) {
@@ -924,7 +937,13 @@ export class LineaUserClient {
         await this.clearTerminalSession(error.code, session.proofKeyId)
         throw error
       }
-      return response
+      try {
+        return await consume(response)
+      } catch (error) {
+        if (!shouldRetryNetwork(error, request, attempt)) throw error
+        await sleep(retryDelay(undefined, attempt), request.signal)
+        attempt += 1
+      }
     }
   }
 

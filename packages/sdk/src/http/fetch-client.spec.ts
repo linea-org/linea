@@ -263,6 +263,36 @@ describe("request", () => {
       expect(init.signal?.aborted).toBe(true)
     })
 
+    it("never starts fetch for an already-aborted signal and leaks no unhandled rejection", async () => {
+      const unhandled = vi.fn()
+      process.on("unhandledRejection", unhandled)
+      try {
+        const fetchSpy = vi
+          .spyOn(globalThis, "fetch")
+          .mockImplementation((_url, init) =>
+            init?.signal?.aborted
+              ? Promise.reject(new Error("fetch saw an aborted signal"))
+              : Promise.resolve(jsonResponse({ ok: true }))
+          )
+        const controller = new AbortController()
+        controller.abort()
+        await expect(
+          request({
+            ...baseConfig,
+            method: "GET",
+            path: "/signals",
+            signal: controller.signal,
+          })
+        ).rejects.toMatchObject({ name: "AbortError" })
+        await new Promise((resolve) => setImmediate(resolve))
+        await new Promise((resolve) => setImmediate(resolve))
+        expect(fetchSpy).not.toHaveBeenCalled()
+        expect(unhandled).not.toHaveBeenCalled()
+      } finally {
+        process.off("unhandledRejection", unhandled)
+      }
+    })
+
     it("hands fetch no signal when neither option is set", async () => {
       const fetchSpy = vi
         .spyOn(globalThis, "fetch")

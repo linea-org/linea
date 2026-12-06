@@ -98,6 +98,10 @@ async function send<T>(
   // fetch/stream error.
   let response: Response
   let text: string
+  throwIfInterrupted(
+    control,
+    (reason) => new LineaNetworkError({ endpoint: config.path, cause: reason })
+  )
   try {
     ;({ response, text } = await abortable(
       (async () => {
