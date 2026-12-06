@@ -1009,7 +1009,9 @@ describe("end-user client abort, deadline and retry", () => {
     expected: number,
     advanceMs: number
   ): Promise<void> {
-    for (let i = 0; i < 500 && attempts() < expected; i += 1) await tick()
+    // Bounded by real time, not by a tick count: signing takes as long as the machine needs.
+    const giveUpAt = performance.now() + 10_000
+    while (attempts() < expected && performance.now() < giveUpAt) await tick()
     expect(attempts()).toBe(expected)
     await tick()
     await vi.advanceTimersByTimeAsync(advanceMs)
@@ -1343,5 +1345,87 @@ describe("end-user client abort, deadline and retry", () => {
     })
     await new Promise((resolve) => setTimeout(resolve, 350))
     expect(sent).toBe(0)
+  })
+
+  it("retries a read whose error body fails to read", async () => {
+    let attempts = 0
+    const { client } = await authenticatedClient(() => {
+      attempts += 1
+      return attempts === 1
+        ? ({
+            ok: false,
+            status: 409,
+            headers: new Headers(),
+            body: null,
+            text: () => Promise.reject(new TypeError("terminated")),
+          } as unknown as Response)
+        : conversationPage()
+    })
+    fakeTimers()
+    const pending = client.listConversations()
+    await afterAttempt(() => attempts, 1, 100)
+    await expect(pending).resolves.toEqual({ data: [], nextCursor: null })
+    expect(attempts).toBe(2)
+  })
+
+  it("saves no session and keeps no proof key when a cancelled sign-in's body finishes late", async () => {
+    const platform = await reactNativePlatform()
+    const created: string[] = []
+    const removed: string[] = []
+    const proofKeys: LineaUserProofKeyStore = {
+      ...platform.proofKeys,
+      async create() {
+        const key = await platform.proofKeys.create()
+        created.push(key.id)
+        return key
+      },
+      async remove(id) {
+        removed.push(id)
+        await platform.proofKeys.remove(id)
+      },
+    }
+    const sessionBody = await (
+      authorizationResponse("/v1/user-sessions") as Response
+    ).text()
+    const releaseBody = deferred<string>()
+    const fetch = vi.fn(async (input: string | URL | Request) => {
+      const path = new URL(requestUrl(input)).pathname
+      if (path === "/v1/user-sessions") {
+        return {
+          ok: true,
+          status: 201,
+          headers: new Headers({ "DPoP-Nonce": sessionNonce }),
+          body: null,
+          text: () => releaseBody.promise,
+        } as unknown as Response
+      }
+      return authorizationResponse(path) as Response
+    })
+    const options = {
+      environmentId,
+      baseUrl: "https://api.example",
+      fetch,
+      storage: platform.storage,
+      proofKeys,
+    }
+    const client = new LineaUserClient(options)
+    await client.startAuthorization({
+      redirectUri: "https://app.example/callback",
+    })
+    const error = await settle(
+      client.completeAuthorization(
+        { code: "provider-authorization-code", state },
+        { timeoutMs: 50 }
+      )
+    )
+    expect(error).toBeInstanceOf(LineaUserNetworkError)
+    releaseBody.resolve(sessionBody)
+    await new Promise((resolve) => setTimeout(resolve, 200))
+    await expect(client.session()).resolves.toBeUndefined()
+    await expect(
+      new LineaUserClient(options).session()
+    ).resolves.toBeUndefined()
+    expect(created).toHaveLength(1)
+    expect(removed).toEqual(created)
   })
 })

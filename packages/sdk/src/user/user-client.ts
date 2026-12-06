@@ -135,6 +135,10 @@ function shouldRetryNetwork(
   )
 }
 
+function throwIfCancelled(signal: AbortSignal | undefined): void {
+  if (signal?.aborted) throw abortReason(signal)
+}
+
 function shouldRetryStatus(
   response: Response,
   request: SessionRequest,
@@ -288,8 +292,10 @@ export class LineaUserClient {
       exchangeEndUserAuthorizationOperation.response.body,
       signal
     )
+    throwIfCancelled(signal)
     const proofKey = await this.proofKeys.create()
     try {
+      throwIfCancelled(signal)
       const sessionUrl = this.url(createEndUserSessionOperation.path)
       const proof = await createDpopProof({
         crypto: this.cryptoImplementation,
@@ -332,7 +338,17 @@ export class LineaUserClient {
         proofKeyId: proofKey.id,
         publicJwk: proofKey.publicJwk,
       }
-      await this.save({ authorization: undefined, session })
+      // The call may already have been reported as cancelled while the body was still arriving;
+      // checked inside the queued change so a late finish can neither sign the user in nor
+      // overwrite a newer sign-in.
+      await this.mutateState(async () => {
+        throwIfCancelled(signal)
+        await this.saveState({ authorization: undefined, session })
+      })
+      if (signal?.aborted) {
+        await this.clearSession(proofKey.id)
+        throwIfCancelled(signal)
+      }
       return this.publicSession(session)
     } catch (error) {
       await this.proofKeys.remove(proofKey.id)
@@ -933,7 +949,15 @@ export class LineaUserClient {
         continue
       }
       if (!response.ok) {
-        const error = await parseErrorResponse(response, request.path)
+        let error: LineaUserApiError
+        try {
+          error = await parseErrorResponse(response, request.path)
+        } catch (readError) {
+          if (!shouldRetryNetwork(readError, request, attempt)) throw readError
+          await sleep(retryDelay(undefined, attempt), request.signal)
+          attempt += 1
+          continue
+        }
         await this.clearTerminalSession(error.code, session.proofKeyId)
         throw error
       }
@@ -1077,10 +1101,6 @@ export class LineaUserClient {
   private state(): Promise<StoredUserState> {
     this.statePromise ??= this.store.load()
     return this.statePromise
-  }
-
-  private async save(state: StoredUserState): Promise<void> {
-    await this.mutateState(() => this.saveState(state))
   }
 
   private async saveState(state: StoredUserState): Promise<void> {
