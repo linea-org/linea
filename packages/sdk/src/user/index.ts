@@ -9,6 +9,7 @@ export {
   type UserEventUpdate,
 } from "./user-client.js"
 export { LineaExecutionHandle } from "./execution-handle.js"
+export type { RequestOptions } from "../http/request-control.js"
 export {
   LineaUserApiError,
   LineaUserNetworkError,

@@ -1,6 +1,13 @@
 import { LineaApiError, LineaNetworkError } from "./errors.js"
+import {
+  abortable,
+  throwIfInterrupted,
+  withRequestControl,
+  type RequestControl,
+  type RequestOptions,
+} from "./request-control.js"
 
-export type RequestConfig = {
+export type RequestConfig = RequestOptions & {
   baseUrl: string
   apiKey: string
   method: "GET" | "POST" | "PATCH" | "PUT"
@@ -56,15 +63,26 @@ function extractErrorMessage(body: unknown, statusText: string): string {
  * transient 5xx or 429 risks a duplicate execution, which is a bigger decision than a v0 client
  * should make silently. The API does rate-limit (`Retry-After`); `ServerTransport` retries
  * idempotent calls. Callers who want retries here should add their own, scoped to the calls that
- * are actually safe to repeat.
+ * are actually safe to repeat. `signal` and `timeoutMs` still apply to the one attempt.
  */
-export async function request<T>(config: RequestConfig): Promise<T> {
+export function request<T>(config: RequestConfig): Promise<T> {
+  return withRequestControl(config, (control) => send<T>(config, control))
+}
+
+async function send<T>(
+  config: RequestConfig,
+  control: RequestControl
+): Promise<T> {
   const url = `${config.baseUrl.replace(/\/$/, "")}/v1${config.path}${buildQueryString(config.query)}`
   const headers: Record<string, string> = {
     Authorization: `Bearer ${config.apiKey}`,
     Accept: "application/json",
   }
-  const init: RequestInit = { method: config.method, headers }
+  const init: RequestInit = {
+    method: config.method,
+    headers,
+    signal: control.signal,
+  }
   if (config.body !== undefined) {
     headers["Content-Type"] = "application/json"
     try {
@@ -81,9 +99,19 @@ export async function request<T>(config: RequestConfig): Promise<T> {
   let response: Response
   let text: string
   try {
-    response = await fetch(url, init)
-    text = await response.text()
+    ;({ response, text } = await abortable(
+      (async () => {
+        const received = await fetch(url, init)
+        return { response: received, text: await received.text() }
+      })(),
+      control.signal
+    ))
   } catch (cause) {
+    throwIfInterrupted(
+      control,
+      (reason) =>
+        new LineaNetworkError({ endpoint: config.path, cause: reason })
+    )
     throw new LineaNetworkError({ endpoint: config.path, cause })
   }
 

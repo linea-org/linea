@@ -1,7 +1,9 @@
 import type { ApprovalRequest } from "@linealabs/protocol/resources"
 import { afterEach, describe, expect, it, vi } from "vitest"
+import { hangUntilAborted } from "../test-support/hang-until-aborted.js"
 import {
   LineaUserClient,
+  LineaUserNetworkError,
   LineaUserProtocolError,
   type LineaUserProofKeyStore,
   type LineaUserStorage,
@@ -972,5 +974,288 @@ describe("React Native end-user client", () => {
       environmentId,
       externalSubjectId,
     })
+  })
+})
+
+describe("end-user client abort, deadline and retry", () => {
+  const connectionId = "50000000-0000-4000-8000-000000000005"
+  const transient = (status: number, headers: Record<string, string> = {}) =>
+    apiError("session_revoked", status, headers)
+  const decision = () =>
+    jsonResponse(
+      {
+        id: "50000000-0000-4000-8000-000000000005",
+        outcome: "approved",
+        reason: "human",
+        comment: null,
+        decidedAt: "2026-09-18T00:00:00.000Z",
+      },
+      201
+    )
+
+  afterEach(() => {
+    vi.useRealTimers()
+    vi.restoreAllMocks()
+  })
+
+  // DPoP signing resolves on the real event loop, so only timers and the clock are faked and the
+  // tests wait for each attempt to reach fetch before moving the clock.
+  function fakeTimers(): void {
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "Date"] })
+  }
+  const tick = () => new Promise<void>((resolve) => setImmediate(resolve))
+  async function afterAttempt(
+    attempts: () => number,
+    expected: number,
+    advanceMs: number
+  ): Promise<void> {
+    for (let i = 0; i < 500 && attempts() < expected; i += 1) await tick()
+    expect(attempts()).toBe(expected)
+    await tick()
+    await vi.advanceTimersByTimeAsync(advanceMs)
+  }
+
+  async function settle(promise: Promise<unknown>): Promise<unknown> {
+    return promise.then(
+      () => undefined,
+      (error: unknown) => error
+    )
+  }
+
+  it("retries a read after a dropped connection and gives up after three attempts", async () => {
+    let attempts = 0
+    const { client } = await authenticatedClient(() => {
+      attempts += 1
+      if (attempts === 1) throw new TypeError("connection lost")
+      return conversationPage()
+    })
+    fakeTimers()
+    const pending = client.listConversations()
+    await afterAttempt(() => attempts, 1, 100)
+    await expect(pending).resolves.toEqual({ data: [], nextCursor: null })
+    expect(attempts).toBe(2)
+
+    vi.useRealTimers()
+    attempts = 0
+    const { client: offline } = await authenticatedClient(() => {
+      attempts += 1
+      throw new TypeError("connection lost")
+    })
+    fakeTimers()
+    const failure = settle(offline.listConversations())
+    await afterAttempt(() => attempts, 1, 100)
+    await afterAttempt(() => attempts, 2, 200)
+    expect(await failure).toBeInstanceOf(LineaUserNetworkError)
+    expect(attempts).toBe(3)
+  })
+
+  it("retries a read on 429 and 503 and waits for Retry-After", async () => {
+    vi.spyOn(Math, "random").mockReturnValue(0)
+    const statuses = [429, 503]
+    const times: number[] = []
+    const { client } = await authenticatedClient(() => {
+      times.push(Date.now())
+      const status = statuses.shift()
+      return status === undefined
+        ? conversationPage()
+        : transient(status, status === 429 ? { "Retry-After": "2" } : {})
+    })
+    fakeTimers()
+    const pending = client.listConversations()
+    await afterAttempt(() => times.length, 1, 2_000)
+    await afterAttempt(() => times.length, 2, 100)
+    await expect(pending).resolves.toEqual({ data: [], nextCursor: null })
+    expect(times).toHaveLength(3)
+    expect((times[1] ?? 0) - (times[0] ?? 0)).toBe(2_000)
+    // Random is pinned to 0, so the second backoff (200 ms base) lands on its 100 ms floor.
+    expect((times[2] ?? 0) - (times[1] ?? 0)).toBe(100)
+  })
+
+  it("does not retry before Retry-After has passed", async () => {
+    let attempts = 0
+    const { client } = await authenticatedClient(() => {
+      attempts += 1
+      return attempts === 1
+        ? transient(429, { "Retry-After": "2" })
+        : conversationPage()
+    })
+    fakeTimers()
+    const pending = client.listConversations()
+    await afterAttempt(() => attempts, 1, 1_999)
+    await tick()
+    expect(attempts).toBe(1)
+    await vi.advanceTimersByTimeAsync(1)
+    await pending
+    expect(attempts).toBe(2)
+  })
+
+  it("surfaces the last error after three attempts and never retries other statuses", async () => {
+    let attempts = 0
+    const { client } = await authenticatedClient(() => {
+      attempts += 1
+      return transient(503)
+    })
+    fakeTimers()
+    const exhausted = settle(client.listConversations())
+    await afterAttempt(() => attempts, 1, 100)
+    await afterAttempt(() => attempts, 2, 200)
+    expect(await exhausted).toMatchObject({
+      name: "LineaUserApiError",
+      status: 503,
+    })
+    expect(attempts).toBe(3)
+
+    vi.useRealTimers()
+    attempts = 0
+    const { client: missing } = await authenticatedClient(() => {
+      attempts += 1
+      return apiError("proof_invalid", 400)
+    })
+    await expect(missing.listConversations()).rejects.toMatchObject({
+      status: 400,
+    })
+    expect(attempts).toBe(1)
+  })
+
+  it("never retries a write that carries no idempotency key", async () => {
+    let attempts = 0
+    const { client } = await authenticatedClient(() => {
+      attempts += 1
+      throw new TypeError("connection lost")
+    })
+    await expect(client.revokeConnection(connectionId)).rejects.toMatchObject({
+      name: "LineaUserNetworkError",
+    })
+    expect(attempts).toBe(1)
+
+    attempts = 0
+    const { client: unavailable } = await authenticatedClient(() => {
+      attempts += 1
+      return transient(503)
+    })
+    await expect(
+      unavailable.revokeConnection(connectionId)
+    ).rejects.toMatchObject({ status: 503 })
+    expect(attempts).toBe(1)
+  })
+
+  it("retries a keyed write on 503 with the same key and a fresh proof", async () => {
+    const keys: string[] = []
+    const proofs: string[] = []
+    const { client } = await authenticatedClient((_path, init) => {
+      const headers = init.headers as Record<string, string>
+      keys.push(headers["Idempotency-Key"] ?? "")
+      proofs.push(headers.DPoP ?? "")
+      return keys.length === 1 ? transient(503) : decision()
+    })
+    fakeTimers()
+    const pending = client.decide(approvalRequestId, { decision: "approved" })
+    await afterAttempt(() => keys.length, 1, 100)
+    await expect(pending).resolves.toMatchObject({ outcome: "approved" })
+    expect(keys).toHaveLength(2)
+    expect(keys[0]).toBe(keys[1])
+    expect(proofs[0]).not.toBe(proofs[1])
+  })
+
+  it("spreads each retry over [base/2, base] of the exponential backoff", async () => {
+    const random = vi.spyOn(Math, "random")
+    for (const [sample, delay] of [
+      [0, 50],
+      [0.999, 99],
+    ] as const) {
+      let attempts = 0
+      const { client } = await authenticatedClient(() => {
+        attempts += 1
+        return attempts === 1 ? transient(503) : conversationPage()
+      })
+      fakeTimers()
+      random.mockReturnValue(sample)
+      const pending = client.listConversations()
+      await afterAttempt(() => attempts, 1, delay - 1)
+      await tick()
+      expect(attempts).toBe(1)
+      await vi.advanceTimersByTimeAsync(2)
+      await pending
+      expect(attempts).toBe(2)
+      vi.useRealTimers()
+    }
+  })
+
+  it("aborts the in-flight request and rejects with the abort reason when the caller aborts", async () => {
+    let signal: AbortSignal | undefined
+    const { client } = await authenticatedClient((_path, init) => {
+      signal = init.signal ?? undefined
+      return hangUntilAborted(init.signal)
+    })
+    const controller = new AbortController()
+    const pending = settle(
+      client.listConversations({}, { signal: controller.signal })
+    )
+    await vi.waitFor(() => expect(signal).toBeDefined())
+    controller.abort()
+    const error = await pending
+    expect(error).toMatchObject({ name: "AbortError" })
+    expect(error).not.toBeInstanceOf(LineaUserNetworkError)
+    expect(signal?.aborted).toBe(true)
+  })
+
+  it("stops retrying when the caller aborts during the backoff wait", async () => {
+    let attempts = 0
+    const { client } = await authenticatedClient(() => {
+      attempts += 1
+      return transient(503, { "Retry-After": "5" })
+    })
+    fakeTimers()
+    const controller = new AbortController()
+    const pending = settle(
+      client.listConversations({}, { signal: controller.signal })
+    )
+    await afterAttempt(() => attempts, 1, 1_000)
+    controller.abort()
+    expect(await pending).toMatchObject({ name: "AbortError" })
+    await vi.advanceTimersByTimeAsync(60_000)
+    expect(attempts).toBe(1)
+  })
+
+  it("puts all attempts under one deadline", async () => {
+    let attempts = 0
+    const { client } = await authenticatedClient(() => {
+      attempts += 1
+      return transient(503, { "Retry-After": "10" })
+    })
+    fakeTimers()
+    const pending = settle(client.listConversations({}, { timeoutMs: 15_000 }))
+    await afterAttempt(() => attempts, 1, 10_000)
+    await afterAttempt(() => attempts, 2, 5_000)
+    const error = await pending
+    expect(error).toMatchObject({ name: "LineaUserNetworkError" })
+    expect((error as { cause: unknown }).cause).toMatchObject({
+      name: "TimeoutError",
+    })
+    await vi.advanceTimersByTimeAsync(60_000)
+    expect(attempts).toBe(2)
+  })
+
+  it("aborts the in-flight request at the deadline", async () => {
+    let signal: AbortSignal | undefined
+    const { client } = await authenticatedClient((_path, init) => {
+      signal = init.signal ?? undefined
+      return hangUntilAborted(init.signal)
+    })
+    fakeTimers()
+    const pending = settle(client.listConversations({}, { timeoutMs: 1_000 }))
+    await afterAttempt(() => (signal ? 1 : 0), 1, 1_000)
+    expect(await pending).toMatchObject({ name: "LineaUserNetworkError" })
+    expect(signal?.aborted).toBe(true)
+  })
+
+  it("hands fetch no signal when the caller sets neither option", async () => {
+    let init: RequestInit | undefined
+    const { client } = await authenticatedClient((_path, requestInit) => {
+      init = requestInit
+      return conversationPage()
+    })
+    await client.listConversations()
+    expect(init?.signal).toBeUndefined()
   })
 })

@@ -3,6 +3,7 @@ export {
   type IdempotencyOptions,
   type LineaEnvironmentClientOptions,
 } from "./environment-client.js"
+export type { RequestOptions } from "../http/request-control.js"
 export { environmentKey, type EnvironmentKey } from "./credentials.js"
 export { Linea, type LineaOptions } from "../linea.js"
 export type { WaitOptions } from "../wait-until-finished.js"

@@ -5,6 +5,12 @@ import {
 import type { z } from "zod"
 import { parseResponse, safeParseResponse } from "../http/parse-response.js"
 import {
+  abortable,
+  throwIfInterrupted,
+  withRequestControl,
+  type RequestOptions,
+} from "../http/request-control.js"
+import {
   LineaUserApiError,
   LineaUserNetworkError,
   LineaUserProtocolError,
@@ -53,10 +59,34 @@ export async function fetchResponse(
   init: RequestInit
 ): Promise<Response> {
   try {
-    return await fetchImplementation(url, init)
+    return await abortable(
+      fetchImplementation(url, init),
+      init.signal ?? undefined
+    )
   } catch (cause) {
     throw new LineaUserNetworkError(new URL(url).pathname, cause)
   }
+}
+
+/** Runs a call under the caller's `signal` and `timeoutMs`. A caller abort rejects with the
+ * signal's own reason; the deadline rejects with a `LineaUserNetworkError` whose cause is a
+ * `TimeoutError`. Whatever the call threw once interrupted is replaced by that outcome. */
+export function withUserRequestControl<T>(
+  options: RequestOptions | undefined,
+  endpoint: string,
+  run: (signal: AbortSignal | undefined) => Promise<T>
+): Promise<T> {
+  return withRequestControl(options, async (control) => {
+    try {
+      return await run(control.signal)
+    } catch (error) {
+      throwIfInterrupted(
+        control,
+        (reason) => new LineaUserNetworkError(endpoint, reason)
+      )
+      throw error
+    }
+  })
 }
 
 export async function parseJsonResponse<T>(
