@@ -59,7 +59,7 @@ if (
     )
     process.exit(1)
   }
-  const pnpmIsJavaScript = /\.(?:c|m)?js$/.test(pnpmCli)
+  const pnpmIsJavaScript = /\.[cm]?js$/.test(pnpmCli)
   execFileSync(
     pnpmIsJavaScript ? process.execPath : pnpmCli,
     [
