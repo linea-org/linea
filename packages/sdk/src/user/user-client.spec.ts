@@ -1428,4 +1428,156 @@ describe("end-user client abort, deadline and retry", () => {
     expect(created).toHaveLength(1)
     expect(removed).toEqual(created)
   })
+
+  describe("sign-in start and sign-out deadlines", () => {
+    const delay = (milliseconds: number) =>
+      new Promise((resolve) => setTimeout(resolve, milliseconds))
+
+    function slowStorage(platform: { storage: LineaUserStorage }) {
+      const state = { readDelayMs: 0, writes: 0 }
+      const storage: LineaUserStorage = {
+        async getItem(key) {
+          if (state.readDelayMs > 0) await delay(state.readDelayMs)
+          return platform.storage.getItem(key)
+        },
+        async setItem(key, value) {
+          state.writes += 1
+          await platform.storage.setItem(key, value)
+        },
+        removeItem: (key) => platform.storage.removeItem(key),
+      }
+      return { state, storage }
+    }
+
+    it("ends sign-in start at the deadline when key material is slow and sends nothing", async () => {
+      const platform = await reactNativePlatform()
+      const { state, storage } = slowStorage(platform)
+      const subtle = globalThis.crypto.subtle
+      const slowCrypto = new Proxy(globalThis.crypto, {
+        get(target, property) {
+          if (property === "subtle") {
+            return new Proxy(subtle, {
+              get(_subtle, name) {
+                if (name === "digest") {
+                  return async (
+                    ...input: Parameters<SubtleCrypto["digest"]>
+                  ) => {
+                    await delay(200)
+                    return subtle.digest(...input)
+                  }
+                }
+                const member: unknown = Reflect.get(subtle, name, subtle)
+                return typeof member === "function"
+                  ? (member as (...a: unknown[]) => unknown).bind(subtle)
+                  : member
+              },
+            })
+          }
+          const member: unknown = Reflect.get(target, property, target)
+          return typeof member === "function"
+            ? (member as (...a: unknown[]) => unknown).bind(target)
+            : member
+        },
+      })
+      const fetch = vi.fn(
+        async (input: string | URL | Request) =>
+          authorizationResponse(new URL(requestUrl(input)).pathname) as Response
+      )
+      const client = new LineaUserClient({
+        environmentId,
+        baseUrl: "https://api.example",
+        fetch,
+        crypto: slowCrypto,
+        storage,
+        proofKeys: platform.proofKeys,
+      })
+      const started = Date.now()
+      const error = await settle(
+        client.startAuthorization(
+          { redirectUri: "https://app.example/callback" },
+          { timeoutMs: 50 }
+        )
+      )
+      expect(Date.now() - started).toBeLessThan(150)
+      expect(error).toBeInstanceOf(LineaUserNetworkError)
+      expect((error as LineaUserNetworkError).cause).toMatchObject({
+        name: "TimeoutError",
+      })
+      await delay(350)
+      expect(fetch).not.toHaveBeenCalled()
+      expect(state.writes).toBe(0)
+    })
+
+    it("saves no pending sign-in when storage is slower than the deadline", async () => {
+      const platform = await reactNativePlatform()
+      const { state, storage } = slowStorage(platform)
+      state.readDelayMs = 200
+      const fetch = vi.fn(
+        async (input: string | URL | Request) =>
+          authorizationResponse(new URL(requestUrl(input)).pathname) as Response
+      )
+      const client = new LineaUserClient({
+        environmentId,
+        baseUrl: "https://api.example",
+        fetch,
+        storage,
+        proofKeys: platform.proofKeys,
+      })
+      const started = Date.now()
+      const error = await settle(
+        client.startAuthorization(
+          { redirectUri: "https://app.example/callback" },
+          { timeoutMs: 50 }
+        )
+      )
+      expect(Date.now() - started).toBeLessThan(150)
+      expect(error).toBeInstanceOf(LineaUserNetworkError)
+      expect((error as LineaUserNetworkError).cause).toMatchObject({
+        name: "TimeoutError",
+      })
+      await delay(350)
+      expect(state.writes).toBe(0)
+    })
+
+    it("ends sign-out at the deadline when loading the session is slow, then still clears it", async () => {
+      const platform = await reactNativePlatform()
+      const { client: signedIn } = await authenticatedClient(
+        () => conversationPage(),
+        platform
+      )
+      await signedIn.session()
+      const { state, storage } = slowStorage(platform)
+      state.readDelayMs = 200
+      const fetch = vi.fn(
+        async (input: string | URL | Request) =>
+          authorizationResponse(new URL(requestUrl(input)).pathname) as Response
+      )
+      const client = new LineaUserClient({
+        environmentId,
+        baseUrl: "https://api.example",
+        fetch,
+        storage,
+        proofKeys: platform.proofKeys,
+      })
+      const started = Date.now()
+      const error = await settle(client.revoke({ timeoutMs: 50 }))
+      expect(Date.now() - started).toBeLessThan(150)
+      expect(error).toBeInstanceOf(LineaUserNetworkError)
+      expect((error as LineaUserNetworkError).cause).toMatchObject({
+        name: "TimeoutError",
+      })
+      await delay(350)
+      expect(fetch).not.toHaveBeenCalled()
+      state.readDelayMs = 0
+      await expect(
+        new LineaUserClient({
+          environmentId,
+          baseUrl: "https://api.example",
+          fetch,
+          storage: platform.storage,
+          proofKeys: platform.proofKeys,
+        }).session()
+      ).resolves.toBeUndefined()
+    })
+  })
 })

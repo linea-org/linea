@@ -219,9 +219,21 @@ export class LineaUserClient {
     )
   }
 
-  async startAuthorization(
+  startAuthorization(
     input: StartAuthorizationInput,
     options: RequestOptions = {}
+  ): Promise<EndUserAuthorizationResponse> {
+    return withUserRequestControl(
+      options,
+      startEndUserAuthorizationOperation.path,
+      (signal) => this.beginAuthorization(input, signal)
+    )
+  }
+
+  // Everything runs under the caller's deadline, key generation and the storage write included.
+  private async beginAuthorization(
+    input: StartAuthorizationInput,
+    signal: AbortSignal | undefined
   ): Promise<EndUserAuthorizationResponse> {
     const pkce = await createPkce(this.cryptoImplementation)
     const body = startEndUserAuthorizationOperation.request.body.parse({
@@ -229,17 +241,12 @@ export class LineaUserClient {
       redirectUri: input.redirectUri,
       codeChallenge: pkce.challenge,
     })
-    const response = await withUserRequestControl(
-      options,
+    const response = await this.requestWithoutSession(
+      startEndUserAuthorizationOperation.method,
       startEndUserAuthorizationOperation.path,
-      (signal) =>
-        this.requestWithoutSession(
-          startEndUserAuthorizationOperation.method,
-          startEndUserAuthorizationOperation.path,
-          body,
-          startEndUserAuthorizationOperation.response.body,
-          signal
-        )
+      body,
+      startEndUserAuthorizationOperation.response.body,
+      signal
     )
     const state = new URL(response.authorizationUrl).searchParams.get("state")
     if (!state) {
@@ -250,6 +257,8 @@ export class LineaUserClient {
     }
     await this.mutateState(async () => {
       const stored = await this.state()
+      // A call already reported as over must not leave a pending sign-in behind.
+      throwIfCancelled(signal)
       await this.saveState({
         ...stored,
         authorization: {
@@ -375,14 +384,14 @@ export class LineaUserClient {
     return this.publicSession(session)
   }
 
-  async revoke(options: RequestOptions = {}): Promise<void> {
-    const session = await this.requireSession()
-    try {
-      const response = await withUserRequestControl(
-        options,
-        revokeEndUserSessionOperation.path,
-        (signal) =>
-          this.requestWithSession({
+  revoke(options: RequestOptions = {}): Promise<void> {
+    return withUserRequestControl(
+      options,
+      revokeEndUserSessionOperation.path,
+      async (signal) => {
+        const session = await this.requireSession()
+        try {
+          const response = await this.requestWithSession({
             method: revokeEndUserSessionOperation.method,
             path: revokeEndUserSessionOperation.path,
             query: undefined,
@@ -392,11 +401,15 @@ export class LineaUserClient {
             signal,
             idempotencyKey: undefined,
           })
-      )
-      if (!response.ok) throw await parseErrorResponse(response, response.url)
-    } finally {
-      await this.clearSession(session.proofKeyId)
-    }
+          if (!response.ok)
+            throw await parseErrorResponse(response, response.url)
+        } finally {
+          // The call is raced against its deadline, so a slow cleanup finishes after the call
+          // has been reported as over; the session is still removed.
+          await this.clearSession(session.proofKeyId)
+        }
+      }
+    )
   }
 
   startConnectionAuthorization(
