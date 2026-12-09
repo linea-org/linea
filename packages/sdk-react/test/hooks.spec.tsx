@@ -541,10 +541,9 @@ describe("headless React hooks", () => {
       await expect(
         result.current.decide(approvalRequestId, { decision: "approved" })
       ).rejects.toThrow("Web Crypto unavailable")
-      await waitFor(() =>
-        expect(result.current.pendingApprovalRequestIds).toEqual([])
-      )
-      expect(result.current.error).toBeInstanceOf(Error)
+      // The pending list starts empty, so wait on the error to know the update landed.
+      await waitFor(() => expect(result.current.error).toBeInstanceOf(Error))
+      expect(result.current.pendingApprovalRequestIds).toEqual([])
     })
   })
   it("does not append a completed send to a new conversation", async () => {
