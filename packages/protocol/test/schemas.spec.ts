@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest"
 import {
+  createEndUserConversationSchema,
+  createEnvironmentConversationSchema,
   environmentKeyScopeSchema,
   environmentKeyScopes,
   createEndUserSessionHeadersSchema,
@@ -185,6 +187,28 @@ describe("public protocol schemas", () => {
       }).success
     ).toBe(false)
   })
+  it("accepts an external thread key from the workspace but not the End User", () => {
+    const workflowId = "50000000-0000-4000-8000-000000000005"
+    const externalSubjectId = "50000000-0000-4000-8000-000000000006"
+    expect(
+      createEnvironmentConversationSchema.parse({
+        workflowId,
+        externalSubjectId,
+        externalThreadKey: "ticket-1",
+      }).externalThreadKey
+    ).toBe("ticket-1")
+    expect(
+      createEndUserConversationSchema.safeParse({
+        workflowId,
+        externalThreadKey: "ticket-1",
+      }).success
+    ).toBe(false)
+    expect(createEndUserConversationSchema.parse({ workflowId })).toEqual({
+      workflowId,
+      metadata: {},
+    })
+  })
+
   it("keeps webhook envelopes minimal and rejects sensitive fields", () => {
     const envelope = {
       id: "00000000-0000-4000-8000-000000000001",
