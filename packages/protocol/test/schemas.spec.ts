@@ -22,6 +22,7 @@ import {
   resourceReferenceSchema,
   workflowContractRevisionSchema,
   webhookEnvelopeSchema,
+  workspaceExecutionDetailSchema,
 } from "../src"
 
 describe("public protocol schemas", () => {
@@ -244,5 +245,60 @@ describe("public protocol schemas", () => {
       "rate_limited",
     ])
     expect(environmentKeyScopes).toHaveLength(9)
+  })
+
+  it("keeps nested Agent runs and the trace restriction on a workspace Execution detail", () => {
+    const detail = {
+      execution: {
+        id: "exec_1",
+        workspaceId: "ws_1",
+        workflowId: "wf_1",
+        agentId: null,
+        workflowVersionId: "wfv_1",
+        environmentId: "env_1",
+        workflowContractRevisionId: "contract_1",
+        status: "paused",
+        origin: "native",
+        trigger: "api",
+        triggerPayload: null,
+        environment: "dev",
+        triggeredByUserId: null,
+        externalSubjectId: null,
+        leasedBy: null,
+        leaseExpiresAt: null,
+        enqueueAttempts: 0,
+        error: null,
+        costMicros: "0",
+        costUnpriced: null,
+        tokensInput: 0,
+        tokensOutput: 0,
+        startedAt: null,
+        completedAt: null,
+        createdAt: "2026-09-05T00:00:00.000Z",
+      },
+      steps: [],
+      nodeConfigs: {},
+      replayable: false,
+      waitingNodes: [{ nodeId: "agent_1", type: "agent" }],
+      nestedAgents: [
+        {
+          nodeId: "agent_1",
+          executionId: "exec_2",
+          agentId: "agent_a",
+          agentVersionId: "agentv_a",
+          status: "running",
+        },
+      ],
+      traceContentRestricted: true,
+    }
+    const parsed = workspaceExecutionDetailSchema.parse(detail)
+    expect(parsed.nestedAgents).toEqual(detail.nestedAgents)
+    expect(parsed.traceContentRestricted).toBe(true)
+    expect(
+      workspaceExecutionDetailSchema.safeParse({
+        ...detail,
+        nestedAgents: [{ ...detail.nestedAgents[0], status: "unknown" }],
+      }).success
+    ).toBe(false)
   })
 })

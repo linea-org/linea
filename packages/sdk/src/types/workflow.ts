@@ -94,5 +94,8 @@ export type CreateWorkflowVersionInput = {
 
 export type RunWorkflowInput = {
   input?: Record<string, unknown>
+  /** Defaults to `"dev"`. A workspace API key cannot start production runs; the API rejects them
+   * with 403 and points at an Environment key. */
+  environment?: "dev" | "production"
   externalSubjectId?: string
 }

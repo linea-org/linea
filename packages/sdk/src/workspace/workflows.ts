@@ -78,14 +78,15 @@ export class Workflows {
     })
   }
 
-  /** Starts the version published to the dev Environment. Production starts need an Environment key
-   * and `LineaEnvironmentClient`. */
+  /** Starts the version published to the dev Environment unless `environment` says otherwise.
+   * Production starts need an Environment key and `LineaEnvironmentClient`. */
   run(workflowId: string, options: RunWorkflowInput = {}): Promise<Execution> {
     return this.send({
       method: "POST",
       path: path`/workflows/${workflowId}/executions`,
       body: {
         triggerPayload: options.input,
+        environment: options.environment ?? "dev",
         externalSubjectId: options.externalSubjectId,
       },
     })
