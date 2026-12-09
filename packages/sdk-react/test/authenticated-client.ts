@@ -1,11 +1,20 @@
 import { LineaUserClient } from "@linealabs/sdk/user"
 import { apiBaseUrl, environmentId, authorizationState } from "./server.js"
 
-export async function authenticatedClient(): Promise<LineaUserClient> {
+type FetchOverride = (
+  input: Parameters<typeof fetch>[0],
+  init: RequestInit | undefined
+) => Promise<Response> | undefined
+
+// The signal is dropped for the mock server; an override can answer a request itself and keep it.
+export async function authenticatedClient(
+  override?: FetchOverride
+): Promise<LineaUserClient> {
   const client = new LineaUserClient({
     environmentId,
     baseUrl: apiBaseUrl,
-    fetch: (input, init) => fetch(input, { ...init, signal: undefined }),
+    fetch: (input, init) =>
+      override?.(input, init) ?? fetch(input, { ...init, signal: undefined }),
   })
   await client.startAuthorization({
     redirectUri: "https://app.example/callback",

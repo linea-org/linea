@@ -96,6 +96,25 @@ try {
       pnpmArguments(["install", "--ignore-scripts", "--no-lockfile"]),
       { cwd: consumerDirectory, stdio: "inherit" }
     )
+    // Server Components rely on the directive being in the published entry files.
+    for (const entry of [
+      "index.js",
+      "index.cjs",
+      "copilotkit.js",
+      "copilotkit.cjs",
+    ]) {
+      const source = readFileSync(
+        join(
+          consumerDirectory,
+          "node_modules/@linealabs/sdk-react/dist",
+          entry
+        ),
+        "utf8"
+      )
+      if (!source.startsWith('"use client";')) {
+        throw new Error(`${entry} is missing the "use client" directive`)
+      }
+    }
     execFileSync(pnpmCommand, pnpmArguments(["run", "typecheck"]), {
       cwd: consumerDirectory,
       stdio: "inherit",

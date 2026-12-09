@@ -1,3 +1,5 @@
+"use client"
+
 import { LineaUserApiError } from "@linealabs/sdk/user"
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import type { ListApprovalRequestsQuery } from "@linealabs/protocol/resources"

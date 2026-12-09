@@ -1,3 +1,5 @@
+"use client"
+
 import { useCallback, useRef, useState } from "react"
 import type {
   ApprovalDecision,
@@ -19,6 +21,9 @@ export type DecisionState = {
 export function useDecision(): DecisionState {
   const client = useLineaUserClient()
   const pendingCounts = useRef(new Map<string, number>())
+  // One key per approval and outcome while a call is in flight, so a double
+  // click replays the first call instead of hitting approval_request_already_decided.
+  const inFlightKeys = useRef(new Map<string, { key: string; calls: number }>())
   const latestDecision = useRef(0)
   const [pendingApprovalRequestIds, setPendingApprovalRequestIds] = useState<
     string[]
@@ -33,12 +38,27 @@ export function useDecision(): DecisionState {
       )
       setPendingApprovalRequestIds([...pendingCounts.current.keys()])
       setError(undefined)
+      const keyScope = `${approvalRequestId}:${input.decision}`
+      let inFlight: { key: string; calls: number } | undefined
       try {
-        return await client.decide(approvalRequestId, input)
+        // The client owns key generation so an injected Web Crypto is honored.
+        inFlight = inFlightKeys.current.get(keyScope) ?? {
+          key: client.newIdempotencyKey(),
+          calls: 0,
+        }
+        inFlight.calls += 1
+        inFlightKeys.current.set(keyScope, inFlight)
+        return await client.decide(approvalRequestId, input, {
+          idempotencyKey: inFlight.key,
+        })
       } catch (cause) {
         if (latestDecision.current === decisionSequence) setError(cause)
         throw cause
       } finally {
+        if (inFlight) {
+          inFlight.calls -= 1
+          if (inFlight.calls === 0) inFlightKeys.current.delete(keyScope)
+        }
         const remaining =
           (pendingCounts.current.get(approvalRequestId) ?? 1) - 1
         if (remaining === 0) pendingCounts.current.delete(approvalRequestId)

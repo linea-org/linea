@@ -1,6 +1,13 @@
+"use client"
+
 import { useCallback, useEffect, useRef, useState } from "react"
-import type { PublicExecution } from "@linealabs/sdk/user"
+import {
+  LineaUserApiError,
+  type PublicExecution,
+  type UserEventUpdate,
+} from "@linealabs/sdk/user"
 import { useLineaUserClient } from "../provider/linea-user-provider.js"
+import { pollIntervalMs } from "./follow-timing.js"
 
 export type ExecutionState = {
   execution: PublicExecution | undefined
@@ -9,30 +16,148 @@ export type ExecutionState = {
   refresh: () => Promise<void>
 }
 
+const finishedStatuses = new Set(["succeeded", "failed", "cancelled"])
+// A read that fails right after a finish event is retried on this schedule, then left to refresh().
+const retryDelaysMs = [250, 500, 1_000]
+
+type LoadResult =
+  | { outcome: "loaded"; execution: PublicExecution }
+  | { outcome: "failed" }
+  | { outcome: "superseded" }
+
+function isFinished(execution: PublicExecution | undefined): boolean {
+  return execution !== undefined && finishedStatuses.has(execution.status)
+}
+
+// The API allows a few concurrent streams per session, so with many running executions some
+// cannot open one.
+function isStreamLimit(cause: unknown): boolean {
+  return cause instanceof LineaUserApiError && cause.code === "rate_limited"
+}
+
+// Reconnect notices and other runs' events never need a refetch. The stream
+// cannot be filtered to one execution, so match on the event data.
+function isIrrelevant(update: UserEventUpdate, executionId: string): boolean {
+  if (update.kind === "reconnecting") return true
+  return (
+    update.kind === "event" && update.event.data.executionId !== executionId
+  )
+}
+
+function pause(durationMs: number, signal: AbortSignal): Promise<void> {
+  if (signal.aborted) return Promise.resolve()
+  return new Promise((resolve) => {
+    const timeout = setTimeout(finish, durationMs)
+    function finish() {
+      clearTimeout(timeout)
+      signal.removeEventListener("abort", finish)
+      resolve()
+    }
+    signal.addEventListener("abort", finish, { once: true })
+  })
+}
+
 export function useExecution(executionId: string): ExecutionState {
   const client = useLineaUserClient()
   const generation = useRef(0)
+  const following = useRef<AbortController>(undefined)
   const [execution, setExecution] = useState<PublicExecution>()
   const [isLoading, setIsLoading] = useState(true)
   const [error, setError] = useState<unknown>()
+  const load = useCallback(
+    async (showLoading: boolean): Promise<LoadResult> => {
+      const currentGeneration = ++generation.current
+      if (showLoading) setIsLoading(true)
+      setError(undefined)
+      try {
+        const handle = await client.getExecution(executionId)
+        if (generation.current !== currentGeneration) {
+          return { outcome: "superseded" }
+        }
+        setExecution(handle.current)
+        return { outcome: "loaded", execution: handle.current }
+      } catch (cause) {
+        if (generation.current !== currentGeneration) {
+          return { outcome: "superseded" }
+        }
+        setError(cause)
+        return { outcome: "failed" }
+      } finally {
+        if (generation.current === currentGeneration) setIsLoading(false)
+      }
+    },
+    [client, executionId]
+  )
   const refresh = useCallback(async () => {
-    const currentGeneration = ++generation.current
-    setIsLoading(true)
-    setError(undefined)
-    try {
-      const handle = await client.getExecution(executionId)
-      if (generation.current === currentGeneration) setExecution(handle.current)
-    } catch (cause) {
-      if (generation.current === currentGeneration) setError(cause)
-    } finally {
-      if (generation.current === currentGeneration) setIsLoading(false)
-    }
-  }, [client, executionId])
+    await load(true)
+  }, [load])
   useEffect(() => {
-    void refresh()
-    return () => {
-      generation.current += 1
+    const controller = new AbortController()
+    following.current = controller
+    let active = true
+    // Reads again while the read fails; true once the run is known to be finished.
+    async function sync(): Promise<boolean> {
+      for (let attempt = 0; ; attempt += 1) {
+        const result = await load(false)
+        if (result.outcome === "loaded") return isFinished(result.execution)
+        const delay = retryDelaysMs[attempt]
+        if (result.outcome === "superseded" || delay === undefined) return false
+        await pause(delay, controller.signal)
+        if (!active) return false
+      }
     }
-  }, [refresh])
+    async function followEvents(): Promise<void> {
+      for await (const update of client.streamEvents({
+        eventType: ["execution.completed", "execution.failed"],
+        signal: controller.signal,
+      })) {
+        if (!active || controller.signal.aborted) return
+        if (isIrrelevant(update, executionId)) continue
+        // "connected" and "reconciled" also refetch: a run can finish before the
+        // first connection opens or while the cursor has expired.
+        if (await sync()) return
+      }
+    }
+    // Reads on a timer until the run is finished or following stops.
+    async function poll(): Promise<void> {
+      while (active && !controller.signal.aborted) {
+        await pause(pollIntervalMs, controller.signal)
+        if (!active || controller.signal.aborted) return
+        const result = await load(false)
+        if (result.outcome === "loaded" && isFinished(result.execution)) return
+      }
+    }
+    async function follow(): Promise<void> {
+      try {
+        const first = await load(true)
+        if (!active) return
+        if (first.outcome === "loaded" && isFinished(first.execution)) return
+        try {
+          await followEvents()
+        } catch (cause) {
+          if (!isStreamLimit(cause)) throw cause
+          await poll()
+        }
+      } catch (cause) {
+        // Aborting the connection ourselves (finished run, unmount) is not a failure.
+        if (active && !controller.signal.aborted) setError(cause)
+      } finally {
+        // Finished, failed or unmounted: the connection must not outlive following.
+        controller.abort()
+      }
+    }
+    void follow()
+    return () => {
+      active = false
+      generation.current += 1
+      controller.abort()
+    }
+  }, [client, executionId, load])
+  // A finished result from refresh() also ends following.
+  useEffect(() => {
+    if (execution?.id === executionId && isFinished(execution)) {
+      following.current?.abort()
+    }
+  }, [execution, executionId])
   return { execution, isLoading, error, refresh }
 }

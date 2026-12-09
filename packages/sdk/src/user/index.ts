@@ -1,5 +1,6 @@
 export {
   LineaUserClient,
+  type IdempotencyOptions,
   type LineaUserClientOptions,
   type LineaUserSession,
   type StartAuthorizationInput,

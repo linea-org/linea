@@ -6,6 +6,32 @@
 
 `@linealabs/sdk-react` provides headless React hooks and optional presentation for Linea end-user sessions.
 
+## Server Components
+
+The published entry points (`@linealabs/sdk-react` and `@linealabs/sdk-react/copilotkit`) start with a `"use client"` directive, so a Next.js App Router Server Component can import `LineaUserProvider`, the hooks, `ApprovalRequest`, and `CopilotKitApprovalAction` directly. They still run only in the browser: the provider takes a `LineaUserClient`, which needs Web Crypto and browser storage, so create the client inside a Client Component and keep the session there. Server Components cannot call the hooks themselves; render a Client Component that does.
+
+```tsx
+// app/linea-providers.tsx
+"use client"
+
+import { LineaUserClient } from "@linealabs/sdk/user"
+import { LineaUserProvider } from "@linealabs/sdk-react"
+import { useState, type ReactNode } from "react"
+
+export function LineaProviders({ children }: { children: ReactNode }) {
+  const [client] = useState(
+    () => new LineaUserClient({ environmentId: "env_123" })
+  )
+  return <LineaUserProvider client={client}>{children}</LineaUserProvider>
+}
+```
+
+## Live updates and decisions
+
+`useApprovalRequests` follows the End-User event stream and polls every 15 seconds. `useExecution` loads the execution, then follows `execution.completed` and `execution.failed` events for it and reloads when one arrives, and stops following once the execution has finished. `useConversation` loads once; call its `refresh` to reload.
+
+`useDecision` sends one idempotency key per approval request and outcome while a call is in flight, so a double click replays the first call instead of failing with `approval_request_already_decided`. The key is released when the call settles.
+
 ## CopilotKit adapter
 
 Install CopilotKit and Zod alongside the React SDK, then mount the adapter inside the existing CopilotKit and Linea providers:

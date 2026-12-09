@@ -65,6 +65,21 @@ const execution = await client.startExecution({
 const latestExecution = await execution.refresh()
 ```
 
+`createConversation`, `sendMessage`, `startExecution`, and `decide` send an
+`Idempotency-Key` header. By default each call gets a fresh random key, and a
+call whose request is lost to a network error is retried once with that same
+key. To make a double click, or a retry after a lost response, a replay instead
+of a second attempt, pass the same `idempotencyKey` (the option
+`LineaEnvironmentClient` accepts) every time you submit the same intent:
+
+```ts
+await client.decide(
+  approvalRequestId,
+  { decision: "approved" },
+  { idempotencyKey: `decide:${approvalRequestId}:approved` }
+)
+```
+
 Browsers persist authorization, session, and non-extractable proof-key state
 in IndexedDB. Edge runtimes use in-memory state. React Native applications
 must inject durable `storage` and `proofKeys` implementations backed by the
