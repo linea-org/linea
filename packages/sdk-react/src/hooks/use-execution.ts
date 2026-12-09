@@ -1,8 +1,13 @@
 "use client"
 
 import { useCallback, useEffect, useRef, useState } from "react"
-import type { PublicExecution, UserEventUpdate } from "@linealabs/sdk/user"
+import {
+  LineaUserApiError,
+  type PublicExecution,
+  type UserEventUpdate,
+} from "@linealabs/sdk/user"
 import { useLineaUserClient } from "../provider/linea-user-provider.js"
+import { pollIntervalMs } from "./follow-timing.js"
 
 export type ExecutionState = {
   execution: PublicExecution | undefined
@@ -22,6 +27,12 @@ type LoadResult =
 
 function isFinished(execution: PublicExecution | undefined): boolean {
   return execution !== undefined && finishedStatuses.has(execution.status)
+}
+
+// The API allows a few concurrent streams per session, so with many running executions some
+// cannot open one.
+function isStreamLimit(cause: unknown): boolean {
+  return cause instanceof LineaUserApiError && cause.code === "rate_limited"
 }
 
 // Reconnect notices and other runs' events never need a refetch. The stream
@@ -95,20 +106,37 @@ export function useExecution(executionId: string): ExecutionState {
         if (!active) return false
       }
     }
+    async function followEvents(): Promise<void> {
+      for await (const update of client.streamEvents({
+        eventType: ["execution.completed", "execution.failed"],
+        signal: controller.signal,
+      })) {
+        if (!active || controller.signal.aborted) return
+        if (isIrrelevant(update, executionId)) continue
+        // "connected" and "reconciled" also refetch: a run can finish before the
+        // first connection opens or while the cursor has expired.
+        if (await sync()) return
+      }
+    }
+    // Reads on a timer until the run is finished or following stops.
+    async function poll(): Promise<void> {
+      while (active && !controller.signal.aborted) {
+        await pause(pollIntervalMs, controller.signal)
+        if (!active || controller.signal.aborted) return
+        const result = await load(false)
+        if (result.outcome === "loaded" && isFinished(result.execution)) return
+      }
+    }
     async function follow(): Promise<void> {
       try {
         const first = await load(true)
         if (!active) return
         if (first.outcome === "loaded" && isFinished(first.execution)) return
-        for await (const update of client.streamEvents({
-          eventType: ["execution.completed", "execution.failed"],
-          signal: controller.signal,
-        })) {
-          if (!active || controller.signal.aborted) return
-          if (isIrrelevant(update, executionId)) continue
-          // "connected" and "reconciled" also refetch: a run can finish before the
-          // first connection opens or while the cursor has expired.
-          if (await sync()) return
+        try {
+          await followEvents()
+        } catch (cause) {
+          if (!isStreamLimit(cause)) throw cause
+          await poll()
         }
       } catch (cause) {
         // Aborting the connection ourselves (finished run, unmount) is not a failure.

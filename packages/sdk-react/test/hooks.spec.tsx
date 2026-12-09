@@ -22,6 +22,9 @@ import {
 } from "./fixtures.js"
 import { apiBaseUrl, environmentId, server } from "./server.js"
 
+// A short interval keeps the polling test fast.
+vi.mock("../src/hooks/follow-timing.js", () => ({ pollIntervalMs: 20 }))
+
 function deferred<T>(): { promise: Promise<T>; resolve: (value: T) => void } {
   let complete: ((value: T) => void) | undefined
   const promise = new Promise<T>((resolve) => {
@@ -384,6 +387,26 @@ describe("headless React hooks", () => {
       const { result, unmount } = await mountExecution()
       await waitForStatus(result, "succeeded")
       expect(read.reads()).toBe(4)
+      expect(result.current.error).toBeUndefined()
+      unmount()
+    })
+    it("keeps following by polling when the session's stream limit is reached", async () => {
+      const read = readsInOrder([paused, paused, finished])
+      server.use(
+        http.get(executionUrl, read.handler),
+        http.get(eventsUrl, () =>
+          HttpResponse.json(
+            { error: { code: "rate_limited", message: "Too many streams" } },
+            { status: 429 }
+          )
+        )
+      )
+      const { result, unmount } = await mountExecution()
+      await waitFor(
+        () => expect(result.current.execution?.status).toBe("succeeded"),
+        { timeout: 3_000 }
+      )
+      expect(read.reads()).toBe(3)
       expect(result.current.error).toBeUndefined()
       unmount()
     })
