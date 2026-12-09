@@ -113,6 +113,41 @@ describe("workspace responses", () => {
   })
 })
 
+describe("workflow version graph", () => {
+  afterEach(() => vi.restoreAllMocks())
+
+  const version = {
+    id: "v1",
+    workflowId: "wf-1",
+    version: 1,
+    contentHash: "hash",
+    workflowContractRevisionId: null,
+    message: null,
+    publishedAt: null,
+    createdAt: "2026-09-05T00:00:00.000Z",
+  }
+
+  it("accepts a node type this version does not know", async () => {
+    const graph = {
+      version: 1,
+      nodes: [{ id: "n1", type: "added-later" }],
+      edges: [],
+    }
+    vi.spyOn(globalThis, "fetch").mockResolvedValue(json({ ...version, graph }))
+    const read = await linea().workflows.getVersion("wf-1", "v1")
+    expect(read.graph).toEqual(graph)
+  })
+
+  it("rejects a graph without nodes and edges", async () => {
+    vi.spyOn(globalThis, "fetch").mockResolvedValue(
+      json({ ...version, graph: { version: 1, nodes: [] } })
+    )
+    await expect(
+      linea().workflows.getVersion("wf-1", "v1")
+    ).rejects.toBeInstanceOf(LineaProtocolError)
+  })
+})
+
 describe("workflows.run idempotency", () => {
   afterEach(() => vi.restoreAllMocks())
 

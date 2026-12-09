@@ -244,9 +244,9 @@ Workspace and Environment calls throw one of four error types — never a raw
   2xx body that is empty or not JSON
 - `LineaNetworkError` — `fetch` failed, or the response body could not be
   read. The server may already have answered.
-- `LineaProtocolError` — `ServerTransport` (Environment, Connection-admin,
-  `linea.regressions`, `linea.auditEvents`) got a response that did not
-  match the protocol
+- `LineaProtocolError` — a response did not match the protocol, from
+  `ServerTransport` (Environment, Connection-admin, `linea.regressions`,
+  `linea.auditEvents`) or from `linea.workflows`, `executions` and `signals`
 - `LineaTimeoutError` — `executions.wait` hit its deadline
 
 ```ts
