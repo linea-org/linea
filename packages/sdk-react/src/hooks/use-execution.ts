@@ -1,7 +1,7 @@
 "use client"
 
 import { useCallback, useEffect, useRef, useState } from "react"
-import type { PublicExecution } from "@linealabs/sdk/user"
+import type { PublicExecution, UserEventUpdate } from "@linealabs/sdk/user"
 import { useLineaUserClient } from "../provider/linea-user-provider.js"
 
 export type ExecutionState = {
@@ -22,6 +22,15 @@ type LoadResult =
 
 function isFinished(execution: PublicExecution | undefined): boolean {
   return execution !== undefined && finishedStatuses.has(execution.status)
+}
+
+// Reconnect notices and other runs' events never need a refetch. The stream
+// cannot be filtered to one execution, so match on the event data.
+function isIrrelevant(update: UserEventUpdate, executionId: string): boolean {
+  if (update.kind === "reconnecting") return true
+  return (
+    update.kind === "event" && update.event.data.executionId !== executionId
+  )
 }
 
 function pause(durationMs: number, signal: AbortSignal): Promise<void> {
@@ -91,19 +100,12 @@ export function useExecution(executionId: string): ExecutionState {
         const first = await load(true)
         if (!active) return
         if (first.outcome === "loaded" && isFinished(first.execution)) return
-        // The stream cannot be filtered to one execution, so match on the event data.
         for await (const update of client.streamEvents({
           eventType: ["execution.completed", "execution.failed"],
           signal: controller.signal,
         })) {
           if (!active || controller.signal.aborted) return
-          if (update.kind === "reconnecting") continue
-          if (
-            update.kind === "event" &&
-            update.event.data.executionId !== executionId
-          ) {
-            continue
-          }
+          if (isIrrelevant(update, executionId)) continue
           // "connected" and "reconciled" also refetch: a run can finish before the
           // first connection opens or while the cursor has expired.
           if (await sync()) return
