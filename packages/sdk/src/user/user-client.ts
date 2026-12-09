@@ -117,6 +117,12 @@ type SessionRequest = {
   signal: AbortSignal | undefined
   idempotencyKey: string | undefined
 }
+type SessionAttemptState = { attempt: number; nonceRetried: boolean }
+
+function nextAttempt(state: SessionAttemptState): SessionAttemptState {
+  return { ...state, attempt: state.attempt + 1 }
+}
+
 type StreamConnection =
   | { outcome: "connected"; response: Response }
   | { outcome: "reconcile" }
@@ -907,68 +913,86 @@ export class LineaUserClient {
     )
   }
 
+  // One attempt per call: a retry sleeps, then calls again with the next state.
   private async sendWithSession<T>(
     request: SessionRequest,
-    consume: (response: Response) => Promise<T>
+    consume: (response: Response) => Promise<T>,
+    state: SessionAttemptState = { attempt: 1, nonceRetried: false }
   ): Promise<T> {
-    let nonceRetried = false
-    let attempt = 1
-    while (true) {
-      if (request.signal?.aborted) throw abortReason(request.signal)
-      const session = await this.requireSession()
-      let response: Response
-      try {
-        response = await this.sendSessionRequest(request, session)
-      } catch (error) {
-        if (!shouldRetryNetwork(error, request, attempt)) throw error
-        await sleep(retryDelay(undefined, attempt), request.signal)
-        attempt += 1
-        continue
-      }
-      const challengedNonce = response.headers.get("dpop-nonce")
-      const shouldRetryNonce =
-        challengedNonce !== null &&
-        challengedNonce !== session.dpopNonce &&
-        response.status === 401 &&
-        !nonceRetried
-      if (challengedNonce && challengedNonce !== session.dpopNonce) {
-        await this.updateNonce(challengedNonce, session.proofKeyId)
-      }
-      if (shouldRetryNonce) {
-        nonceRetried = true
-        continue
-      }
-      if (shouldRetryStatus(response, request, attempt)) {
-        // The unread body would otherwise hold the connection until the next attempt finishes.
-        response.body?.cancel().catch(() => undefined)
-        await sleep(
-          retryDelay(response.headers.get("retry-after"), attempt),
-          request.signal
-        )
-        attempt += 1
-        continue
-      }
-      if (!response.ok) {
-        let error: LineaUserApiError
-        try {
-          error = await parseErrorResponse(response, request.path)
-        } catch (readError) {
-          if (!shouldRetryNetwork(readError, request, attempt)) throw readError
-          await sleep(retryDelay(undefined, attempt), request.signal)
-          attempt += 1
-          continue
-        }
-        await this.clearTerminalSession(error.code, session.proofKeyId)
-        throw error
-      }
-      try {
-        return await consume(response)
-      } catch (error) {
-        if (!shouldRetryNetwork(error, request, attempt)) throw error
-        await sleep(retryDelay(undefined, attempt), request.signal)
-        attempt += 1
-      }
+    if (request.signal?.aborted) throw abortReason(request.signal)
+    const session = await this.requireSession()
+    let response: Response
+    try {
+      response = await this.sendSessionRequest(request, session)
+    } catch (error) {
+      return this.retryAfterNetworkError(error, request, consume, state)
     }
+    const challengedNonce = response.headers.get("dpop-nonce")
+    const shouldRetryNonce =
+      challengedNonce !== null &&
+      challengedNonce !== session.dpopNonce &&
+      response.status === 401 &&
+      !state.nonceRetried
+    if (challengedNonce && challengedNonce !== session.dpopNonce) {
+      await this.updateNonce(challengedNonce, session.proofKeyId)
+    }
+    if (shouldRetryNonce) {
+      return this.sendWithSession(request, consume, {
+        ...state,
+        nonceRetried: true,
+      })
+    }
+    if (shouldRetryStatus(response, request, state.attempt)) {
+      // The unread body would otherwise hold the connection until the next attempt finishes.
+      response.body?.cancel().catch(() => undefined)
+      await sleep(
+        retryDelay(response.headers.get("retry-after"), state.attempt),
+        request.signal
+      )
+      return this.sendWithSession(request, consume, nextAttempt(state))
+    }
+    if (!response.ok) {
+      return this.failOrRetryResponse(
+        response,
+        request,
+        consume,
+        state,
+        session
+      )
+    }
+    try {
+      return await consume(response)
+    } catch (error) {
+      return this.retryAfterNetworkError(error, request, consume, state)
+    }
+  }
+
+  private async retryAfterNetworkError<T>(
+    error: unknown,
+    request: SessionRequest,
+    consume: (response: Response) => Promise<T>,
+    state: SessionAttemptState
+  ): Promise<T> {
+    if (!shouldRetryNetwork(error, request, state.attempt)) throw error
+    await sleep(retryDelay(undefined, state.attempt), request.signal)
+    return this.sendWithSession(request, consume, nextAttempt(state))
+  }
+
+  private async failOrRetryResponse<T>(
+    response: Response,
+    request: SessionRequest,
+    consume: (response: Response) => Promise<T>,
+    state: SessionAttemptState,
+    session: StoredUserSession
+  ): Promise<T> {
+    let error: LineaUserApiError
+    try {
+      error = await parseErrorResponse(response, request.path)
+    } catch (readError) {
+      return this.retryAfterNetworkError(readError, request, consume, state)
+    }
+    await this.clearTerminalSession(error.code, session.proofKeyId)
+    throw error
   }
 
   private async sendSessionRequest(
