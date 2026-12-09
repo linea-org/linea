@@ -18,7 +18,7 @@ production agents.
 | [`@linealabs/sdk-react`](packages/sdk-react) | React hooks and components, and the CopilotKit adapter       |
 | [`protocol`](packages/protocol)              | The schemas of the public `/v1` API, bundled into both SDKs  |
 
-[`examples`](examples) has working applications, and
+[`examples`](examples) has example applications (each needs a Linea Environment; see its README), and
 [`docs/openapi.json`](docs/openapi.json) describes the API.
 
 ## Develop

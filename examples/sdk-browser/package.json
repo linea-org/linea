@@ -2,10 +2,16 @@
   "name": "linea-sdk-browser-example",
   "private": true,
   "type": "module",
+  "scripts": {
+    "build": "node ../dev-server.mjs build",
+    "start": "node ../dev-server.mjs start",
+    "typecheck": "tsc --noEmit"
+  },
   "dependencies": {
     "@linealabs/sdk": "workspace:*"
   },
   "devDependencies": {
+    "esbuild": "^0.28.2",
     "typescript": "^6"
   }
 }

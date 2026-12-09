@@ -1,8 +1,8 @@
 import { LineaUserClient } from "@linealabs/sdk/user"
 
 const client = new LineaUserClient({
-  environmentId: "80000000-0000-4000-8000-000000000008",
-  baseUrl: "https://api.example",
+  environmentId: LINEA_ENVIRONMENT_ID,
+  baseUrl: LINEA_API_URL || undefined,
 })
 
 function button(label: string, action: () => Promise<void>): HTMLButtonElement {

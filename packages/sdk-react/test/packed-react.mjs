@@ -9,7 +9,10 @@ import {
 } from "node:fs"
 import { tmpdir } from "node:os"
 import { join, resolve } from "node:path"
-import { buildSync } from "esbuild"
+import {
+  copyExampleSource,
+  verifyBrowserExample,
+} from "../../../examples/verify-start.mjs"
 
 const repository = resolve(import.meta.dirname, "../../..")
 const temporary = mkdtempSync(join(tmpdir(), "linealabs-sdk-react-"))
@@ -32,6 +35,10 @@ const consumers = [
   },
 ]
 try {
+  cpSync(
+    resolve(repository, "examples/dev-server.mjs"),
+    join(temporary, "examples", "dev-server.mjs")
+  )
   for (const packageName of ["@linealabs/sdk", "@linealabs/sdk-react"]) {
     execFileSync(
       pnpmCommand,
@@ -59,11 +66,10 @@ try {
   if (!sdkArchive || !reactArchive) {
     throw new Error("Packed archives are missing")
   }
-  for (const consumer of consumers) {
-    const consumerDirectory = join(temporary, consumer.directory)
-    cpSync(resolve(repository, consumer.example), consumerDirectory, {
-      recursive: true,
-    })
+  const verifyConsumer = async (consumer) => {
+    // Kept under examples/ because the example's scripts use the shared ../dev-server.mjs.
+    const consumerDirectory = join(temporary, "examples", consumer.directory)
+    copyExampleSource(resolve(repository, consumer.example), consumerDirectory)
     const packageJson = JSON.parse(
       readFileSync(join(consumerDirectory, "package.json"), "utf8")
     )
@@ -80,37 +86,33 @@ try {
       join(consumerDirectory, "package.json"),
       JSON.stringify(packageJson, null, 2)
     )
+    // Without a lockfile the install floats to whatever the registry lists, including versions published minutes ago and not yet installable.
+    writeFileSync(
+      join(consumerDirectory, ".npmrc"),
+      "minimum-release-age=1440\n"
+    )
     execFileSync(
       pnpmCommand,
       pnpmArguments(["install", "--ignore-scripts", "--no-lockfile"]),
       { cwd: consumerDirectory, stdio: "inherit" }
     )
-    const typescript = resolve(
-      consumerDirectory,
-      "node_modules/typescript/bin/tsc"
-    )
-    execFileSync(process.execPath, [typescript, "--project", "tsconfig.json"], {
+    execFileSync(pnpmCommand, pnpmArguments(["run", "typecheck"]), {
       cwd: consumerDirectory,
       stdio: "inherit",
     })
-    buildSync({
-      absWorkingDir: consumerDirectory,
-      entryPoints: ["src/main.tsx"],
-      bundle: true,
-      platform: "browser",
-      format: "esm",
-      loader: {
-        ".ttf": "dataurl",
-        ".woff": "dataurl",
-        ".woff2": "dataurl",
-      },
-      outfile: "bundle.js",
+    await verifyBrowserExample({
+      directory: consumerDirectory,
+      pnpmCommand,
+      pnpmArguments,
+      rootMarkup: 'id="root"',
+      bundleIncludes: [consumer.expected],
     })
-    const bundle = readFileSync(join(consumerDirectory, "bundle.js"), "utf8")
-    if (!bundle.includes(consumer.expected)) {
-      throw new Error(`${consumer.example} was not bundled`)
-    }
   }
+  // One at a time: the installs and dev servers must not compete.
+  await consumers.reduce(
+    (previous, consumer) => previous.then(() => verifyConsumer(consumer)),
+    Promise.resolve()
+  )
 } finally {
   rmSync(temporary, { recursive: true, force: true })
 }

@@ -53,6 +53,10 @@ pnpm install
 pnpm --filter linea-company-app-example start   # builds the SDK packages, then the page
 ```
 
+The SDK packages are not published to npm yet, so this example uses the ones
+in this repository. If any of the values above is missing, `start` stops
+before building and lists which ones, so you can run it once to see them.
+
 Open http://localhost:4000 (the address must match `PUBLIC_ORIGIN`, so not
 `127.0.0.1`), enter the access code when asked, and use **Sign out of the
 demo** to end the session. The server starts the Agent through the Environment
