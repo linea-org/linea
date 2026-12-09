@@ -37,7 +37,6 @@ export const createEnvironmentConversationSchema = z.strictObject({
 
 export const createEndUserConversationSchema = z.strictObject({
   workflowId: publicRuntimeIdSchema,
-  externalThreadKey: z.string().trim().min(1).max(256).optional(),
   title: z.string().trim().min(1).max(200).optional(),
   metadata: conversationMetadataSchema.default({}),
 })

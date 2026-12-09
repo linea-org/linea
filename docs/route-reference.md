@@ -6467,11 +6467,6 @@ Body:
   },
   "additionalProperties": false,
   "properties": {
-    "externalThreadKey": {
-      "maxLength": 256,
-      "minLength": 1,
-      "type": "string"
-    },
     "metadata": {
       "additionalProperties": {
         "$ref": "#/$defs/__schema0"
