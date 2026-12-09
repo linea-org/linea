@@ -14,6 +14,8 @@ export type RequestConfig = RequestOptions & {
   path: string
   query?: Record<string, string | undefined>
   body?: unknown
+  /** Sent as `Idempotency-Key`, so a repeat of the same call can be recognised. */
+  idempotencyKey?: string
 }
 
 function buildQueryString(
@@ -91,6 +93,8 @@ async function send<T>(
       throw new LineaNetworkError({ endpoint: config.path, cause })
     }
   }
+
+  if (config.idempotencyKey) headers["Idempotency-Key"] = config.idempotencyKey
 
   // fetch() and reading the body are treated as one unit — a stream failure while reading
   // the response is just as much a "never got a usable response" case as fetch() itself

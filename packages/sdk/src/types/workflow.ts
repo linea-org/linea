@@ -98,4 +98,7 @@ export type RunWorkflowInput = {
    * with 403 and points at an Environment key. */
   environment?: "dev" | "production"
   externalSubjectId?: string
+  /** Send the same key again to repeat a run whose response was lost without starting a second
+   * one. */
+  idempotencyKey?: string
 }

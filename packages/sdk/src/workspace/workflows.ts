@@ -120,6 +120,7 @@ export class Workflows {
     return this.send({
       method: "POST",
       path: path`/workflows/${workflowId}/executions`,
+      idempotencyKey: options.idempotencyKey,
       body: {
         triggerPayload: options.input,
         environment: options.environment ?? "dev",

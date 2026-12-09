@@ -8,6 +8,7 @@ import type {
   SignalDetailResponse,
   Workflow,
   WorkflowGraph,
+  WorkflowVersion,
 } from "./types/index.js"
 
 function jsonResponse(body: unknown, status = 200): Response {
@@ -85,6 +86,17 @@ describe("Linea", () => {
       ],
       edges: [{ from: "start", to: "end" }],
     }
+    const version: WorkflowVersion = {
+      id: "v1",
+      workflowId: "wf-1",
+      version: 1,
+      graph,
+      contentHash: "hash",
+      workflowContractRevisionId: null,
+      message: null,
+      publishedAt: null,
+      createdAt: "2026-09-05T00:00:00.000Z",
+    }
     function lastCall(fetchSpy: { mock: { calls: unknown[][] } }) {
       const [url, init] = fetchSpy.mock.calls.at(-1) as [string, RequestInit]
       return { url, method: init.method, body: init.body }
@@ -128,7 +140,16 @@ describe("Linea", () => {
     it("reads workflows and their versions", async () => {
       const fetchSpy = vi
         .spyOn(globalThis, "fetch")
-        .mockImplementation(() => Promise.resolve(jsonResponse([])))
+        .mockImplementation((url, init) => {
+          const target = url instanceof URL ? url.href : (url as string)
+          const isList =
+            init?.method === "GET" &&
+            (target.endsWith("/workflows") || target.endsWith("/versions"))
+          if (isList) return Promise.resolve(jsonResponse([]))
+          return Promise.resolve(
+            jsonResponse(target.includes("/versions") ? version : workflow)
+          )
+        })
       const linea = client()
       await linea.workflows.list()
       await linea.workflows.get("wf-1")
@@ -321,6 +342,8 @@ describe("Linea", () => {
           { ...fixtureExecution(), workflowName: "Demo", workflowSlug: "demo" },
         ],
         hasMore: false,
+        nextCursor: null,
+        changed: false,
         total: 1,
       }
       const fetchSpy = vi
@@ -352,10 +375,22 @@ describe("Linea", () => {
       const fetchSpy = vi
         .spyOn(globalThis, "fetch")
         .mockResolvedValueOnce(
-          jsonResponse({ executions: [lastRow], hasMore: true, total: 5 })
+          jsonResponse({
+            executions: [lastRow],
+            hasMore: true,
+            nextCursor: nextExecutionsCursor(lastRow),
+            changed: false,
+            total: 5,
+          })
         )
         .mockResolvedValueOnce(
-          jsonResponse({ executions: [], hasMore: false, total: 5 })
+          jsonResponse({
+            executions: [],
+            hasMore: false,
+            nextCursor: null,
+            changed: false,
+            total: 5,
+          })
         )
       const first = await client().executions.list()
       const cursor = nextExecutionsCursor(first.executions[0])

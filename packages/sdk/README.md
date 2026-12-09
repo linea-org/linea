@@ -184,6 +184,11 @@ second until the execution succeeds, fails or is cancelled, and throws
 `LineaTimeoutError` after five minutes; both are set with
 `{ intervalMs, timeoutMs }`.
 
+Pass `idempotencyKey` to `run` to send an `Idempotency-Key` header. The client
+does not retry, so reuse the key yourself when repeating a run whose response
+was lost. Responses from `workflows`, `executions` and `signals` are checked
+against their schemas; one that does not match throws `LineaProtocolError`.
+
 ### Run in production
 
 Production starts use an Environment key from the Environment's
@@ -254,9 +259,9 @@ Workspace and Environment calls throw one of four error types — never a raw
   2xx body that is empty or not JSON
 - `LineaNetworkError` — `fetch` failed, or the response body could not be
   read. The server may already have answered.
-- `LineaProtocolError` — `ServerTransport` (Environment, Connection-admin,
-  `linea.regressions`, `linea.auditEvents`) got a response that did not
-  match the protocol
+- `LineaProtocolError` — a response did not match the protocol, from
+  `ServerTransport` (Environment, Connection-admin, `linea.regressions`,
+  `linea.auditEvents`) or from `linea.workflows`, `executions` and `signals`
 - `LineaTimeoutError` — `executions.wait` hit its deadline
 
 ```ts
