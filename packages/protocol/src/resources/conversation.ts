@@ -78,10 +78,10 @@ export const messageSchema = z.strictObject({
   createdAt: timestampSchema,
 })
 
-export type CreateEnvironmentConversation = z.infer<
+export type CreateEnvironmentConversation = z.input<
   typeof createEnvironmentConversationSchema
 >
-export type CreateEndUserConversation = z.infer<
+export type CreateEndUserConversation = z.input<
   typeof createEndUserConversationSchema
 >
 export type ConversationProjection = z.infer<typeof conversationSchema>
