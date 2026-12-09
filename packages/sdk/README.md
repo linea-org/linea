@@ -169,6 +169,11 @@ second until the execution succeeds, fails or is cancelled, and throws
 `LineaTimeoutError` after five minutes; both are set with
 `{ intervalMs, timeoutMs }`.
 
+Pass `idempotencyKey` to `run` to send an `Idempotency-Key` header. The client
+does not retry, so reuse the key yourself when repeating a run whose response
+was lost. Responses from `workflows`, `executions` and `signals` are checked
+against their schemas; one that does not match throws `LineaProtocolError`.
+
 ### Run in production
 
 Production starts use an Environment key from the Environment's
