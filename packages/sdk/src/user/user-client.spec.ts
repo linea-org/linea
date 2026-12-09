@@ -1159,6 +1159,24 @@ describe("end-user client abort, deadline and retry", () => {
     expect(proofs[0]).not.toBe(proofs[1])
   })
 
+  it("keeps the caller's key on every retry of a write that also has a deadline", async () => {
+    const keys: string[] = []
+    const { client } = await authenticatedClient((_path, init) => {
+      const headers = init.headers as Record<string, string>
+      keys.push(headers["Idempotency-Key"] ?? "")
+      return keys.length === 1 ? transient(503) : decision()
+    })
+    fakeTimers()
+    const pending = client.decide(
+      approvalRequestId,
+      { decision: "approved" },
+      { idempotencyKey: "caller-key-3", timeoutMs: 15_000 }
+    )
+    await afterAttempt(() => keys.length, 1, 100)
+    await expect(pending).resolves.toMatchObject({ outcome: "approved" })
+    expect(keys).toEqual(["caller-key-3", "caller-key-3"])
+  })
+
   it("spreads each retry over [base/2, base] of the exponential backoff", async () => {
     const random = vi.spyOn(Math, "random")
     for (const [sample, delay] of [
