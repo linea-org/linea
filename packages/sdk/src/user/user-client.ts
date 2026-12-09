@@ -119,6 +119,8 @@ type SessionRequest = {
 }
 type SessionAttemptState = { attempt: number; nonceRetried: boolean }
 
+const firstAttempt: SessionAttemptState = { attempt: 1, nonceRetried: false }
+
 function nextAttempt(state: SessionAttemptState): SessionAttemptState {
   return { ...state, attempt: state.attempt + 1 }
 }
@@ -917,7 +919,7 @@ export class LineaUserClient {
   private async sendWithSession<T>(
     request: SessionRequest,
     consume: (response: Response) => Promise<T>,
-    state: SessionAttemptState = { attempt: 1, nonceRetried: false }
+    state: SessionAttemptState = firstAttempt
   ): Promise<T> {
     if (request.signal?.aborted) throw abortReason(request.signal)
     const session = await this.requireSession()
