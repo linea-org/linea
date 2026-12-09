@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest"
+import { hangUntilAborted } from "../test-support/hang-until-aborted.js"
 import { request } from "./fetch-client.js"
 import { LineaApiError, LineaNetworkError } from "./errors.js"
 
@@ -210,5 +211,95 @@ describe("request", () => {
     expect(error).toBeInstanceOf(LineaApiError)
     expect((error as LineaApiError).status).toBe(200)
     expect((error as LineaApiError).body).toEqual({ raw: "not json" })
+  })
+
+  describe("abort and deadline", () => {
+    const hangUntilAbortedFetch = (
+      _url: string | URL | Request,
+      init?: RequestInit
+    ) => hangUntilAborted(init?.signal)
+
+    afterEach(() => {
+      vi.useRealTimers()
+    })
+
+    it("aborts the in-flight fetch and rejects with the abort reason when the caller aborts", async () => {
+      const fetchSpy = vi
+        .spyOn(globalThis, "fetch")
+        .mockImplementation(hangUntilAbortedFetch)
+      const controller = new AbortController()
+      const pending = request({
+        ...baseConfig,
+        method: "GET",
+        path: "/signals",
+        signal: controller.signal,
+      }).catch((error: unknown) => error)
+      controller.abort()
+      const error = await pending
+      expect(error).toMatchObject({ name: "AbortError" })
+      expect(error).not.toBeInstanceOf(LineaNetworkError)
+      const [, init] = fetchSpy.mock.calls[0] as [string, RequestInit]
+      expect(init.signal?.aborted).toBe(true)
+    })
+
+    it("aborts the in-flight fetch at the deadline with a LineaNetworkError whose cause is a TimeoutError", async () => {
+      vi.useFakeTimers()
+      const fetchSpy = vi
+        .spyOn(globalThis, "fetch")
+        .mockImplementation(hangUntilAbortedFetch)
+      const pending = request({
+        ...baseConfig,
+        method: "GET",
+        path: "/signals",
+        timeoutMs: 1_000,
+      }).catch((error: unknown) => error)
+      await vi.advanceTimersByTimeAsync(1_000)
+      const error = await pending
+      expect(error).toBeInstanceOf(LineaNetworkError)
+      expect((error as LineaNetworkError).cause).toMatchObject({
+        name: "TimeoutError",
+      })
+      const [, init] = fetchSpy.mock.calls[0] as [string, RequestInit]
+      expect(init.signal?.aborted).toBe(true)
+    })
+
+    it("never starts fetch for an already-aborted signal and leaks no unhandled rejection", async () => {
+      const unhandled = vi.fn()
+      process.on("unhandledRejection", unhandled)
+      try {
+        const fetchSpy = vi
+          .spyOn(globalThis, "fetch")
+          .mockImplementation((_url, init) =>
+            init?.signal?.aborted
+              ? Promise.reject(new Error("fetch saw an aborted signal"))
+              : Promise.resolve(jsonResponse({ ok: true }))
+          )
+        const controller = new AbortController()
+        controller.abort()
+        await expect(
+          request({
+            ...baseConfig,
+            method: "GET",
+            path: "/signals",
+            signal: controller.signal,
+          })
+        ).rejects.toMatchObject({ name: "AbortError" })
+        await new Promise((resolve) => setImmediate(resolve))
+        await new Promise((resolve) => setImmediate(resolve))
+        expect(fetchSpy).not.toHaveBeenCalled()
+        expect(unhandled).not.toHaveBeenCalled()
+      } finally {
+        process.off("unhandledRejection", unhandled)
+      }
+    })
+
+    it("hands fetch no signal when neither option is set", async () => {
+      const fetchSpy = vi
+        .spyOn(globalThis, "fetch")
+        .mockImplementation(() => Promise.resolve(jsonResponse({ ok: true })))
+      await request({ ...baseConfig, method: "GET", path: "/signals" })
+      const [, init] = fetchSpy.mock.calls[0] as [string, RequestInit]
+      expect(init.signal).toBeUndefined()
+    })
   })
 })

@@ -28,6 +28,7 @@ import {
   type ReceivedWebhookDelivery,
 } from "../events/received-webhook.js"
 import { resolveBaseUrl } from "../http/base-url.js"
+import type { RequestOptions } from "../http/request-control.js"
 import { waitUntilFinished, type WaitOptions } from "../wait-until-finished.js"
 import type { EnvironmentKey } from "./credentials.js"
 import { ServerTransport } from "./transport.js"
@@ -67,54 +68,68 @@ export class LineaEnvironmentClient {
   }
 
   provisionSubject(
-    input: ProvisionExternalSubject
+    input: ProvisionExternalSubject,
+    options: RequestOptions = {}
   ): Promise<ExternalSubjectProjection> {
     return this.transport.execute(provisionEnvironmentSubjectOperation, {
       path: { environmentId: this.environmentId },
       body: input,
+      ...options,
     })
   }
 
   createConversation(
     input: CreateEnvironmentConversation,
-    options: IdempotencyOptions = {}
+    options: IdempotencyOptions & RequestOptions = {}
   ): Promise<ConversationProjection> {
     return this.transport.execute(createEnvironmentConversationOperation, {
       path: { environmentId: this.environmentId },
       body: input,
+      ...options,
       idempotencyKey: idempotencyKey(options),
     })
   }
 
   listConversations(
-    query: Partial<PaginationQuery> = {}
+    query: Partial<PaginationQuery> = {},
+    options: RequestOptions = {}
   ): Promise<PaginatedResponse<ConversationProjection>> {
     return this.transport.execute(listEnvironmentConversationsOperation, {
       path: { environmentId: this.environmentId },
       query,
+      ...options,
     })
   }
 
-  getConversation(conversationId: string): Promise<ConversationProjection> {
+  getConversation(
+    conversationId: string,
+    options: RequestOptions = {}
+  ): Promise<ConversationProjection> {
     return this.transport.execute(getEnvironmentConversationOperation, {
       path: { environmentId: this.environmentId, conversationId },
+      ...options,
     })
   }
 
   startExecution(
     input: StartEnvironmentExecution,
-    options: IdempotencyOptions = {}
+    options: IdempotencyOptions & RequestOptions = {}
   ): Promise<PublicExecution> {
     return this.transport.execute(startEnvironmentExecutionOperation, {
       path: { environmentId: this.environmentId },
       body: input,
+      ...options,
       idempotencyKey: idempotencyKey(options),
     })
   }
 
-  getExecution(executionId: string): Promise<PublicExecution> {
+  getExecution(
+    executionId: string,
+    options: RequestOptions = {}
+  ): Promise<PublicExecution> {
     return this.transport.execute(getEnvironmentExecutionOperation, {
       path: { executionId },
+      ...options,
     })
   }
 
@@ -124,7 +139,7 @@ export class LineaEnvironmentClient {
   ): Promise<PublicExecution> {
     return waitUntilFinished(
       executionId,
-      () => this.getExecution(executionId),
+      (signal) => this.getExecution(executionId, { signal }),
       (execution) => execution.status,
       options
     )
@@ -132,29 +147,33 @@ export class LineaEnvironmentClient {
 
   cancelExecution(
     executionId: string,
-    options: IdempotencyOptions = {}
+    options: IdempotencyOptions & RequestOptions = {}
   ): Promise<PublicExecution> {
     return this.transport.execute(cancelEnvironmentExecutionOperation, {
       path: { executionId },
+      ...options,
       idempotencyKey: idempotencyKey(options),
     })
   }
 
   listWebhookDeliveries(
-    query: Partial<PaginationQuery> = {}
+    query: Partial<PaginationQuery> = {},
+    options: RequestOptions = {}
   ): Promise<PaginatedResponse<ReceivedWebhookDelivery>> {
     return this.transport.execute(listReceivedDeliveries, {
       path: { environmentId: this.environmentId },
       query,
+      ...options,
     })
   }
 
   listAuditEvents(
-    query: Partial<PaginationQuery> = {}
+    query: Partial<PaginationQuery> = {},
+    options: RequestOptions = {}
   ): Promise<PaginatedResponse<OperatorConnectorAuditEvent>> {
     return this.transport.execute(
       listEnvironmentConnectorAuditEventsOperation,
-      { path: { environmentId: this.environmentId }, query }
+      { path: { environmentId: this.environmentId }, query, ...options }
     )
   }
 }

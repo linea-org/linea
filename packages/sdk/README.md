@@ -295,6 +295,30 @@ The End-User client (`@linealabs/sdk/user`) throws a separate
 `@linealabs/sdk`. They are not the same objects as the workspace errors, so
 `instanceof` fails if the app has two copies of the package.
 
+## Cancellation and deadlines
+
+Every client method takes optional `{ signal, timeoutMs }` as its last
+argument (an options bag, next to `idempotencyKey` where a method has one):
+
+```ts
+const controller = new AbortController()
+const execution = await env.getExecution(id, {
+  signal: controller.signal,
+  timeoutMs: 10_000,
+})
+```
+
+- `signal` aborts the request in flight and stops any retry that has not
+  started. The call rejects with the signal's own reason, an `AbortError` by
+  default, exactly as `fetch` does.
+- `timeoutMs` is one deadline for the whole call: every attempt and every wait
+  between attempts counts against it. When it passes, the request in flight is
+  aborted and the call rejects with `LineaNetworkError` (or
+  `LineaUserNetworkError`) whose `cause.name` is `TimeoutError`.
+- Neither has a default, so a call that sets neither behaves as it did before.
+- `executions.wait` and `waitForExecution` also accept `signal`. When the wait
+  times out or is aborted, the status read still in flight is aborted too.
+
 ## Newer API versions
 
 The API can add fields and event types at any time. Every client ignores fields it
@@ -330,7 +354,11 @@ const dollars = Number(BigInt(execution.costMicros)) / 1_000_000
   left to the caller. `ServerTransport` (Environment and Connection-admin
   clients, plus `linea.regressions` and `linea.auditEvents`) retries GET
   requests and calls that send an idempotency key, up to three total
-  attempts, on 429, 502, 503, and 504, honoring `Retry-After`.
+  attempts, on 429, 502, 503, and 504 and on network errors. `Retry-After` is
+  honored; otherwise each wait is a random 50% to 100% of 100 ms doubling per
+  attempt, capped at 30 s. The End-User client (`@linealabs/sdk/user`) retries
+  the same way for GETs and for writes that carry its generated idempotency
+  key, and never retries a write without one.
 - `executions.listForWorkflow` is capped at 50 rows server-side with no
   pagination — there's currently no way to read more than that for a single
   workflow.

@@ -1,4 +1,5 @@
 import { LineaTimeoutError } from "./http/errors.js"
+import { abortReason, sleep } from "./http/request-control.js"
 
 const finishedStatuses = new Set(["succeeded", "failed", "cancelled"])
 
@@ -7,22 +8,28 @@ export type WaitOptions = {
   intervalMs?: number
   /** Milliseconds before giving up with `LineaTimeoutError`. Defaults to 300000. */
   timeoutMs?: number
+  /** Stops the wait and its in-flight read; the wait then rejects with the signal's reason. */
+  signal?: AbortSignal
 }
 
 /** Polls until the status is succeeded, failed or cancelled; a paused execution keeps waiting.
- * A read still pending at the deadline is abandoned, not aborted. */
+ * A read still pending at the deadline or abort is aborted through the signal `read` receives. */
 export function waitUntilFinished<T>(
   executionId: string,
-  read: () => Promise<T>,
+  read: (signal: AbortSignal) => Promise<T>,
   status: (value: T) => string,
   options: WaitOptions
 ): Promise<T> {
   const intervalMs = options.intervalMs ?? 1000
   const deadline = Date.now() + (options.timeoutMs ?? 300_000)
   const poll = async (lastStatus?: string): Promise<T> => {
-    const value = await beforeDeadline(
-      read(),
+    if (options.signal?.aborted) throw abortReason(options.signal)
+    const reading = new AbortController()
+    const value = await whileWaiting(
+      read(reading.signal),
+      reading,
       deadline,
+      options.signal,
       () => new LineaTimeoutError({ executionId, status: lastStatus })
     )
     const current = status(value)
@@ -31,25 +38,40 @@ export function waitUntilFinished<T>(
     if (remaining <= 0) {
       throw new LineaTimeoutError({ executionId, status: current })
     }
-    await new Promise((resolve) =>
-      setTimeout(resolve, Math.min(intervalMs, remaining))
-    )
+    await sleep(Math.min(intervalMs, remaining), options.signal)
     return poll(current)
   }
   return poll()
 }
 
-function beforeDeadline<T>(
+// The rejection is issued before the abort so it, not the read's own abort error, settles the race.
+function whileWaiting<T>(
   pending: Promise<T>,
+  reading: AbortController,
   deadline: number,
+  signal: AbortSignal | undefined,
   timeout: () => Error
 ): Promise<T> {
   let timer: ReturnType<typeof setTimeout> | undefined
-  const expired = new Promise<never>((_, reject) => {
+  let onAbort: (() => void) | undefined
+  const interrupted = new Promise<never>((_, reject) => {
+    const stop = (reason: unknown) => {
+      // An abort reason reaches the caller untouched, as it does from fetch.
+      // eslint-disable-next-line @typescript-eslint/prefer-promise-reject-errors
+      reject(reason)
+      reading.abort(reason)
+    }
     timer = setTimeout(
-      () => reject(timeout()),
+      () => stop(timeout()),
       Math.max(0, deadline - Date.now())
     )
+    if (signal) {
+      onAbort = () => stop(abortReason(signal))
+      signal.addEventListener("abort", onAbort, { once: true })
+    }
   })
-  return Promise.race([pending, expired]).finally(() => clearTimeout(timer))
+  return Promise.race([pending, interrupted]).finally(() => {
+    clearTimeout(timer)
+    if (signal && onAbort) signal.removeEventListener("abort", onAbort)
+  })
 }

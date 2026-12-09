@@ -72,6 +72,16 @@ import {
   LineaUserSessionError,
 } from "./errors.js"
 import { resolveBaseUrl } from "../http/base-url.js"
+import {
+  abortReason,
+  sleep,
+  type RequestOptions,
+} from "../http/request-control.js"
+import {
+  maximumAttempts,
+  retryableStatuses,
+  retryDelay,
+} from "../http/retry.js"
 import { createDpopProof, createPkce, randomId } from "./proof.js"
 import {
   createProofKeyStore,
@@ -89,6 +99,7 @@ import {
   isTerminalSessionCode,
   parseErrorResponse,
   parseJsonResponse,
+  withUserRequestControl,
 } from "./transport.js"
 
 const DEFAULT_RECONNECT_DELAY_MS = 1_000
@@ -101,10 +112,19 @@ type SessionRequest = {
   query: Record<string, QueryValue> | undefined
   body: unknown
   lastEventId: string | undefined
-  retryNetwork: boolean
+  // Only reads and keyed writes may be sent again; anything else could run twice.
+  retryable: boolean
   signal: AbortSignal | undefined
   idempotencyKey: string | undefined
 }
+type SessionAttemptState = { attempt: number; nonceRetried: boolean }
+
+const firstAttempt: SessionAttemptState = { attempt: 1, nonceRetried: false }
+
+function nextAttempt(state: SessionAttemptState): SessionAttemptState {
+  return { ...state, attempt: state.attempt + 1 }
+}
+
 type StreamConnection =
   | { outcome: "connected"; response: Response }
   | { outcome: "reconcile" }
@@ -113,12 +133,29 @@ type StreamConnection =
 function shouldRetryNetwork(
   error: unknown,
   request: SessionRequest,
-  alreadyRetried: boolean
+  attempt: number
 ): boolean {
   return (
-    request.retryNetwork &&
-    !alreadyRetried &&
+    request.retryable &&
+    attempt < maximumAttempts &&
+    !request.signal?.aborted &&
     error instanceof LineaUserNetworkError
+  )
+}
+
+function throwIfCancelled(signal: AbortSignal | undefined): void {
+  if (signal?.aborted) throw abortReason(signal)
+}
+
+function shouldRetryStatus(
+  response: Response,
+  request: SessionRequest,
+  attempt: number
+): boolean {
+  return (
+    request.retryable &&
+    attempt < maximumAttempts &&
+    retryableStatuses.has(response.status)
   )
 }
 
@@ -182,8 +219,21 @@ export class LineaUserClient {
     )
   }
 
-  async startAuthorization(
-    input: StartAuthorizationInput
+  startAuthorization(
+    input: StartAuthorizationInput,
+    options: RequestOptions = {}
+  ): Promise<EndUserAuthorizationResponse> {
+    return withUserRequestControl(
+      options,
+      startEndUserAuthorizationOperation.path,
+      (signal) => this.beginAuthorization(input, signal)
+    )
+  }
+
+  // Everything runs under the caller's deadline, key generation and the storage write included.
+  private async beginAuthorization(
+    input: StartAuthorizationInput,
+    signal: AbortSignal | undefined
   ): Promise<EndUserAuthorizationResponse> {
     const pkce = await createPkce(this.cryptoImplementation)
     const body = startEndUserAuthorizationOperation.request.body.parse({
@@ -195,7 +245,8 @@ export class LineaUserClient {
       startEndUserAuthorizationOperation.method,
       startEndUserAuthorizationOperation.path,
       body,
-      startEndUserAuthorizationOperation.response.body
+      startEndUserAuthorizationOperation.response.body,
+      signal
     )
     const state = new URL(response.authorizationUrl).searchParams.get("state")
     if (!state) {
@@ -206,6 +257,8 @@ export class LineaUserClient {
     }
     await this.mutateState(async () => {
       const stored = await this.state()
+      // A call already reported as over must not leave a pending sign-in behind.
+      throwIfCancelled(signal)
       await this.saveState({
         ...stored,
         authorization: {
@@ -218,8 +271,20 @@ export class LineaUserClient {
     return response
   }
 
-  async completeAuthorization(
-    input: CompleteAuthorizationInput
+  completeAuthorization(
+    input: CompleteAuthorizationInput,
+    options: RequestOptions = {}
+  ): Promise<LineaUserSession> {
+    return withUserRequestControl(
+      options,
+      exchangeEndUserAuthorizationOperation.path,
+      (signal) => this.exchangeAuthorization(input, signal)
+    )
+  }
+
+  private async exchangeAuthorization(
+    input: CompleteAuthorizationInput,
+    signal: AbortSignal | undefined
   ): Promise<LineaUserSession> {
     const stored = await this.state()
     const authorization = stored.authorization
@@ -241,10 +306,13 @@ export class LineaUserClient {
       exchangeEndUserAuthorizationOperation.method,
       exchangeEndUserAuthorizationOperation.path,
       exchangeBody,
-      exchangeEndUserAuthorizationOperation.response.body
+      exchangeEndUserAuthorizationOperation.response.body,
+      signal
     )
+    throwIfCancelled(signal)
     const proofKey = await this.proofKeys.create()
     try {
+      throwIfCancelled(signal)
       const sessionUrl = this.url(createEndUserSessionOperation.path)
       const proof = await createDpopProof({
         crypto: this.cryptoImplementation,
@@ -271,6 +339,7 @@ export class LineaUserClient {
               exchangeToken: exchange.exchangeToken,
             })
           ),
+          signal,
         }
       )
       const credential = await parseJsonResponse(
@@ -286,7 +355,17 @@ export class LineaUserClient {
         proofKeyId: proofKey.id,
         publicJwk: proofKey.publicJwk,
       }
-      await this.save({ authorization: undefined, session })
+      // The call may already have been reported as cancelled while the body was still arriving;
+      // checked inside the queued change so a late finish can neither sign the user in nor
+      // overwrite a newer sign-in.
+      await this.mutateState(async () => {
+        throwIfCancelled(signal)
+        await this.saveState({ authorization: undefined, session })
+      })
+      if (signal?.aborted) {
+        await this.clearSession(proofKey.id)
+        throwIfCancelled(signal)
+      }
       return this.publicSession(session)
     } catch (error) {
       await this.proofKeys.remove(proofKey.id)
@@ -305,40 +384,54 @@ export class LineaUserClient {
     return this.publicSession(session)
   }
 
-  async revoke(): Promise<void> {
-    const session = await this.requireSession()
-    try {
-      const response = await this.requestWithSession({
-        method: revokeEndUserSessionOperation.method,
-        path: revokeEndUserSessionOperation.path,
-        query: undefined,
-        body: undefined,
-        lastEventId: undefined,
-        retryNetwork: false,
-        signal: undefined,
-        idempotencyKey: undefined,
-      })
-      if (!response.ok) throw await parseErrorResponse(response, response.url)
-    } finally {
-      await this.clearSession(session.proofKeyId)
-    }
+  revoke(options: RequestOptions = {}): Promise<void> {
+    return withUserRequestControl(
+      options,
+      revokeEndUserSessionOperation.path,
+      async (signal) => {
+        const session = await this.requireSession()
+        try {
+          const response = await this.requestWithSession({
+            method: revokeEndUserSessionOperation.method,
+            path: revokeEndUserSessionOperation.path,
+            query: undefined,
+            body: undefined,
+            lastEventId: undefined,
+            retryable: false,
+            signal,
+            idempotencyKey: undefined,
+          })
+          if (!response.ok)
+            throw await parseErrorResponse(response, response.url)
+        } finally {
+          // The call is raced against its deadline, so a slow cleanup finishes after the call
+          // has been reported as over; the session is still removed.
+          await this.clearSession(session.proofKeyId)
+        }
+      }
+    )
   }
 
   startConnectionAuthorization(
-    input: StartConnectionAuthorization
+    input: StartConnectionAuthorization,
+    options: RequestOptions = {}
   ): Promise<ConnectionAuthorizationResponse> {
     const body = startConnectionAuthorizationOperation.request.body.parse(input)
     return this.authorizedJson(
       startConnectionAuthorizationOperation.method,
       startConnectionAuthorizationOperation.path,
       body,
-      startConnectionAuthorizationOperation.response.body
+      startConnectionAuthorizationOperation.response.body,
+      undefined,
+      undefined,
+      options
     )
   }
 
   launchConnectionAuthorization(
     authorizationId: string,
-    input: LaunchConnectionAuthorization
+    input: LaunchConnectionAuthorization,
+    options: RequestOptions = {}
   ): Promise<ConnectionAuthorizationResponse> {
     const path = this.path(
       launchConnectionAuthorizationOperation.path,
@@ -351,7 +444,10 @@ export class LineaUserClient {
       launchConnectionAuthorizationOperation.method,
       path,
       body,
-      launchConnectionAuthorizationOperation.response.body
+      launchConnectionAuthorizationOperation.response.body,
+      undefined,
+      undefined,
+      options
     )
   }
 
@@ -366,7 +462,8 @@ export class LineaUserClient {
   }
 
   getConnectionAuthorization(
-    authorizationId: string
+    authorizationId: string,
+    options: RequestOptions = {}
   ): Promise<ConnectionAuthorization> {
     const path = this.path(
       getConnectionAuthorizationOperation.path,
@@ -377,12 +474,16 @@ export class LineaUserClient {
       getConnectionAuthorizationOperation.method,
       path,
       undefined,
-      getConnectionAuthorizationOperation.response.body
+      getConnectionAuthorizationOperation.response.body,
+      undefined,
+      undefined,
+      options
     )
   }
 
   listConnections(
-    query: Partial<ListConnectionsQuery> = {}
+    query: Partial<ListConnectionsQuery> = {},
+    options: RequestOptions = {}
   ): Promise<ConnectionsResponse> {
     const parsed = listConnectionsOperation.request.query.parse(query)
     return this.authorizedJson(
@@ -390,11 +491,16 @@ export class LineaUserClient {
       listConnectionsOperation.path,
       undefined,
       listConnectionsOperation.response.body,
-      parsed
+      parsed,
+      undefined,
+      options
     )
   }
 
-  getConnection(connectionId: string): Promise<Connection> {
+  getConnection(
+    connectionId: string,
+    options: RequestOptions = {}
+  ): Promise<Connection> {
     const path = this.path(
       getConnectionOperation.path,
       "connectionId",
@@ -404,13 +510,17 @@ export class LineaUserClient {
       getConnectionOperation.method,
       path,
       undefined,
-      getConnectionOperation.response.body
+      getConnectionOperation.response.body,
+      undefined,
+      undefined,
+      options
     )
   }
 
   startConnectionScopeUpgrade(
     connectionId: string,
-    input: StartConnectionScopeUpgrade
+    input: StartConnectionScopeUpgrade,
+    options: RequestOptions = {}
   ): Promise<ConnectionAuthorizationResponse> {
     const path = this.path(
       startConnectionScopeUpgradeOperation.path,
@@ -422,13 +532,17 @@ export class LineaUserClient {
       startConnectionScopeUpgradeOperation.method,
       path,
       body,
-      startConnectionScopeUpgradeOperation.response.body
+      startConnectionScopeUpgradeOperation.response.body,
+      undefined,
+      undefined,
+      options
     )
   }
 
   listConnectionUses(
     connectionId: string,
-    query: Partial<ListConnectionUsesQuery> = {}
+    query: Partial<ListConnectionUsesQuery> = {},
+    options: RequestOptions = {}
   ): Promise<PaginatedResponse<ConnectionUse>> {
     const path = this.path(
       listConnectionUsesOperation.path,
@@ -441,11 +555,16 @@ export class LineaUserClient {
       path,
       undefined,
       listConnectionUsesOperation.response.body,
-      parsed
+      parsed,
+      undefined,
+      options
     )
   }
 
-  revokeConnection(connectionId: string): Promise<Connection> {
+  revokeConnection(
+    connectionId: string,
+    options: RequestOptions = {}
+  ): Promise<Connection> {
     const path = this.path(
       revokeConnectionOperation.path,
       "connectionId",
@@ -455,13 +574,16 @@ export class LineaUserClient {
       revokeConnectionOperation.method,
       path,
       undefined,
-      revokeConnectionOperation.response.body
+      revokeConnectionOperation.response.body,
+      undefined,
+      undefined,
+      options
     )
   }
 
   async createConversation(
     input: CreateEndUserConversation,
-    options: IdempotencyOptions = {}
+    options: IdempotencyOptions & RequestOptions = {}
   ): Promise<ConversationProjection> {
     const body = createEndUserConversationOperation.request.body.parse(input)
     return this.authorizedJson(
@@ -470,12 +592,14 @@ export class LineaUserClient {
       body,
       createEndUserConversationOperation.response.body,
       undefined,
-      this.idempotencyKey(options)
+      this.idempotencyKey(options),
+      options
     )
   }
 
   listConversations(
-    query: Partial<PaginationQuery> = {}
+    query: Partial<PaginationQuery> = {},
+    options: RequestOptions = {}
   ): Promise<PaginatedResponse<ConversationProjection>> {
     const parsed = listEndUserConversationsOperation.request.query.parse(query)
     return this.authorizedJson(
@@ -483,11 +607,16 @@ export class LineaUserClient {
       listEndUserConversationsOperation.path,
       undefined,
       listEndUserConversationsOperation.response.body,
-      parsed
+      parsed,
+      undefined,
+      options
     )
   }
 
-  getConversation(conversationId: string): Promise<ConversationProjection> {
+  getConversation(
+    conversationId: string,
+    options: RequestOptions = {}
+  ): Promise<ConversationProjection> {
     const path = this.path(
       getEndUserConversationOperation.path,
       "conversationId",
@@ -497,14 +626,17 @@ export class LineaUserClient {
       getEndUserConversationOperation.method,
       path,
       undefined,
-      getEndUserConversationOperation.response.body
+      getEndUserConversationOperation.response.body,
+      undefined,
+      undefined,
+      options
     )
   }
 
   sendMessage(
     conversationId: string,
     input: CreateMessage,
-    options: IdempotencyOptions = {}
+    options: IdempotencyOptions & RequestOptions = {}
   ): Promise<MessageProjection> {
     const path = this.path(
       createEndUserMessageOperation.path,
@@ -518,13 +650,15 @@ export class LineaUserClient {
       body,
       createEndUserMessageOperation.response.body,
       undefined,
-      this.idempotencyKey(options)
+      this.idempotencyKey(options),
+      options
     )
   }
 
   listMessages(
     conversationId: string,
-    query: Partial<PaginationQuery> = {}
+    query: Partial<PaginationQuery> = {},
+    options: RequestOptions = {}
   ): Promise<PaginatedResponse<MessageProjection>> {
     const path = this.path(
       listEndUserMessagesOperation.path,
@@ -537,13 +671,15 @@ export class LineaUserClient {
       path,
       undefined,
       listEndUserMessagesOperation.response.body,
-      parsed
+      parsed,
+      undefined,
+      options
     )
   }
 
   async startExecution(
     input: StartEndUserExecution,
-    options: IdempotencyOptions = {}
+    options: IdempotencyOptions & RequestOptions = {}
   ): Promise<LineaExecutionHandle> {
     const body = startEndUserExecutionOperation.request.body.parse(input)
     const execution = await this.authorizedJson(
@@ -552,17 +688,22 @@ export class LineaUserClient {
       body,
       startEndUserExecutionOperation.response.body,
       undefined,
-      this.idempotencyKey(options)
+      this.idempotencyKey(options),
+      options
     )
     return this.executionHandle(execution)
   }
 
-  async getExecution(executionId: string): Promise<LineaExecutionHandle> {
-    return this.executionHandle(await this.readExecution(executionId))
+  async getExecution(
+    executionId: string,
+    options: RequestOptions = {}
+  ): Promise<LineaExecutionHandle> {
+    return this.executionHandle(await this.readExecution(executionId, options))
   }
 
   listApprovalRequests(
-    query: Partial<ListApprovalRequestsQuery> = {}
+    query: Partial<ListApprovalRequestsQuery> = {},
+    options: RequestOptions = {}
   ): Promise<PaginatedResponse<ApprovalRequest>> {
     const parsed =
       listEndUserApprovalRequestsOperation.request.query.parse(query)
@@ -571,12 +712,15 @@ export class LineaUserClient {
       listEndUserApprovalRequestsOperation.path,
       undefined,
       listEndUserApprovalRequestsOperation.response.body,
-      parsed
+      parsed,
+      undefined,
+      options
     )
   }
 
   listPendingActionIntents(
-    query: Partial<ListPendingActionIntentsQuery> = {}
+    query: Partial<ListPendingActionIntentsQuery> = {},
+    options: RequestOptions = {}
   ): Promise<PaginatedResponse<PendingActionIntent>> {
     const parsed = listPendingActionIntentsOperation.request.query.parse(query)
     return this.authorizedJson(
@@ -584,12 +728,15 @@ export class LineaUserClient {
       listPendingActionIntentsOperation.path,
       undefined,
       listPendingActionIntentsOperation.response.body,
-      parsed
+      parsed,
+      undefined,
+      options
     )
   }
 
   listAuditEvents(
-    query: Partial<PaginationQuery> = {}
+    query: Partial<PaginationQuery> = {},
+    options: RequestOptions = {}
   ): Promise<PaginatedResponse<EndUserConnectorAuditEvent>> {
     const parsed =
       listEndUserConnectorAuditEventsOperation.request.query.parse(query)
@@ -598,11 +745,16 @@ export class LineaUserClient {
       listEndUserConnectorAuditEventsOperation.path,
       undefined,
       listEndUserConnectorAuditEventsOperation.response.body,
-      parsed
+      parsed,
+      undefined,
+      options
     )
   }
 
-  getApprovalRequest(approvalRequestId: string): Promise<ApprovalRequest> {
+  getApprovalRequest(
+    approvalRequestId: string,
+    options: RequestOptions = {}
+  ): Promise<ApprovalRequest> {
     const path = this.path(
       getEndUserApprovalRequestOperation.path,
       "approvalRequestId",
@@ -612,14 +764,17 @@ export class LineaUserClient {
       getEndUserApprovalRequestOperation.method,
       path,
       undefined,
-      getEndUserApprovalRequestOperation.response.body
+      getEndUserApprovalRequestOperation.response.body,
+      undefined,
+      undefined,
+      options
     )
   }
 
   decide(
     approvalRequestId: string,
     input: DecideApprovalRequest,
-    options: IdempotencyOptions = {}
+    options: IdempotencyOptions & RequestOptions = {}
   ): Promise<ApprovalDecision> {
     const path = this.path(
       decideEndUserApprovalRequestOperation.path,
@@ -633,7 +788,8 @@ export class LineaUserClient {
       body,
       decideEndUserApprovalRequestOperation.response.body,
       undefined,
-      this.idempotencyKey(options)
+      this.idempotencyKey(options),
+      options
     )
   }
 
@@ -690,7 +846,7 @@ export class LineaUserClient {
         query,
         body: undefined,
         lastEventId: cursor,
-        retryNetwork: false,
+        retryable: false,
         signal: options.signal,
         idempotencyKey: undefined,
       })
@@ -722,7 +878,8 @@ export class LineaUserClient {
     method: string,
     path: string,
     body: unknown,
-    schema: ResponseSchema<T>
+    schema: ResponseSchema<T>,
+    signal: AbortSignal | undefined
   ): Promise<T> {
     const url = this.url(path)
     const response = await fetchResponse(this.fetchImplementation, url, {
@@ -732,6 +889,7 @@ export class LineaUserClient {
         "Content-Type": "application/json",
       },
       body: JSON.stringify(body),
+      signal,
     })
     return parseJsonResponse(response, path, schema)
   }
@@ -742,54 +900,114 @@ export class LineaUserClient {
     body: unknown,
     schema: ResponseSchema<T>,
     query?: Record<string, QueryValue>,
-    idempotencyKey?: string
+    idempotencyKey?: string,
+    options?: RequestOptions
   ): Promise<T> {
-    const response = await this.requestWithSession({
-      method,
-      path,
-      query,
-      body,
-      lastEventId: undefined,
-      retryNetwork: idempotencyKey !== undefined,
-      signal: undefined,
-      idempotencyKey,
-    })
-    return parseJsonResponse(response, path, schema)
+    return withUserRequestControl(options, path, (signal) =>
+      this.sendWithSession(
+        {
+          method,
+          path,
+          query,
+          body,
+          lastEventId: undefined,
+          retryable: method === "GET" || idempotencyKey !== undefined,
+          signal,
+          idempotencyKey,
+        },
+        // Read inside the retry loop: a body that drops after the headers is as retryable as a
+        // connection that drops before them.
+        (response) => parseJsonResponse(response, path, schema)
+      )
+    )
   }
 
-  private async requestWithSession(request: SessionRequest): Promise<Response> {
-    let nonceRetried = false
-    let networkRetried = false
-    while (true) {
-      const session = await this.requireSession()
-      let response: Response
-      try {
-        response = await this.sendSessionRequest(request, session)
-      } catch (error) {
-        if (!shouldRetryNetwork(error, request, networkRetried)) throw error
-        networkRetried = true
-        continue
-      }
-      const challengedNonce = response.headers.get("dpop-nonce")
-      const shouldRetryNonce =
-        challengedNonce !== null &&
-        challengedNonce !== session.dpopNonce &&
-        response.status === 401 &&
-        !nonceRetried
-      if (challengedNonce && challengedNonce !== session.dpopNonce) {
-        await this.updateNonce(challengedNonce, session.proofKeyId)
-      }
-      if (shouldRetryNonce) {
-        nonceRetried = true
-        continue
-      }
-      if (!response.ok) {
-        const error = await parseErrorResponse(response, request.path)
-        await this.clearTerminalSession(error.code, session.proofKeyId)
-        throw error
-      }
-      return response
+  private requestWithSession(request: SessionRequest): Promise<Response> {
+    return this.sendWithSession(request, (response) =>
+      Promise.resolve(response)
+    )
+  }
+
+  // One attempt per call: a retry sleeps, then calls again with the next state.
+  private async sendWithSession<T>(
+    request: SessionRequest,
+    consume: (response: Response) => Promise<T>,
+    state: SessionAttemptState = firstAttempt
+  ): Promise<T> {
+    if (request.signal?.aborted) throw abortReason(request.signal)
+    const session = await this.requireSession()
+    let response: Response
+    try {
+      response = await this.sendSessionRequest(request, session)
+    } catch (error) {
+      return this.retryAfterNetworkError(error, request, consume, state)
     }
+    const challengedNonce = response.headers.get("dpop-nonce")
+    const shouldRetryNonce =
+      challengedNonce !== null &&
+      challengedNonce !== session.dpopNonce &&
+      response.status === 401 &&
+      !state.nonceRetried
+    if (challengedNonce && challengedNonce !== session.dpopNonce) {
+      await this.updateNonce(challengedNonce, session.proofKeyId)
+    }
+    if (shouldRetryNonce) {
+      return this.sendWithSession(request, consume, {
+        ...state,
+        nonceRetried: true,
+      })
+    }
+    if (shouldRetryStatus(response, request, state.attempt)) {
+      // The unread body would otherwise hold the connection until the next attempt finishes.
+      response.body?.cancel().catch(() => undefined)
+      await sleep(
+        retryDelay(response.headers.get("retry-after"), state.attempt),
+        request.signal
+      )
+      return this.sendWithSession(request, consume, nextAttempt(state))
+    }
+    if (!response.ok) {
+      return this.failOrRetryResponse(
+        response,
+        request,
+        consume,
+        state,
+        session
+      )
+    }
+    try {
+      return await consume(response)
+    } catch (error) {
+      return this.retryAfterNetworkError(error, request, consume, state)
+    }
+  }
+
+  private async retryAfterNetworkError<T>(
+    error: unknown,
+    request: SessionRequest,
+    consume: (response: Response) => Promise<T>,
+    state: SessionAttemptState
+  ): Promise<T> {
+    if (!shouldRetryNetwork(error, request, state.attempt)) throw error
+    await sleep(retryDelay(undefined, state.attempt), request.signal)
+    return this.sendWithSession(request, consume, nextAttempt(state))
+  }
+
+  private async failOrRetryResponse<T>(
+    response: Response,
+    request: SessionRequest,
+    consume: (response: Response) => Promise<T>,
+    state: SessionAttemptState,
+    session: StoredUserSession
+  ): Promise<T> {
+    let error: LineaUserApiError
+    try {
+      error = await parseErrorResponse(response, request.path)
+    } catch (readError) {
+      return this.retryAfterNetworkError(readError, request, consume, state)
+    }
+    await this.clearTerminalSession(error.code, session.proofKeyId)
+    throw error
   }
 
   private async sendSessionRequest(
@@ -829,7 +1047,10 @@ export class LineaUserClient {
     })
   }
 
-  private async readExecution(executionId: string): Promise<PublicExecution> {
+  private async readExecution(
+    executionId: string,
+    options?: RequestOptions
+  ): Promise<PublicExecution> {
     const path = this.path(
       getEndUserExecutionOperation.path,
       "executionId",
@@ -839,13 +1060,16 @@ export class LineaUserClient {
       getEndUserExecutionOperation.method,
       path,
       undefined,
-      getEndUserExecutionOperation.response.body
+      getEndUserExecutionOperation.response.body,
+      undefined,
+      undefined,
+      options
     )
   }
 
   private executionHandle(execution: PublicExecution): LineaExecutionHandle {
-    return new LineaExecutionHandle(execution, (executionId) =>
-      this.readExecution(executionId)
+    return new LineaExecutionHandle(execution, (executionId, options) =>
+      this.readExecution(executionId, options)
     )
   }
 
@@ -916,10 +1140,6 @@ export class LineaUserClient {
   private state(): Promise<StoredUserState> {
     this.statePromise ??= this.store.load()
     return this.statePromise
-  }
-
-  private async save(state: StoredUserState): Promise<void> {
-    await this.mutateState(() => this.saveState(state))
   }
 
   private async saveState(state: StoredUserState): Promise<void> {

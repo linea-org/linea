@@ -10,6 +10,7 @@ import type {
   RegressionRun,
   RegressionRunDetail,
 } from "@linealabs/protocol/resources"
+import type { RequestOptions } from "../http/request-control.js"
 import type { ServerTransport } from "../server/transport.js"
 
 export class Regressions {
@@ -17,7 +18,8 @@ export class Regressions {
 
   listCases(
     workflowId: string,
-    query: ListRegressionCases = {}
+    query: ListRegressionCases = {},
+    options: RequestOptions = {}
   ): Promise<RegressionCase[]> {
     return this.transport.execute(listRegressionCasesOperation, {
       path: { workflowId },
@@ -27,25 +29,30 @@ export class Regressions {
             ? undefined
             : String(query.includeArchived),
       },
+      ...options,
     })
   }
 
   listRuns(
     workflowId: string,
-    query: ListRegressionRuns = {}
+    query: ListRegressionRuns = {},
+    options: RequestOptions = {}
   ): Promise<RegressionRun[]> {
     return this.transport.execute(listRegressionRunsOperation, {
       path: { workflowId },
       query,
+      ...options,
     })
   }
 
   getRun(
     workflowId: string,
-    regressionRunId: string
+    regressionRunId: string,
+    options: RequestOptions = {}
   ): Promise<RegressionRunDetail> {
     return this.transport.execute(getRegressionRunOperation, {
       path: { workflowId, id: regressionRunId },
+      ...options,
     })
   }
 }

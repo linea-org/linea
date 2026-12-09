@@ -37,9 +37,10 @@ export class LineaApiError extends Error {
   }
 }
 
-/** Thrown when a request never reached the server (DNS failure, connection refused, timeout/
- * abort) — distinct from `LineaApiError`, which means the server responded, just with an error
- * status. */
+/** Thrown when a request never reached the server (DNS failure, connection refused, the
+ * `timeoutMs` deadline) — distinct from `LineaApiError`, which means the server responded, just
+ * with an error status. When the deadline ended the call, `cause.name` is `TimeoutError`. A call
+ * ended by the caller's `signal` does not throw this; it rejects with the signal's own reason. */
 export class LineaNetworkError extends Error {
   readonly endpoint: string
   override readonly cause: unknown

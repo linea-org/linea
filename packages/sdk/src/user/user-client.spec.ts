@@ -1,7 +1,9 @@
 import type { ApprovalRequest } from "@linealabs/protocol/resources"
 import { afterEach, describe, expect, it, vi } from "vitest"
+import { hangUntilAborted } from "../test-support/hang-until-aborted.js"
 import {
   LineaUserClient,
+  LineaUserNetworkError,
   LineaUserProtocolError,
   type LineaUserProofKeyStore,
   type LineaUserStorage,
@@ -971,6 +973,629 @@ describe("React Native end-user client", () => {
     await expect(restored.session()).resolves.toMatchObject({
       environmentId,
       externalSubjectId,
+    })
+  })
+})
+
+describe("end-user client abort, deadline and retry", () => {
+  const connectionId = "50000000-0000-4000-8000-000000000005"
+  const transient = (status: number, headers: Record<string, string> = {}) =>
+    apiError("session_revoked", status, headers)
+  const decision = () =>
+    jsonResponse(
+      {
+        id: "50000000-0000-4000-8000-000000000005",
+        outcome: "approved",
+        reason: "human",
+        comment: null,
+        decidedAt: "2026-09-18T00:00:00.000Z",
+      },
+      201
+    )
+
+  afterEach(() => {
+    vi.useRealTimers()
+    vi.restoreAllMocks()
+  })
+
+  // DPoP signing resolves on the real event loop, so only timers and the clock are faked and the
+  // tests wait for each attempt to reach fetch before moving the clock.
+  function fakeTimers(): void {
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "Date"] })
+  }
+  const tick = () => new Promise<void>((resolve) => setImmediate(resolve))
+  async function afterAttempt(
+    attempts: () => number,
+    expected: number,
+    advanceMs: number
+  ): Promise<void> {
+    // Bounded by real time, not by a tick count: signing takes as long as the machine needs.
+    const giveUpAt = performance.now() + 10_000
+    while (attempts() < expected && performance.now() < giveUpAt) await tick()
+    expect(attempts()).toBe(expected)
+    await tick()
+    await vi.advanceTimersByTimeAsync(advanceMs)
+  }
+
+  async function settle(promise: Promise<unknown>): Promise<unknown> {
+    return promise.then(
+      () => undefined,
+      (error: unknown) => error
+    )
+  }
+
+  it("retries a read after a dropped connection and gives up after three attempts", async () => {
+    let attempts = 0
+    const { client } = await authenticatedClient(() => {
+      attempts += 1
+      if (attempts === 1) throw new TypeError("connection lost")
+      return conversationPage()
+    })
+    fakeTimers()
+    const pending = client.listConversations()
+    await afterAttempt(() => attempts, 1, 100)
+    await expect(pending).resolves.toEqual({ data: [], nextCursor: null })
+    expect(attempts).toBe(2)
+
+    vi.useRealTimers()
+    attempts = 0
+    const { client: offline } = await authenticatedClient(() => {
+      attempts += 1
+      throw new TypeError("connection lost")
+    })
+    fakeTimers()
+    const failure = settle(offline.listConversations())
+    await afterAttempt(() => attempts, 1, 100)
+    await afterAttempt(() => attempts, 2, 200)
+    expect(await failure).toBeInstanceOf(LineaUserNetworkError)
+    expect(attempts).toBe(3)
+  })
+
+  it("retries a read on 429 and 503 and waits for Retry-After", async () => {
+    vi.spyOn(Math, "random").mockReturnValue(0)
+    const statuses = [429, 503]
+    const times: number[] = []
+    const { client } = await authenticatedClient(() => {
+      times.push(Date.now())
+      const status = statuses.shift()
+      return status === undefined
+        ? conversationPage()
+        : transient(status, status === 429 ? { "Retry-After": "2" } : {})
+    })
+    fakeTimers()
+    const pending = client.listConversations()
+    await afterAttempt(() => times.length, 1, 2_000)
+    await afterAttempt(() => times.length, 2, 100)
+    await expect(pending).resolves.toEqual({ data: [], nextCursor: null })
+    expect(times).toHaveLength(3)
+    expect((times[1] ?? 0) - (times[0] ?? 0)).toBe(2_000)
+    // Random is pinned to 0, so the second backoff (200 ms base) lands on its 100 ms floor.
+    expect((times[2] ?? 0) - (times[1] ?? 0)).toBe(100)
+  })
+
+  it("does not retry before Retry-After has passed", async () => {
+    let attempts = 0
+    const { client } = await authenticatedClient(() => {
+      attempts += 1
+      return attempts === 1
+        ? transient(429, { "Retry-After": "2" })
+        : conversationPage()
+    })
+    fakeTimers()
+    const pending = client.listConversations()
+    await afterAttempt(() => attempts, 1, 1_999)
+    await tick()
+    expect(attempts).toBe(1)
+    await vi.advanceTimersByTimeAsync(1)
+    await pending
+    expect(attempts).toBe(2)
+  })
+
+  it("surfaces the last error after three attempts and never retries other statuses", async () => {
+    let attempts = 0
+    const { client } = await authenticatedClient(() => {
+      attempts += 1
+      return transient(503)
+    })
+    fakeTimers()
+    const exhausted = settle(client.listConversations())
+    await afterAttempt(() => attempts, 1, 100)
+    await afterAttempt(() => attempts, 2, 200)
+    expect(await exhausted).toMatchObject({
+      name: "LineaUserApiError",
+      status: 503,
+    })
+    expect(attempts).toBe(3)
+
+    vi.useRealTimers()
+    attempts = 0
+    const { client: missing } = await authenticatedClient(() => {
+      attempts += 1
+      return apiError("proof_invalid", 400)
+    })
+    await expect(missing.listConversations()).rejects.toMatchObject({
+      status: 400,
+    })
+    expect(attempts).toBe(1)
+  })
+
+  it("never retries a write that carries no idempotency key", async () => {
+    let attempts = 0
+    const { client } = await authenticatedClient(() => {
+      attempts += 1
+      throw new TypeError("connection lost")
+    })
+    await expect(client.revokeConnection(connectionId)).rejects.toMatchObject({
+      name: "LineaUserNetworkError",
+    })
+    expect(attempts).toBe(1)
+
+    attempts = 0
+    const { client: unavailable } = await authenticatedClient(() => {
+      attempts += 1
+      return transient(503)
+    })
+    await expect(
+      unavailable.revokeConnection(connectionId)
+    ).rejects.toMatchObject({ status: 503 })
+    expect(attempts).toBe(1)
+  })
+
+  it("retries a keyed write on 503 with the same key and a fresh proof", async () => {
+    const keys: string[] = []
+    const proofs: string[] = []
+    const { client } = await authenticatedClient((_path, init) => {
+      const headers = init.headers as Record<string, string>
+      keys.push(headers["Idempotency-Key"] ?? "")
+      proofs.push(headers.DPoP ?? "")
+      return keys.length === 1 ? transient(503) : decision()
+    })
+    fakeTimers()
+    const pending = client.decide(approvalRequestId, { decision: "approved" })
+    await afterAttempt(() => keys.length, 1, 100)
+    await expect(pending).resolves.toMatchObject({ outcome: "approved" })
+    expect(keys).toHaveLength(2)
+    expect(keys[0]).toBe(keys[1])
+    expect(proofs[0]).not.toBe(proofs[1])
+  })
+
+  it("keeps the caller's key on every retry of a write that also has a deadline", async () => {
+    const keys: string[] = []
+    const { client } = await authenticatedClient((_path, init) => {
+      const headers = init.headers as Record<string, string>
+      keys.push(headers["Idempotency-Key"] ?? "")
+      return keys.length === 1 ? transient(503) : decision()
+    })
+    fakeTimers()
+    const pending = client.decide(
+      approvalRequestId,
+      { decision: "approved" },
+      { idempotencyKey: "caller-key-3", timeoutMs: 15_000 }
+    )
+    await afterAttempt(() => keys.length, 1, 100)
+    await expect(pending).resolves.toMatchObject({ outcome: "approved" })
+    expect(keys).toEqual(["caller-key-3", "caller-key-3"])
+  })
+
+  it("spreads each retry over [base/2, base] of the exponential backoff", async () => {
+    const random = vi.spyOn(Math, "random")
+    for (const [sample, delay] of [
+      [0, 50],
+      [0.999, 99],
+    ] as const) {
+      let attempts = 0
+      const { client } = await authenticatedClient(() => {
+        attempts += 1
+        return attempts === 1 ? transient(503) : conversationPage()
+      })
+      fakeTimers()
+      random.mockReturnValue(sample)
+      const pending = client.listConversations()
+      await afterAttempt(() => attempts, 1, delay - 1)
+      await tick()
+      expect(attempts).toBe(1)
+      await vi.advanceTimersByTimeAsync(2)
+      await pending
+      expect(attempts).toBe(2)
+      vi.useRealTimers()
+    }
+  })
+
+  it("aborts the in-flight request and rejects with the abort reason when the caller aborts", async () => {
+    let signal: AbortSignal | undefined
+    const { client } = await authenticatedClient((_path, init) => {
+      signal = init.signal ?? undefined
+      return hangUntilAborted(init.signal)
+    })
+    const controller = new AbortController()
+    const pending = settle(
+      client.listConversations({}, { signal: controller.signal })
+    )
+    await vi.waitFor(() => expect(signal).toBeDefined())
+    controller.abort()
+    const error = await pending
+    expect(error).toMatchObject({ name: "AbortError" })
+    expect(error).not.toBeInstanceOf(LineaUserNetworkError)
+    expect(signal?.aborted).toBe(true)
+  })
+
+  it("stops retrying when the caller aborts during the backoff wait", async () => {
+    let attempts = 0
+    const { client } = await authenticatedClient(() => {
+      attempts += 1
+      return transient(503, { "Retry-After": "5" })
+    })
+    fakeTimers()
+    const controller = new AbortController()
+    const pending = settle(
+      client.listConversations({}, { signal: controller.signal })
+    )
+    await afterAttempt(() => attempts, 1, 1_000)
+    controller.abort()
+    expect(await pending).toMatchObject({ name: "AbortError" })
+    await vi.advanceTimersByTimeAsync(60_000)
+    expect(attempts).toBe(1)
+  })
+
+  it("puts all attempts under one deadline", async () => {
+    let attempts = 0
+    const { client } = await authenticatedClient(() => {
+      attempts += 1
+      return transient(503, { "Retry-After": "10" })
+    })
+    fakeTimers()
+    const pending = settle(client.listConversations({}, { timeoutMs: 15_000 }))
+    await afterAttempt(() => attempts, 1, 10_000)
+    await afterAttempt(() => attempts, 2, 5_000)
+    const error = await pending
+    expect(error).toMatchObject({ name: "LineaUserNetworkError" })
+    expect((error as { cause: unknown }).cause).toMatchObject({
+      name: "TimeoutError",
+    })
+    await vi.advanceTimersByTimeAsync(60_000)
+    expect(attempts).toBe(2)
+  })
+
+  it("aborts the in-flight request at the deadline", async () => {
+    let signal: AbortSignal | undefined
+    const { client } = await authenticatedClient((_path, init) => {
+      signal = init.signal ?? undefined
+      return hangUntilAborted(init.signal)
+    })
+    fakeTimers()
+    const pending = settle(client.listConversations({}, { timeoutMs: 1_000 }))
+    await afterAttempt(() => (signal ? 1 : 0), 1, 1_000)
+    expect(await pending).toMatchObject({ name: "LineaUserNetworkError" })
+    expect(signal?.aborted).toBe(true)
+  })
+
+  it("hands fetch no signal when the caller sets neither option", async () => {
+    let init: RequestInit | undefined
+    const { client } = await authenticatedClient((_path, requestInit) => {
+      init = requestInit
+      return conversationPage()
+    })
+    await client.listConversations()
+    expect(init?.signal).toBeUndefined()
+  })
+
+  const failingBody = () =>
+    ({
+      ok: true,
+      status: 200,
+      headers: new Headers(),
+      body: null,
+      text: () => Promise.reject(new TypeError("terminated")),
+    }) as unknown as Response
+
+  it("retries a read whose body fails after the headers arrived", async () => {
+    let attempts = 0
+    const { client } = await authenticatedClient(() => {
+      attempts += 1
+      return attempts === 1 ? failingBody() : conversationPage()
+    })
+    fakeTimers()
+    const pending = client.listConversations()
+    await afterAttempt(() => attempts, 1, 100)
+    await expect(pending).resolves.toEqual({ data: [], nextCursor: null })
+    expect(attempts).toBe(2)
+  })
+
+  it("does not retry a write without a key whose body fails after the headers arrived", async () => {
+    let attempts = 0
+    const { client } = await authenticatedClient(() => {
+      attempts += 1
+      return failingBody()
+    })
+    await expect(client.revokeConnection(connectionId)).rejects.toBeInstanceOf(
+      LineaUserNetworkError
+    )
+    expect(attempts).toBe(1)
+  })
+
+  it("ends at the deadline when the response body stalls and ignores cancellation", async () => {
+    const { client } = await authenticatedClient(
+      () =>
+        ({
+          ok: true,
+          status: 200,
+          headers: new Headers(),
+          body: null,
+          text: () => new Promise<string>(() => undefined),
+        }) as unknown as Response
+    )
+    const error = await settle(client.listConversations({}, { timeoutMs: 50 }))
+    expect(error).toBeInstanceOf(LineaUserNetworkError)
+    expect((error as LineaUserNetworkError).cause).toMatchObject({
+      name: "TimeoutError",
+    })
+  })
+
+  it("ends at the deadline when proof signing is slower than it and sends nothing after", async () => {
+    const platform = await reactNativePlatform()
+    let slowSign = false
+    let sent = 0
+    const { client } = await authenticatedClient(
+      () => {
+        sent += 1
+        return conversationPage()
+      },
+      {
+        storage: platform.storage,
+        proofKeys: {
+          ...platform.proofKeys,
+          async sign(id, data) {
+            if (slowSign)
+              await new Promise((resolve) => setTimeout(resolve, 200))
+            return platform.proofKeys.sign(id, data)
+          },
+        },
+      }
+    )
+    sent = 0
+    slowSign = true
+    const started = Date.now()
+    const error = await settle(client.listConversations({}, { timeoutMs: 50 }))
+    expect(Date.now() - started).toBeLessThan(150)
+    expect(error).toBeInstanceOf(LineaUserNetworkError)
+    expect((error as LineaUserNetworkError).cause).toMatchObject({
+      name: "TimeoutError",
+    })
+    await new Promise((resolve) => setTimeout(resolve, 350))
+    expect(sent).toBe(0)
+  })
+
+  it("retries a read whose error body fails to read", async () => {
+    let attempts = 0
+    const { client } = await authenticatedClient(() => {
+      attempts += 1
+      return attempts === 1
+        ? ({
+            ok: false,
+            status: 409,
+            headers: new Headers(),
+            body: null,
+            text: () => Promise.reject(new TypeError("terminated")),
+          } as unknown as Response)
+        : conversationPage()
+    })
+    fakeTimers()
+    const pending = client.listConversations()
+    await afterAttempt(() => attempts, 1, 100)
+    await expect(pending).resolves.toEqual({ data: [], nextCursor: null })
+    expect(attempts).toBe(2)
+  })
+
+  it("saves no session and keeps no proof key when a cancelled sign-in's body finishes late", async () => {
+    const platform = await reactNativePlatform()
+    const created: string[] = []
+    const removed: string[] = []
+    const proofKeys: LineaUserProofKeyStore = {
+      ...platform.proofKeys,
+      async create() {
+        const key = await platform.proofKeys.create()
+        created.push(key.id)
+        return key
+      },
+      async remove(id) {
+        removed.push(id)
+        await platform.proofKeys.remove(id)
+      },
+    }
+    const sessionBody = await (
+      authorizationResponse("/v1/user-sessions") as Response
+    ).text()
+    const releaseBody = deferred<string>()
+    const fetch = vi.fn(async (input: string | URL | Request) => {
+      const path = new URL(requestUrl(input)).pathname
+      if (path === "/v1/user-sessions") {
+        return {
+          ok: true,
+          status: 201,
+          headers: new Headers({ "DPoP-Nonce": sessionNonce }),
+          body: null,
+          text: () => releaseBody.promise,
+        } as unknown as Response
+      }
+      return authorizationResponse(path) as Response
+    })
+    const options = {
+      environmentId,
+      baseUrl: "https://api.example",
+      fetch,
+      storage: platform.storage,
+      proofKeys,
+    }
+    const client = new LineaUserClient(options)
+    await client.startAuthorization({
+      redirectUri: "https://app.example/callback",
+    })
+    const error = await settle(
+      client.completeAuthorization(
+        { code: "provider-authorization-code", state },
+        { timeoutMs: 50 }
+      )
+    )
+    expect(error).toBeInstanceOf(LineaUserNetworkError)
+    releaseBody.resolve(sessionBody)
+    await new Promise((resolve) => setTimeout(resolve, 200))
+    await expect(client.session()).resolves.toBeUndefined()
+    await expect(
+      new LineaUserClient(options).session()
+    ).resolves.toBeUndefined()
+    expect(created).toHaveLength(1)
+    expect(removed).toEqual(created)
+  })
+
+  describe("sign-in start and sign-out deadlines", () => {
+    const delay = (milliseconds: number) =>
+      new Promise((resolve) => setTimeout(resolve, milliseconds))
+
+    function slowStorage(platform: { storage: LineaUserStorage }) {
+      const state = { readDelayMs: 0, writes: 0 }
+      const storage: LineaUserStorage = {
+        async getItem(key) {
+          if (state.readDelayMs > 0) await delay(state.readDelayMs)
+          return platform.storage.getItem(key)
+        },
+        async setItem(key, value) {
+          state.writes += 1
+          await platform.storage.setItem(key, value)
+        },
+        removeItem: (key) => platform.storage.removeItem(key),
+      }
+      return { state, storage }
+    }
+
+    it("ends sign-in start at the deadline when key material is slow and sends nothing", async () => {
+      const platform = await reactNativePlatform()
+      const { state, storage } = slowStorage(platform)
+      const subtle = globalThis.crypto.subtle
+      const slowCrypto = new Proxy(globalThis.crypto, {
+        get(target, property) {
+          if (property === "subtle") {
+            return new Proxy(subtle, {
+              get(_subtle, name) {
+                if (name === "digest") {
+                  return async (
+                    ...input: Parameters<SubtleCrypto["digest"]>
+                  ) => {
+                    await delay(200)
+                    return subtle.digest(...input)
+                  }
+                }
+                const member: unknown = Reflect.get(subtle, name, subtle)
+                return typeof member === "function"
+                  ? (member as (...a: unknown[]) => unknown).bind(subtle)
+                  : member
+              },
+            })
+          }
+          const member: unknown = Reflect.get(target, property, target)
+          return typeof member === "function"
+            ? (member as (...a: unknown[]) => unknown).bind(target)
+            : member
+        },
+      })
+      const fetch = vi.fn(
+        async (input: string | URL | Request) =>
+          authorizationResponse(new URL(requestUrl(input)).pathname) as Response
+      )
+      const client = new LineaUserClient({
+        environmentId,
+        baseUrl: "https://api.example",
+        fetch,
+        crypto: slowCrypto,
+        storage,
+        proofKeys: platform.proofKeys,
+      })
+      const started = Date.now()
+      const error = await settle(
+        client.startAuthorization(
+          { redirectUri: "https://app.example/callback" },
+          { timeoutMs: 50 }
+        )
+      )
+      expect(Date.now() - started).toBeLessThan(150)
+      expect(error).toBeInstanceOf(LineaUserNetworkError)
+      expect((error as LineaUserNetworkError).cause).toMatchObject({
+        name: "TimeoutError",
+      })
+      await delay(350)
+      expect(fetch).not.toHaveBeenCalled()
+      expect(state.writes).toBe(0)
+    })
+
+    it("saves no pending sign-in when storage is slower than the deadline", async () => {
+      const platform = await reactNativePlatform()
+      const { state, storage } = slowStorage(platform)
+      state.readDelayMs = 200
+      const fetch = vi.fn(
+        async (input: string | URL | Request) =>
+          authorizationResponse(new URL(requestUrl(input)).pathname) as Response
+      )
+      const client = new LineaUserClient({
+        environmentId,
+        baseUrl: "https://api.example",
+        fetch,
+        storage,
+        proofKeys: platform.proofKeys,
+      })
+      const started = Date.now()
+      const error = await settle(
+        client.startAuthorization(
+          { redirectUri: "https://app.example/callback" },
+          { timeoutMs: 50 }
+        )
+      )
+      expect(Date.now() - started).toBeLessThan(150)
+      expect(error).toBeInstanceOf(LineaUserNetworkError)
+      expect((error as LineaUserNetworkError).cause).toMatchObject({
+        name: "TimeoutError",
+      })
+      await delay(350)
+      expect(state.writes).toBe(0)
+    })
+
+    it("ends sign-out at the deadline when loading the session is slow, then still clears it", async () => {
+      const platform = await reactNativePlatform()
+      const { client: signedIn } = await authenticatedClient(
+        () => conversationPage(),
+        platform
+      )
+      await signedIn.session()
+      const { state, storage } = slowStorage(platform)
+      state.readDelayMs = 200
+      const fetch = vi.fn(
+        async (input: string | URL | Request) =>
+          authorizationResponse(new URL(requestUrl(input)).pathname) as Response
+      )
+      const client = new LineaUserClient({
+        environmentId,
+        baseUrl: "https://api.example",
+        fetch,
+        storage,
+        proofKeys: platform.proofKeys,
+      })
+      const started = Date.now()
+      const error = await settle(client.revoke({ timeoutMs: 50 }))
+      expect(Date.now() - started).toBeLessThan(150)
+      expect(error).toBeInstanceOf(LineaUserNetworkError)
+      expect((error as LineaUserNetworkError).cause).toMatchObject({
+        name: "TimeoutError",
+      })
+      await delay(350)
+      expect(fetch).not.toHaveBeenCalled()
+      state.readDelayMs = 0
+      await expect(
+        new LineaUserClient({
+          environmentId,
+          baseUrl: "https://api.example",
+          fetch,
+          storage: platform.storage,
+          proofKeys: platform.proofKeys,
+        }).session()
+      ).resolves.toBeUndefined()
     })
   })
 })

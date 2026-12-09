@@ -21,6 +21,7 @@ import type {
   PaginationQuery,
 } from "@linealabs/protocol/shared"
 import { resolveBaseUrl } from "../http/base-url.js"
+import type { RequestOptions } from "../http/request-control.js"
 import { ServerTransport } from "./transport.js"
 export type LineaConnectionAdminClientOptions = {
   environmentId: string
@@ -36,45 +37,57 @@ export class LineaConnectionAdminClient {
       sessionCookie: options.sessionCookie,
     })
   }
-  listConnections(): Promise<Connection[]> {
+  listConnections(options: RequestOptions = {}): Promise<Connection[]> {
     return this.transport.execute(listEnvironmentConnectionsOperation, {
       path: { environmentId: this.environmentId },
+      ...options,
     })
   }
   createGithubInstallation(
-    input: CreateGithubInstallationConnection
+    input: CreateGithubInstallationConnection,
+    options: RequestOptions = {}
   ): Promise<Connection> {
     return this.transport.execute(createGithubInstallationConnectionOperation, {
       path: { environmentId: this.environmentId },
       body: input,
+      ...options,
     })
   }
-  getAuthorities(connectionId: string): Promise<ConnectionAuthorities> {
+  getAuthorities(
+    connectionId: string,
+    options: RequestOptions = {}
+  ): Promise<ConnectionAuthorities> {
     return this.transport.execute(getConnectionAuthoritiesOperation, {
       path: { environmentId: this.environmentId, connectionId },
+      ...options,
     })
   }
   grantAccess(
     connectionId: string,
-    externalSubjectId: string
+    externalSubjectId: string,
+    options: RequestOptions = {}
   ): Promise<ConnectionAuthorityRecord> {
     return this.transport.execute(grantConnectionAccessOperation, {
       path: { environmentId: this.environmentId, connectionId },
       body: { externalSubjectId },
+      ...options,
     })
   }
   assignReviewer(
     connectionId: string,
-    externalSubjectId: string
+    externalSubjectId: string,
+    options: RequestOptions = {}
   ): Promise<ConnectionAuthorityRecord> {
     return this.transport.execute(assignConnectionReviewerOperation, {
       path: { environmentId: this.environmentId, connectionId },
       body: { externalSubjectId },
+      ...options,
     })
   }
   revokeAccess(
     connectionId: string,
-    authorizationId: string
+    authorizationId: string,
+    options: RequestOptions = {}
   ): Promise<ConnectionAuthorityRecord> {
     return this.transport.execute(revokeConnectionAccessOperation, {
       path: {
@@ -82,11 +95,13 @@ export class LineaConnectionAdminClient {
         connectionId,
         authorizationId,
       },
+      ...options,
     })
   }
   revokeReviewer(
     connectionId: string,
-    authorizationId: string
+    authorizationId: string,
+    options: RequestOptions = {}
   ): Promise<ConnectionAuthorityRecord> {
     return this.transport.execute(revokeConnectionReviewerOperation, {
       path: {
@@ -94,18 +109,25 @@ export class LineaConnectionAdminClient {
         connectionId,
         authorizationId,
       },
+      ...options,
     })
   }
-  revokeConnection(connectionId: string): Promise<Connection> {
+  revokeConnection(
+    connectionId: string,
+    options: RequestOptions = {}
+  ): Promise<Connection> {
     return this.transport.execute(revokeSharedConnectionOperation, {
       path: { environmentId: this.environmentId, connectionId },
+      ...options,
     })
   }
   listAuditEvents(
-    query: Partial<PaginationQuery> = {}
+    query: Partial<PaginationQuery> = {},
+    options: RequestOptions = {}
   ): Promise<PaginatedResponse<OperatorConnectorAuditEvent>> {
     return this.transport.execute(listWorkspaceConnectorAuditEventsOperation, {
       query: { ...query, environmentId: this.environmentId },
+      ...options,
     })
   }
 }

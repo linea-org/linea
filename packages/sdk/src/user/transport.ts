@@ -5,6 +5,13 @@ import {
 import type { z } from "zod"
 import { parseResponse, safeParseResponse } from "../http/parse-response.js"
 import {
+  abortable,
+  abortReason,
+  throwIfInterrupted,
+  withRequestControl,
+  type RequestOptions,
+} from "../http/request-control.js"
+import {
   LineaUserApiError,
   LineaUserNetworkError,
   LineaUserProtocolError,
@@ -52,11 +59,42 @@ export async function fetchResponse(
   url: string,
   init: RequestInit
 ): Promise<Response> {
-  try {
-    return await fetchImplementation(url, init)
-  } catch (cause) {
-    throw new LineaUserNetworkError(new URL(url).pathname, cause)
+  const endpoint = new URL(url).pathname
+  // Checked before fetch starts, so nothing is sent for a call that is already over.
+  if (init.signal?.aborted) {
+    throw new LineaUserNetworkError(endpoint, abortReason(init.signal))
   }
+  try {
+    return await abortable(
+      fetchImplementation(url, init),
+      init.signal ?? undefined
+    )
+  } catch (cause) {
+    throw new LineaUserNetworkError(endpoint, cause)
+  }
+}
+
+/** Runs a call under the caller's `signal` and `timeoutMs`. A caller abort rejects with the
+ * signal's own reason; the deadline rejects with a `LineaUserNetworkError` whose cause is a
+ * `TimeoutError`. Whatever the call threw once interrupted is replaced by that outcome. */
+export function withUserRequestControl<T>(
+  options: RequestOptions | undefined,
+  endpoint: string,
+  run: (signal: AbortSignal | undefined) => Promise<T>
+): Promise<T> {
+  return withRequestControl(options, async (control) => {
+    try {
+      // The whole operation is raced, not just fetch: signing a proof, a stalled body or a
+      // fetch that ignores its signal must not hold the call past the deadline.
+      return await abortable(run(control.signal), control.signal)
+    } catch (error) {
+      throwIfInterrupted(
+        control,
+        (reason) => new LineaUserNetworkError(endpoint, reason)
+      )
+      throw error
+    }
+  })
 }
 
 export async function parseJsonResponse<T>(

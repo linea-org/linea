@@ -22,6 +22,9 @@ export class LineaUserApiError extends Error {
   }
 }
 
+/** The request never produced a response (offline, connection lost) or hit its `timeoutMs`
+ * deadline, in which case `cause.name` is `TimeoutError`. A call ended by the caller's `signal`
+ * rejects with the signal's own reason instead. */
 export class LineaUserNetworkError extends Error {
   readonly endpoint: string
   override readonly cause: unknown

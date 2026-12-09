@@ -7,10 +7,23 @@ import {
   LineaProtocolError,
 } from "../http/errors.js"
 import { parseResponse, safeParseResponse } from "../http/parse-response.js"
+import {
+  abortable,
+  sleep,
+  throwIfInterrupted,
+  withRequestControl,
+  type RequestControl,
+  type RequestOptions,
+} from "../http/request-control.js"
+import {
+  maximumAttempts,
+  retryableStatuses,
+  retryDelay,
+} from "../http/retry.js"
 
 type QueryValue = string | number | boolean | undefined
 
-type OperationCall = {
+type OperationCall = RequestOptions & {
   path?: Record<string, string>
   query?: Record<string, QueryValue>
   body?: unknown
@@ -22,10 +35,6 @@ type ParseableOperation<TResponse> = Omit<OperationDefinition, "response"> & {
     readonly body: z.ZodType<TResponse>
   }
 }
-
-const retryableStatuses = new Set([429, 502, 503, 504])
-const maximumAttempts = 3
-const maximumRetryDelay = 30_000
 
 function operationPath(
   template: string,
@@ -58,20 +67,6 @@ function operationUrl(
   return url.toString()
 }
 
-function retryDelay(response: Response | undefined, attempt: number): number {
-  const retryAfter = response?.headers.get("retry-after")
-  if (retryAfter) {
-    const seconds = Number(retryAfter)
-    if (Number.isFinite(seconds))
-      return Math.min(maximumRetryDelay, Math.max(0, seconds * 1000))
-  }
-  return Math.min(maximumRetryDelay, 100 * 2 ** (attempt - 1))
-}
-
-function wait(milliseconds: number): Promise<void> {
-  return new Promise((resolve) => setTimeout(resolve, milliseconds))
-}
-
 function readableError(body: unknown, fallback: string): string {
   const parsed = safeParseResponse(publicErrorResponseSchema, body)
   if (parsed.success) return parsed.data.error.message
@@ -99,15 +94,42 @@ function serializeBody(
 async function sendRequest(
   url: string,
   endpoint: string,
-  method: OperationDefinition["method"],
-  headers: Record<string, string>,
-  body: string | undefined
+  init: RequestInit,
+  control: RequestControl,
+  fetchImplementation: typeof fetch
 ): Promise<{ response: Response; text: string }> {
+  const signal = control.signal
+  throwIfInterrupted(control, (reason) => networkError(endpoint, reason))
   try {
-    const response = await fetch(url, { method, headers, body })
-    return { response, text: await response.text() }
+    // Reading the body counts as part of the request: a stalled body must not outlive the deadline.
+    return await abortable(
+      (async () => {
+        const response = await fetchImplementation(url, { ...init, signal })
+        return { response, text: await response.text() }
+      })(),
+      signal
+    )
   } catch (cause) {
-    throw new LineaNetworkError({ endpoint, cause })
+    throwIfInterrupted(control, (reason) => networkError(endpoint, reason))
+    throw networkError(endpoint, cause)
+  }
+}
+
+function networkError(endpoint: string, cause: unknown): LineaNetworkError {
+  return new LineaNetworkError({ endpoint, cause })
+}
+
+// An abort or deadline must end the call, never be retried as if the network had failed.
+async function pause(
+  milliseconds: number,
+  endpoint: string,
+  control: RequestControl
+): Promise<void> {
+  try {
+    await sleep(milliseconds, control.signal)
+  } catch (cause) {
+    throwIfInterrupted(control, (reason) => networkError(endpoint, reason))
+    throw cause
   }
 }
 
@@ -158,7 +180,10 @@ export class ServerTransport {
   private readonly credentialHeaders: Record<string, string>
   constructor(
     private readonly baseUrl: string,
-    credential: string | { sessionCookie: string }
+    credential: string | { sessionCookie: string },
+    // Looked up per call so a fetch installed or replaced after construction is still honoured.
+    private readonly fetchImplementation: typeof fetch = (input, init) =>
+      fetch(input, init)
   ) {
     this.credentialHeaders =
       typeof credential === "string"
@@ -166,9 +191,19 @@ export class ServerTransport {
         : { Cookie: credential.sessionCookie }
   }
 
-  async execute<TResponse>(
+  execute<TResponse>(
     operation: ParseableOperation<TResponse>,
     call: OperationCall = {}
+  ): Promise<TResponse> {
+    return withRequestControl(call, (control) =>
+      this.run(operation, call, control)
+    )
+  }
+
+  private async run<TResponse>(
+    operation: ParseableOperation<TResponse>,
+    call: OperationCall,
+    control: RequestControl
   ): Promise<TResponse> {
     const endpoint = operationPath(operation.path, call.path)
     const url = operationUrl(this.baseUrl, endpoint, call.query)
@@ -186,18 +221,23 @@ export class ServerTransport {
         result = await sendRequest(
           url,
           endpoint,
-          operation.method,
-          headers,
-          body
+          { method: operation.method, headers, body },
+          control,
+          this.fetchImplementation
         )
       } catch (cause) {
-        if (!canRetry || attempt === maximumAttempts) throw cause
-        await wait(retryDelay(undefined, attempt))
+        if (!canRetry || attempt === maximumAttempts || isInterrupted(control))
+          throw cause
+        await pause(retryDelay(undefined, attempt), endpoint, control)
         continue
       }
       const responseBody = parseBody(result.text)
       if (shouldRetryResponse(result.response, canRetry, attempt)) {
-        await wait(retryDelay(result.response, attempt))
+        await pause(
+          retryDelay(result.response.headers.get("retry-after"), attempt),
+          endpoint,
+          control
+        )
         continue
       }
       if (!result.response.ok)
@@ -218,4 +258,8 @@ export class ServerTransport {
     }
     throw new Error("Retry loop ended without a response")
   }
+}
+
+function isInterrupted(control: RequestControl): boolean {
+  return control.signal?.aborted === true
 }
