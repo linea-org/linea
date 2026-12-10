@@ -1,0 +1,29 @@
+name: Question
+description: Ask how to use the SDKs or the protocol.
+labels: ["question", "needs-triage"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Check the [documentation](https://docs.getlinea.app), the [SDK README](https://github.com/linea-org/linea/blob/main/packages/sdk/README.md) and the [examples](https://github.com/linea-org/linea/tree/main/examples) first. For a quick chat, [Discord](https://discord.gg/7FWR97VkBD) is faster.
+
+        Remove API keys, Environment keys and tokens from anything you paste.
+  - type: textarea
+    id: question
+    attributes:
+      label: What do you want to know?
+    validations:
+      required: true
+  - type: textarea
+    id: context
+    attributes:
+      label: What have you tried?
+      description: Code, links to the docs you read, and what was unclear.
+    validations:
+      required: false
+  - type: input
+    id: version
+    attributes:
+      label: Package version or commit
+    validations:
+      required: false

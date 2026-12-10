@@ -1,0 +1,11 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Ask in Discord
+    url: https://discord.gg/7FWR97VkBD
+    about: Quick questions and chat with other people building on Linea.
+  - name: Documentation
+    url: https://docs.getlinea.app
+    about: Architecture, API conventions and security notes.
+  - name: Report a security problem
+    url: https://github.com/linea-org/linea/blob/main/.github/SECURITY.md
+    about: Please do not open a public issue for a vulnerability. Follow the steps here.

@@ -1,0 +1,60 @@
+name: Bug report
+description: Something in the SDKs, the protocol or the examples does not work as documented.
+labels: ["bug", "needs-triage"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for taking the time to report this. For a security problem, do not open an issue: follow [SECURITY.md](https://github.com/linea-org/linea/blob/main/.github/SECURITY.md).
+
+        Remove API keys, Environment keys, session cookies and tokens from anything you paste.
+  - type: dropdown
+    id: area
+    attributes:
+      label: Where is the bug?
+      options:
+        - "@linealabs/sdk"
+        - "@linealabs/sdk-react"
+        - Protocol or OpenAPI description
+        - An example
+        - Documentation
+        - Not sure
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Package version or commit
+      description: The version from your lockfile, or the commit if you build from source.
+      placeholder: "0.1.0"
+    validations:
+      required: true
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened, and what did you expect?
+    validations:
+      required: true
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: Steps to reproduce
+      description: A short code sample, or the smallest set of steps that shows the problem.
+    validations:
+      required: true
+  - type: textarea
+    id: environment
+    attributes:
+      label: Environment
+      description: Node.js and pnpm versions, operating system, and the browser or runtime if it matters.
+      placeholder: Node.js 24, pnpm 10, macOS
+    validations:
+      required: false
+  - type: textarea
+    id: logs
+    attributes:
+      label: Error output
+      description: The full error, including the stack trace and any request ID, with secrets removed.
+      render: shell
+    validations:
+      required: false
