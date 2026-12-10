@@ -19,12 +19,13 @@ export type RequestOptions = {
 }
 
 /**
- * The key that makes a write safe to repeat. Calls that start or change
- * something send one on every attempt.
+ * The key that makes a write safe to repeat, sent as `Idempotency-Key`.
  *
- * Without `idempotencyKey` the SDK makes a random one per call. That protects
- * the retries inside one call, but not a call you repeat after a crash or
- * restart; store your own key to survive those.
+ * {@link LineaEnvironment} and {@link LineaUser} make a random key for each
+ * write you do not give one, and reuse it on every retry inside that call. That
+ * does not cover a call you repeat after a crash or restart: store your own key
+ * to survive those. {@link Linea} sends no key unless you pass one, so pass
+ * `idempotencyKey` to `executions.start` if you may retry it.
  *
  * @example
  * await environment.executions.start(input, {
