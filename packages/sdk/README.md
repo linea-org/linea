@@ -9,7 +9,7 @@ Typed clients for Linea's public `/v1` protocol:
 - `Linea` builds, runs and monitors Workflows with a workspace API key.
 - `LineaEnvironmentClient` starts production runs with an Environment key.
 - `LineaConnectionAdminClient` manages Connections with a workspace session
-  cookie (`@linealabs/sdk/server`). Never construct it in a browser bundle.
+  cookie (`@linealabs/sdk/server`), for local scripts.
 - `@linealabs/sdk/user` is the browser, edge and native End-User client.
 - `@linealabs/sdk/webhooks` verifies webhook deliveries.
 
@@ -28,6 +28,10 @@ header — it does nothing to protect a key that's embedded in client-side
 JavaScript. Only construct `Linea` from trusted server-side code (a backend
 service, a script, a CI job) — never from code that ships to an end user's
 device.
+
+`Linea`, `LineaEnvironmentClient` and `LineaConnectionAdminClient` throw when
+constructed in a browser. Pass `dangerouslyAllowBrowser: true` only for a
+local tool or test harness that really runs there.
 
 The separate `@linealabs/sdk/user` entry point is safe for browsers, edge
 runtimes, and React Native. It never accepts an API key.
@@ -81,9 +85,13 @@ await client.decide(
 ```
 
 Browsers persist authorization, session, and non-extractable proof-key state
-in IndexedDB. Edge runtimes use in-memory state. React Native applications
-must inject durable `storage` and `proofKeys` implementations backed by the
-platform's secure application storage and key store. `proofKeys` returns only
+in IndexedDB. Any runtime without IndexedDB (edge runtimes, Node, React Native)
+keeps no state unless you pass both `storage` and `proofKeys`; without them the
+client can be constructed, but calls that need state fail with an error. React
+Native applications should inject durable implementations backed by the
+platform's secure application storage and key store. Whatever you inject holds
+one End User's session, so create one client per user rather than sharing a
+module-level client between users. `proofKeys` returns only
 an opaque key identifier and public JWK; private key material must remain in
 the platform key store. `fetch` and `crypto` can also be injected when they
 are not available on `globalThis`.
@@ -237,8 +245,10 @@ await linea.signals.resolve(detail.id)
 ## Connection admin client
 
 `LineaConnectionAdminClient` authenticates with a workspace **session
-cookie**, not an API key. Import it from `@linealabs/sdk/server` and
-construct it only on a trusted server — never in a browser bundle.
+cookie**, not an API key, so it acts as the signed-in admin. Use it for local
+scripts and tooling you run yourself, not as a long-lived credential in a
+deployed service. Import it from `@linealabs/sdk/server`; it refuses to be
+constructed in a browser.
 
 ```ts
 import { LineaConnectionAdminClient } from "@linealabs/sdk/server"

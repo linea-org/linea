@@ -1,3 +1,5 @@
+import { noDurableStorage } from "./no-durable-storage.js"
+
 type AuthorizationState = {
   state: string
   redirectUri: string
@@ -87,18 +89,15 @@ function parseStoredUserState(value: unknown): StoredUserState | undefined {
   }
 }
 
-class MemoryUserStateStore implements UserStateStore {
-  private state: StoredUserState = {
-    authorization: undefined,
-    session: undefined,
-  }
-
+// Without IndexedDB or injected storage the runtime has nowhere to keep one user's state apart
+// from another's, so the client refuses to hold any rather than share a slot between callers.
+class UnavailableUserStateStore implements UserStateStore {
   async load(): Promise<StoredUserState> {
-    return this.state
+    throw new Error(noDurableStorage)
   }
 
-  async save(state: StoredUserState): Promise<void> {
-    this.state = state
+  async save(): Promise<void> {
+    throw new Error(noDurableStorage)
   }
 }
 
@@ -195,6 +194,6 @@ export function createUserStateStore(
   if (storage)
     return new PlatformUserStateStore(`linea-user-sdk:${key}`, storage)
   return typeof indexedDB === "undefined"
-    ? new MemoryUserStateStore()
+    ? new UnavailableUserStateStore()
     : new IndexedDbUserStateStore(key)
 }

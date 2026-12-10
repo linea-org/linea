@@ -22,8 +22,10 @@ import type {
 } from "@linealabs/protocol/shared"
 import { resolveBaseUrl } from "../http/base-url.js"
 import type { RequestOptions } from "../http/request-control.js"
+import { sessionCookieValue } from "./credentials.js"
+import { assertServerRuntime, type ServerOnlyOptions } from "./server-only.js"
 import { ServerTransport } from "./transport.js"
-export type LineaConnectionAdminClientOptions = {
+export type LineaConnectionAdminClientOptions = ServerOnlyOptions & {
   environmentId: string
   sessionCookie: string
   baseUrl?: string
@@ -32,9 +34,10 @@ export class LineaConnectionAdminClient {
   private readonly environmentId: string
   private readonly transport: ServerTransport
   constructor(options: LineaConnectionAdminClientOptions) {
+    assertServerRuntime("LineaConnectionAdminClient", options)
     this.environmentId = options.environmentId
     this.transport = new ServerTransport(resolveBaseUrl(options.baseUrl), {
-      sessionCookie: options.sessionCookie,
+      sessionCookie: sessionCookieValue(options.sessionCookie),
     })
   }
   listConnections(options: RequestOptions = {}): Promise<Connection[]> {

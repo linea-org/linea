@@ -1,4 +1,5 @@
 import { LineaUserClient } from "@linealabs/sdk/user"
+import { memoryPlatform } from "./memory-platform.js"
 import { apiBaseUrl, environmentId, authorizationState } from "./server.js"
 
 type FetchOverride = (
@@ -13,6 +14,7 @@ export async function authenticatedClient(
   const client = new LineaUserClient({
     environmentId,
     baseUrl: apiBaseUrl,
+    ...memoryPlatform(),
     fetch: (input, init) =>
       override?.(input, init) ?? fetch(input, { ...init, signal: undefined }),
   })

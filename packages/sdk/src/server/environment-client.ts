@@ -31,6 +31,7 @@ import { resolveBaseUrl } from "../http/base-url.js"
 import type { RequestOptions } from "../http/request-control.js"
 import { waitUntilFinished, type WaitOptions } from "../wait-until-finished.js"
 import type { EnvironmentKey } from "./credentials.js"
+import { assertServerRuntime, type ServerOnlyOptions } from "./server-only.js"
 import { ServerTransport } from "./transport.js"
 
 const listReceivedDeliveries = {
@@ -41,7 +42,7 @@ const listReceivedDeliveries = {
   },
 }
 
-export type LineaEnvironmentClientOptions = {
+export type LineaEnvironmentClientOptions = ServerOnlyOptions & {
   environmentId: string
   environmentKey: EnvironmentKey
   baseUrl?: string
@@ -60,6 +61,7 @@ export class LineaEnvironmentClient {
   private readonly transport: ServerTransport
 
   constructor(options: LineaEnvironmentClientOptions) {
+    assertServerRuntime("LineaEnvironmentClient", options)
     this.environmentId = options.environmentId
     this.transport = new ServerTransport(
       resolveBaseUrl(options.baseUrl),

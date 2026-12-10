@@ -1,5 +1,9 @@
 import { resolveBaseUrl } from "./http/base-url.js"
 import { workspaceKey } from "./server/credentials.js"
+import {
+  assertServerRuntime,
+  type ServerOnlyOptions,
+} from "./server/server-only.js"
 import { ServerTransport } from "./server/transport.js"
 import { AuditEvents } from "./workspace/audit-events.js"
 import { Executions } from "./workspace/executions.js"
@@ -8,7 +12,7 @@ import { Signals } from "./workspace/signals.js"
 import { Workflows } from "./workspace/workflows.js"
 import { workspaceRequest } from "./workspace/workspace-request.js"
 
-export type LineaOptions = {
+export type LineaOptions = ServerOnlyOptions & {
   /** A workspace API key (`lin_...`) from Settings → API keys. */
   apiKey: string
   /** API origin without `/v1`. Defaults to `https://api.getlinea.app`. */
@@ -25,6 +29,7 @@ export class Linea {
   readonly auditEvents: AuditEvents
 
   constructor(options: LineaOptions) {
+    assertServerRuntime("Linea", options)
     const apiKey = workspaceKey(options.apiKey).value
     const baseUrl = resolveBaseUrl(options.baseUrl)
     const send = workspaceRequest(baseUrl, apiKey)

@@ -1,4 +1,5 @@
 import type { PublicErrorCode } from "@linealabs/protocol/errors"
+import { networkErrorMessage } from "../http/errors.js"
 
 export class LineaUserApiError extends Error {
   readonly code: PublicErrorCode
@@ -30,7 +31,7 @@ export class LineaUserNetworkError extends Error {
   override readonly cause: unknown
 
   constructor(endpoint: string, cause: unknown) {
-    super(`Network error calling ${endpoint}: ${String(cause)}`)
+    super(networkErrorMessage(endpoint, cause))
     this.name = "LineaUserNetworkError"
     this.endpoint = endpoint
     this.cause = cause
