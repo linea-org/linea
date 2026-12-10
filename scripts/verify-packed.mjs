@@ -23,6 +23,7 @@ import {
 } from "node:fs"
 import { tmpdir } from "node:os"
 import { join, resolve } from "node:path"
+import { gunzipSync } from "node:zlib"
 
 const repository = resolve(import.meta.dirname, "..")
 // Dependency order: sdk-react depends on sdk.
@@ -50,7 +51,7 @@ const packages = [
 // bundle it in an example app; here it is only type-checked.
 const bundlerOnly = new Set(["@linealabs/sdk-react/copilotkit"])
 // Packages that must never be referenced by a published package, because they are not published.
-const unpublished = ["@linealabs/protocol", "@linealabs/config"]
+const unpublished = new Set(["@linealabs/protocol", "@linealabs/config"])
 
 const options = new Map()
 const arguments_ = process.argv.slice(2)
@@ -77,7 +78,7 @@ const fail = (message) => {
 function pnpm(commandArguments, extra) {
   // Run pnpm through the same executable that started this script when there is one.
   const cli = process.env.npm_execpath
-  if (cli && /\.(?:c|m)?js$/.test(cli)) {
+  if (cli && /\.[cm]?js$/.test(cli)) {
     return run(process.execPath, [cli, ...commandArguments], extra)
   }
   return run(cli ?? "pnpm", commandArguments, extra)
@@ -98,7 +99,7 @@ function tarballFor(directory, name) {
     (file) =>
       file.endsWith(".tgz") &&
       file.startsWith(prefix) &&
-      /^\d/.test(file.slice(prefix.length))
+      "0123456789".includes(file.charAt(prefix.length))
   )
   if (matches.length !== 1) {
     fail(`Expected one tarball for ${name} in ${directory}, found ${matches}`)
@@ -106,78 +107,99 @@ function tarballFor(directory, name) {
   return join(directory, matches[0])
 }
 
-function listTarball(tarball) {
-  return execFileSync("tar", ["-tzf", tarball], { encoding: "utf8" })
-    .split("\n")
-    .filter(Boolean)
-}
-
-function readFromTarball(tarball, file) {
-  return execFileSync("tar", ["-xzOf", tarball, `package/${file}`], {
-    encoding: "utf8",
-    maxBuffer: 64 * 1024 * 1024,
-  })
-}
-
-function checkTarball(tarball, { name }) {
-  const files = listTarball(tarball)
-  for (const required of [
-    "package/package.json",
-    "package/LICENSE",
-    "package/README.md",
-  ]) {
-    if (!files.includes(required)) fail(`${name}: ${required} is missing`)
-  }
-  const stray = files.filter(
-    (file) =>
-      !(
-        file === "package/package.json" ||
-        file === "package/LICENSE" ||
-        file === "package/README.md" ||
-        file === "package/CHANGELOG.md" ||
-        file.startsWith("package/dist/")
+// A tarball as a map from path (for example "package/package.json") to contents. Reading it here
+// keeps the check independent of any tar program.
+function readTarball(tarball) {
+  const data = gunzipSync(readFileSync(tarball))
+  const files = new Map()
+  const text = (header, from, length) =>
+    header.toString("utf8", from, from + length).replace(/\0.*$/s, "")
+  let offset = 0
+  while (offset + 512 <= data.length) {
+    const header = data.subarray(offset, offset + 512)
+    if (header.every((byte) => byte === 0)) break
+    const size = Number.parseInt(text(header, 124, 12).trim() || "0", 8)
+    const kind = text(header, 156, 1)
+    if (kind === "" || kind === "0") {
+      const prefix = text(header, 345, 155)
+      const name = text(header, 0, 100)
+      files.set(
+        prefix ? `${prefix}/${name}` : name,
+        data.subarray(offset + 512, offset + 512 + size)
       )
+    }
+    offset += 512 + Math.ceil(size / 512) * 512
+  }
+  return files
+}
+
+const shipped = new Set([
+  "package/package.json",
+  "package/LICENSE",
+  "package/README.md",
+  "package/CHANGELOG.md",
+])
+
+function checkLayout(files, name) {
+  for (const required of ["package.json", "LICENSE", "README.md"]) {
+    if (!files.has(`package/${required}`))
+      fail(`${name}: ${required} is missing`)
+  }
+  const stray = [...files.keys()].filter(
+    (file) => !shipped.has(file) && !file.startsWith("package/dist/")
   )
   if (stray.length > 0)
     fail(`${name}: unexpected files in the tarball: ${stray}`)
-
-  const manifest = JSON.parse(readFromTarball(tarball, "package.json"))
-  if (manifest.private) fail(`${name}: package.json is still private`)
-  if (manifest.license !== "Apache-2.0")
-    fail(`${name}: licence is not Apache-2.0`)
-  if (
-    readFromTarball(tarball, "LICENSE") !==
-    readFileSync(join(repository, "LICENSE"), "utf8")
-  ) {
+  const license = files.get("package/LICENSE").toString("utf8")
+  if (license !== readFileSync(join(repository, "LICENSE"), "utf8")) {
     fail(`${name}: LICENSE differs from the repository's`)
   }
-  for (const field of [
-    "dependencies",
-    "peerDependencies",
-    "optionalDependencies",
-  ]) {
+}
+
+function checkDependencies(manifest, name) {
+  const fields = ["dependencies", "peerDependencies", "optionalDependencies"]
+  for (const field of fields) {
     for (const [dependency, range] of Object.entries(manifest[field] ?? {})) {
       if (String(range).startsWith("workspace:")) {
         fail(`${name}: ${field}.${dependency} is still ${range}`)
       }
-      if (unpublished.includes(dependency)) {
+      if (unpublished.has(dependency)) {
         fail(`${name}: ${field} references unpublished ${dependency}`)
       }
     }
   }
-  // Bundled code and declarations must not import a package that is not on npm.
-  for (const file of files.filter((entry) =>
-    /\.(?:c?js|d\.c?ts)$/.test(entry)
-  )) {
-    const source = readFromTarball(tarball, file.slice("package/".length))
+}
+
+// Bundled code and declarations must not import a package that is not on npm.
+function checkBundledImports(files, name) {
+  for (const [file, contents] of files) {
+    const isCode = [".js", ".cjs", ".d.ts", ".d.cts"].some((ending) =>
+      file.endsWith(ending)
+    )
+    if (!isCode) continue
+    const source = contents.toString("utf8")
     for (const dependency of unpublished) {
       if (
-        new RegExp(`(?:from|require\\()\\s*["']${dependency}[/"']`).test(source)
+        source.includes(`"${dependency}`) ||
+        source.includes(`'${dependency}`)
       ) {
         fail(`${name}: ${file} imports ${dependency}`)
       }
     }
   }
+}
+
+function checkTarball(tarball, { name }) {
+  const files = readTarball(tarball)
+  checkLayout(files, name)
+  const manifest = JSON.parse(
+    files.get("package/package.json").toString("utf8")
+  )
+  if (manifest.private) fail(`${name}: package.json is still private`)
+  if (manifest.license !== "Apache-2.0")
+    fail(`${name}: licence is not Apache-2.0`)
+  checkDependencies(manifest, name)
+  checkBundledImports(files, name)
   return manifest
 }
 
