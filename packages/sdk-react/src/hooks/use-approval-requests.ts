@@ -55,8 +55,18 @@ function mergeRequests(
  *
  * @example
  * const { pending } = useApprovalRequests()
+ * const { decide } = useDecision()
  * return pending.map((request) => (
- *   <ApprovalRequestCard key={request.id} request={request} />
+ *   <ApprovalRequestCard
+ *     key={request.id}
+ *     request={request}
+ *     onApprove={(comment) =>
+ *       decide(request.id, { decision: "approved", comment })
+ *     }
+ *     onReject={(comment) =>
+ *       decide(request.id, { decision: "rejected", comment })
+ *     }
+ *   />
  * ))
  */
 export function useApprovalRequests(
