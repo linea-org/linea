@@ -10,7 +10,7 @@ List shared Environment Connections.
 
 - Caller plane: `control`
 - Intended caller: A trusted Operator backend with a connections:admin workspace key, or a workspace administrator with an Operator session.
-- Authentication: workspace_key; scopes: connections:admin
+- Authentication: workspace_key; scopes: connections:admin; also accepts workspace_session
 - Method and path: `GET /v1/environments/{environmentId}/connections`
 - Idempotency: None.
 - Rate limits: No operation-specific limit; platform protections apply.
@@ -419,7 +419,7 @@ Inspect shared Connection requester grants and reviewer assignments.
 
 - Caller plane: `control`
 - Intended caller: A trusted Operator backend with a connections:admin workspace key, or a workspace administrator with an Operator session.
-- Authentication: workspace_key; scopes: connections:admin
+- Authentication: workspace_key; scopes: connections:admin; also accepts workspace_session
 - Method and path: `GET /v1/environments/{environmentId}/connections/{connectionId}/authorities`
 - Idempotency: None.
 - Rate limits: No operation-specific limit; platform protections apply.
@@ -595,7 +595,7 @@ Administer shared Connection authority.
 
 - Caller plane: `control`
 - Intended caller: A trusted Operator backend with a connections:admin workspace key, or a workspace administrator with an Operator session.
-- Authentication: workspace_key; scopes: connections:admin
+- Authentication: workspace_key; scopes: connections:admin; also accepts workspace_session
 - Method and path: `POST /v1/environments/{environmentId}/connections/{connectionId}/access-grants`
 - Idempotency: Mutations require recent authentication; revoked authority is never restored.
 - Rate limits: No operation-specific limit; platform protections apply.

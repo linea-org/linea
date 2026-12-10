@@ -1513,6 +1513,9 @@
         "security": [
           {
             "workspaceKey": ["connections:admin"]
+          },
+          {
+            "workspaceSession": []
           }
         ],
         "summary": "List shared Environment Connections.",
@@ -1998,6 +2001,9 @@
         "security": [
           {
             "workspaceKey": ["connections:admin"]
+          },
+          {
+            "workspaceSession": []
           }
         ],
         "summary": "Administer shared Connection authority.",
@@ -2472,6 +2478,9 @@
         "security": [
           {
             "workspaceKey": ["connections:admin"]
+          },
+          {
+            "workspaceSession": []
           }
         ],
         "summary": "Inspect shared Connection requester grants and reviewer assignments.",

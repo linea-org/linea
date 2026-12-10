@@ -15,12 +15,16 @@ const sessionOnly = [
   "revokeSharedConnection",
 ]
 
-function authOf(operationId: string) {
+function find(operationId: string) {
   const operation = operationRegistry.find(
     (candidate) => candidate.operationId === operationId
   )
   if (!operation) throw new Error(`Unknown operation: ${operationId}`)
-  return operation.auth
+  return operation
+}
+
+function authOf(operationId: string) {
+  return find(operationId).auth
 }
 
 describe("connection admin authentication", () => {
@@ -36,10 +40,12 @@ describe("connection admin authentication", () => {
       kind: "workspace_key",
       scopes: ["connections:admin"],
     })
+    expect(find(id)).toMatchObject({ alsoAcceptsWorkspaceSession: true })
   })
 
   it.each(sessionOnly)("keeps %s session-only", (id) => {
     expect(authOf(id)).toEqual({ kind: "workspace_session", scopes: [] })
+    expect(find(id)).not.toHaveProperty("alsoAcceptsWorkspaceSession")
   })
 
   it("covers every Connection admin operation", () => {

@@ -57,6 +57,8 @@ export type OperationDefinition = {
         >
         readonly scopes: readonly string[]
       }
+  /** A workspace session is accepted in addition to the credential in `auth`. */
+  readonly alsoAcceptsWorkspaceSession?: true
   readonly request: OperationRequestSchemas
   readonly response: OperationResponseSchema
   readonly errors: readonly PublicErrorCode[]

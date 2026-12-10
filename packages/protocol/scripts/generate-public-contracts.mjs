@@ -89,7 +89,10 @@ function security(operation) {
     environment_key: "environmentKey",
     end_user_session: "endUserSession",
   }[operation.auth.kind]
-  return [{ [scheme]: operation.auth.scopes }]
+  const accepted = [{ [scheme]: operation.auth.scopes }]
+  if (operation.alsoAcceptsWorkspaceSession)
+    accepted.push({ workspaceSession: [] })
+  return accepted
 }
 
 function errorResponse(operation, status) {
@@ -249,7 +252,10 @@ function authentication(operation) {
   const scopes = operation.auth.scopes.length
     ? `; scopes: ${operation.auth.scopes.join(", ")}`
     : ""
-  return `${operation.auth.kind}${scopes}`
+  const session = operation.alsoAcceptsWorkspaceSession
+    ? "; also accepts workspace_session"
+    : ""
+  return `${operation.auth.kind}${scopes}${session}`
 }
 
 function sdkMethod(operation) {
