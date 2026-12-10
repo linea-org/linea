@@ -74,9 +74,10 @@ export const getEndUserApprovalRequestOperation = {
 } as const satisfies OperationDefinition
 
 /**
- * Route definition for `POST /v1/user/approval-
- * requests/{approvalRequestId}/decisions`. Record an immutable decision for an
- * End User's Approval Request. Authenticated with end user session.
+ * Route definition for `POST
+ * /v1/user/approval-requests/{approvalRequestId}/decisions`. Record an
+ * immutable decision for an End User's Approval Request. Authenticated with
+ * end user session.
  */
 export const decideEndUserApprovalRequestOperation = {
   operationId: "decideEndUserApprovalRequest",

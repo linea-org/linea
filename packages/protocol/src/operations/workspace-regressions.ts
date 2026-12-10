@@ -49,9 +49,9 @@ export const listRegressionCasesOperation = {
 } as const satisfies OperationDefinition
 
 /**
- * Route definition for `POST /v1/workflows/{workflowId}/regression-cases/from-
- * step`. Create a Regression Case from an Execution step. Authenticated with
- * workspace session.
+ * Route definition for `POST
+ * /v1/workflows/{workflowId}/regression-cases/from-step`. Create a Regression
+ * Case from an Execution step. Authenticated with workspace session.
  */
 export const createRegressionCaseFromStepOperation = {
   operationId: "createRegressionCaseFromStep",
@@ -70,9 +70,9 @@ export const createRegressionCaseFromStepOperation = {
 } as const satisfies OperationDefinition
 
 /**
- * Route definition for `POST /v1/workflows/{workflowId}/regression-cases/from-
- * flag`. Create a Regression Case from a flagged Execution. Authenticated with
- * workspace session.
+ * Route definition for `POST
+ * /v1/workflows/{workflowId}/regression-cases/from-flag`. Create a Regression
+ * Case from a flagged Execution. Authenticated with workspace session.
  */
 export const createRegressionCaseFromFlagOperation = {
   operationId: "createRegressionCaseFromFlag",
@@ -91,9 +91,9 @@ export const createRegressionCaseFromFlagOperation = {
 } as const satisfies OperationDefinition
 
 /**
- * Route definition for `POST /v1/workflows/{workflowId}/regression-
- * cases/{id}/archive`. Archive a Regression Case. Authenticated with workspace
- * session.
+ * Route definition for `POST
+ * /v1/workflows/{workflowId}/regression-cases/{id}/archive`. Archive a
+ * Regression Case. Authenticated with workspace session.
  */
 export const archiveRegressionCaseOperation = {
   operationId: "archiveRegressionCase",

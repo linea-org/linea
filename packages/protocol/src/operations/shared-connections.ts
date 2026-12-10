@@ -121,9 +121,9 @@ export const grantConnectionAccessOperation = {
 
 /**
  * Route definition for `DELETE
- * /v1/environments/{environmentId}/connections/{connectionId}/access-
- * grants/{authorizationId}`. Administer shared Connection authority.
- * Authenticated with workspace session.
+ * /v1/environments/{environmentId}/connections/{connectionId}/access-grants/{authorizationId}`.
+ * Administer shared Connection authority. Authenticated with workspace
+ * session.
  */
 export const revokeConnectionAccessOperation = {
   operationId: "revokeConnectionAccess",
@@ -152,9 +152,9 @@ export const revokeConnectionAccessOperation = {
 
 /**
  * Route definition for `POST
- * /v1/environments/{environmentId}/connections/{connectionId}/reviewer-
- * assignments`. Administer shared Connection authority. Authenticated with
- * workspace session.
+ * /v1/environments/{environmentId}/connections/{connectionId}/reviewer-assignments`.
+ * Administer shared Connection authority. Authenticated with workspace
+ * session.
  */
 export const assignConnectionReviewerOperation = {
   operationId: "assignConnectionReviewer",
@@ -179,9 +179,9 @@ export const assignConnectionReviewerOperation = {
 
 /**
  * Route definition for `DELETE
- * /v1/environments/{environmentId}/connections/{connectionId}/reviewer-
- * assignments/{authorizationId}`. Administer shared Connection authority.
- * Authenticated with workspace session.
+ * /v1/environments/{environmentId}/connections/{connectionId}/reviewer-assignments/{authorizationId}`.
+ * Administer shared Connection authority. Authenticated with workspace
+ * session.
  */
 export const revokeConnectionReviewerOperation = {
   operationId: "revokeConnectionReviewer",

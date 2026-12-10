@@ -77,8 +77,8 @@ function isBoundedExecutionInput(
 }
 
 /**
- * Zod schema for Execution input: a JSON object within the size, depth, node-
- * count and collection limits.
+ * Zod schema for Execution input: a JSON object within the size, depth,
+ * node-count and collection limits.
  */
 export const executionInputSchema = z.custom<Record<string, JsonValue>>(
   isBoundedExecutionInput,

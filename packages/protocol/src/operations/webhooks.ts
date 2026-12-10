@@ -15,9 +15,10 @@ const environmentHeadersSchema = z.strictObject({
 })
 
 /**
- * Route definition for `GET /v1/environments/{environmentId}/webhook-
- * deliveries`. List webhook delivery attempts for an Environment.
- * Authenticated with environment key (webhooks:read).
+ * Route definition for `GET
+ * /v1/environments/{environmentId}/webhook-deliveries`. List webhook delivery
+ * attempts for an Environment. Authenticated with environment key
+ * (webhooks:read).
  */
 export const listWebhookDeliveriesOperation = {
   operationId: "listWebhookDeliveries",
