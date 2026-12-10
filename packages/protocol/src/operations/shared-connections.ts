@@ -14,7 +14,8 @@ export const listEnvironmentConnectionsOperation = {
   method: "GET",
   path: "/v1/environments/{environmentId}/connections",
   plane: "control",
-  auth: { kind: "workspace_session", scopes: [] },
+  auth: { kind: "workspace_key", scopes: ["connections:admin"] },
+  alsoAcceptsWorkspaceSession: true,
   request: {
     path: z.strictObject({ environmentId: z.uuid() }),
     query: emptySchema,
@@ -56,7 +57,8 @@ export const getConnectionAuthoritiesOperation = {
   method: "GET",
   path: "/v1/environments/{environmentId}/connections/{connectionId}/authorities",
   plane: "control",
-  auth: { kind: "workspace_session", scopes: [] },
+  auth: { kind: "workspace_key", scopes: ["connections:admin"] },
+  alsoAcceptsWorkspaceSession: true,
   request: {
     path: z.strictObject({ environmentId: z.uuid(), connectionId: z.uuid() }),
     query: emptySchema,
@@ -77,7 +79,8 @@ export const grantConnectionAccessOperation = {
   method: "POST",
   path: "/v1/environments/{environmentId}/connections/{connectionId}/access-grants",
   plane: "control",
-  auth: { kind: "workspace_session", scopes: [] },
+  auth: { kind: "workspace_key", scopes: ["connections:admin"] },
+  alsoAcceptsWorkspaceSession: true,
   request: {
     path: z.strictObject({ environmentId: z.uuid(), connectionId: z.uuid() }),
     query: emptySchema,

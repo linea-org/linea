@@ -16,6 +16,8 @@ const userCaller = "An End User's browser or native environment."
 const environmentCaller =
   "A trusted Operator backend acting for one Environment."
 const workspaceCaller = "A trusted Operator backend acting for one workspace."
+const workspaceKeyOrSessionCaller =
+  "A trusted Operator backend with a connections:admin workspace key, or a workspace administrator with an Operator session."
 
 function environmentSdk(method: string): OperationSdkCoverage {
   return {
@@ -44,7 +46,7 @@ function workspaceSdk(method: string): OperationSdkCoverage {
 export const operationMetadata = {
   listEnvironmentConnections: {
     purpose: "List shared Environment Connections.",
-    caller: "A workspace administrator with an Operator session.",
+    caller: workspaceKeyOrSessionCaller,
     idempotency: "None.",
     rateLimit: platformProtection,
     pagination: none,
@@ -72,7 +74,7 @@ export const operationMetadata = {
   getConnectionAuthorities: {
     purpose:
       "Inspect shared Connection requester grants and reviewer assignments.",
-    caller: "A workspace administrator with an Operator session.",
+    caller: workspaceKeyOrSessionCaller,
     idempotency: "None.",
     rateLimit: platformProtection,
     pagination: none,
@@ -85,7 +87,7 @@ export const operationMetadata = {
   },
   grantConnectionAccess: {
     purpose: "Administer shared Connection authority.",
-    caller: "A workspace administrator with an Operator session.",
+    caller: workspaceKeyOrSessionCaller,
     idempotency:
       "Mutations require recent authentication; revoked authority is never restored.",
     rateLimit: platformProtection,

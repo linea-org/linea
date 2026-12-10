@@ -12,6 +12,7 @@ export const workspaceKeyScopes = [
   "regressions:read",
   "regressions:write",
   "audit:read",
+  "connections:admin",
 ] as const
 
 export const workspaceKeyScopeSchema = z.enum(workspaceKeyScopes)

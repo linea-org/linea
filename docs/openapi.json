@@ -1271,7 +1271,7 @@
     },
     "/v1/environments/{environmentId}/connections": {
       "get": {
-        "description": "A workspace administrator with an Operator session.",
+        "description": "A trusted Operator backend with a connections:admin workspace key, or a workspace administrator with an Operator session.",
         "operationId": "listEnvironmentConnections",
         "parameters": [
           {
@@ -1511,6 +1511,9 @@
           }
         },
         "security": [
+          {
+            "workspaceKey": ["connections:admin"]
+          },
           {
             "workspaceSession": []
           }
@@ -1788,7 +1791,7 @@
     },
     "/v1/environments/{environmentId}/connections/{connectionId}/access-grants": {
       "post": {
-        "description": "A workspace administrator with an Operator session.",
+        "description": "A trusted Operator backend with a connections:admin workspace key, or a workspace administrator with an Operator session.",
         "operationId": "grantConnectionAccess",
         "parameters": [
           {
@@ -1996,6 +1999,9 @@
           }
         },
         "security": [
+          {
+            "workspaceKey": ["connections:admin"]
+          },
           {
             "workspaceSession": []
           }
@@ -2229,7 +2235,7 @@
     },
     "/v1/environments/{environmentId}/connections/{connectionId}/authorities": {
       "get": {
-        "description": "A workspace administrator with an Operator session.",
+        "description": "A trusted Operator backend with a connections:admin workspace key, or a workspace administrator with an Operator session.",
         "operationId": "getConnectionAuthorities",
         "parameters": [
           {
@@ -2470,6 +2476,9 @@
           }
         },
         "security": [
+          {
+            "workspaceKey": ["connections:admin"]
+          },
           {
             "workspaceSession": []
           }

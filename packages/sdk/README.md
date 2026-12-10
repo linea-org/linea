@@ -142,7 +142,10 @@ Every key is minted with an explicit list of scopes and a lifetime of 1–365
 days (`POST /v1/api-keys` with `{ name, scopes, expiresInDays }`). Grant only
 what the integration calls: `workflows:read`/`workflows:write` for
 `linea.workflows`, `executions:start` for `workflows.run`, `executions:read`
-for `linea.executions`, `signals:read`/`signals:write` for signals. A key also stops working when the admin who minted it leaves the
+for `linea.executions`, `signals:read`/`signals:write` for signals. `connections:admin` lets a key list shared Connections and
+their authorities and grant End User access; revoking access and assigning
+reviewers stay session-only, and `LineaConnectionAdminClient` does not use
+keys yet. A key also stops working when the admin who minted it leaves the
 workspace or loses the admin role.
 
 ## Quickstart
