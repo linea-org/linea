@@ -7,7 +7,7 @@
     "build": "tsup src/index.ts src/eslint.ts --format esm --dts --clean --sourcemap --target es2022",
     "lint": "eslint src",
     "test": "vitest run",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit -p tsconfig.check.json"
   },
   "exports": {
     ".": {
