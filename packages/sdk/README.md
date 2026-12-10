@@ -120,8 +120,8 @@ treated as authoritative resource state.
 
 ## Installation
 
-This package isn't published to npm yet — it's workspace-internal. From
-another package in this monorepo:
+Install from npm as shown at the top of this page. To use the copy in this
+repository from another package in the same pnpm workspace instead:
 
 ```json
 {

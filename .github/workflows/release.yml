@@ -48,7 +48,7 @@ jobs:
           cache: pnpm
 
       - name: A prerelease needs its own dist-tag
-        if: contains(github.ref_name, '-') && env.DIST_TAG == 'latest'
+        if: github.ref_type == 'tag' && contains(github.ref_name, '-') && env.DIST_TAG == 'latest'
         env:
           REF_NAME: ${{ github.ref_name }}
         run: |
