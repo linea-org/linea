@@ -88,6 +88,7 @@ async function authenticatedClient(
     proofKeys: LineaUserProofKeyStore
   }
 ): Promise<{ client: LineaUserClient; fetch: ReturnType<typeof vi.fn> }> {
+  const resolvedPlatform = platform ?? (await reactNativePlatform())
   const fetch = vi.fn(
     async (input: string | URL | Request, init?: RequestInit) => {
       const url = new URL(requestUrl(input))
@@ -101,8 +102,8 @@ async function authenticatedClient(
     environmentId,
     baseUrl: "https://api.example",
     fetch,
-    storage: platform?.storage,
-    proofKeys: platform?.proofKeys,
+    storage: resolvedPlatform.storage,
+    proofKeys: resolvedPlatform.proofKeys,
   })
   await client.startAuthorization({
     redirectUri: "https://app.example/callback",
@@ -932,6 +933,7 @@ describe("React Native end-user client", () => {
       baseUrl: "https://api.example",
       fetch,
       crypto: globalThis.crypto,
+      ...(await reactNativePlatform()),
     })
     await client.startAuthorization({ redirectUri: "linea-app://callback" })
     await client.completeAuthorization({
@@ -1596,6 +1598,66 @@ describe("end-user client abort, deadline and retry", () => {
           proofKeys: platform.proofKeys,
         }).session()
       ).resolves.toBeUndefined()
+    })
+  })
+
+  describe("without durable storage", () => {
+    const options = { environmentId, baseUrl: "https://api.example" }
+    const unavailable = /storage and proofKeys/
+
+    it("is constructed without storage, so server rendering can import it", () => {
+      expect(() => new LineaUserClient(options)).not.toThrow()
+    })
+
+    it("does not keep state in memory when the runtime has no IndexedDB", async () => {
+      const fetch = vi.fn(async () => jsonResponse({}))
+      const client = new LineaUserClient({ ...options, fetch })
+      await expect(client.session()).rejects.toThrow(unavailable)
+      await expect(
+        client.startAuthorization({
+          redirectUri: "https://app.example/callback",
+        })
+      ).rejects.toThrow(unavailable)
+      expect(fetch).not.toHaveBeenCalled()
+    })
+
+    it("needs both stores, not just one", async () => {
+      const platform = await reactNativePlatform()
+      const fetch = vi.fn(
+        async (input: string | URL | Request) =>
+          authorizationResponse(new URL(requestUrl(input)).pathname) ??
+          jsonResponse({}, 404)
+      )
+      const withStorageOnly = new LineaUserClient({
+        ...options,
+        fetch,
+        storage: platform.storage,
+      })
+      await withStorageOnly.startAuthorization({
+        redirectUri: "https://app.example/callback",
+      })
+      await expect(
+        withStorageOnly.completeAuthorization({
+          code: "provider-authorization-code",
+          state,
+        })
+      ).rejects.toThrow(unavailable)
+      const client = new LineaUserClient({
+        ...options,
+        fetch,
+        proofKeys: platform.proofKeys,
+      })
+      await expect(client.session()).rejects.toThrow(unavailable)
+    })
+
+    it("works when both stores are supplied", async () => {
+      const platform = await reactNativePlatform()
+      const client = new LineaUserClient({
+        ...options,
+        fetch: vi.fn(async () => jsonResponse({})),
+        ...platform,
+      })
+      await expect(client.session()).resolves.toBeUndefined()
     })
   })
 })

@@ -1,3 +1,4 @@
+import { noDurableStorage } from "./no-durable-storage.js"
 import { LineaUserProtocolError } from "./errors.js"
 import { randomId } from "./proof.js"
 
@@ -72,20 +73,17 @@ abstract class WebCryptoProofKeyStore implements LineaUserProofKeyStore {
   protected abstract save(id: string, key: CryptoKey): Promise<void>
 }
 
-class MemoryProofKeyStore extends WebCryptoProofKeyStore {
-  private readonly keys = new Map<string, CryptoKey>()
-
-  async remove(id: string): Promise<void> {
-    this.keys.delete(id)
+class UnavailableProofKeyStore implements LineaUserProofKeyStore {
+  async create(): Promise<LineaUserProofKey> {
+    throw new Error(noDurableStorage)
   }
 
-  protected async load(id: string): Promise<CryptoKey> {
-    return requirePrivateKey(this.keys.get(id))
+  async sign(): Promise<ArrayBuffer> {
+    throw new Error(noDurableStorage)
   }
 
-  protected async save(id: string, key: CryptoKey): Promise<void> {
-    this.keys.set(id, key)
-  }
+  // Nothing was ever stored, so cleanup paths have nothing to remove.
+  async remove(): Promise<void> {}
 }
 
 class IndexedDbProofKeyStore extends WebCryptoProofKeyStore {
@@ -166,6 +164,6 @@ export function createProofKeyStore(
 ): LineaUserProofKeyStore {
   if (platformStore) return platformStore
   return typeof indexedDB === "undefined"
-    ? new MemoryProofKeyStore(crypto)
+    ? new UnavailableProofKeyStore()
     : new IndexedDbProofKeyStore(crypto, namespace)
 }

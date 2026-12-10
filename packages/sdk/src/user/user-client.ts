@@ -235,6 +235,8 @@ export class LineaUserClient {
     input: StartAuthorizationInput,
     signal: AbortSignal | undefined
   ): Promise<EndUserAuthorizationResponse> {
+    // Fail before the network call when this runtime has nowhere to keep the sign-in.
+    await this.state()
     const pkce = await createPkce(this.cryptoImplementation)
     const body = startEndUserAuthorizationOperation.request.body.parse({
       environmentId: this.environmentId,
