@@ -7,9 +7,11 @@ import type {
 } from "../types/index.js"
 import { path, type WorkspaceRequest } from "./workspace-request.js"
 
+/** Workspace Signal helpers on `linea.signals`. */
 export class Signals {
   constructor(private readonly send: WorkspaceRequest) {}
 
+  /** Lists Signal summaries, optionally for one workflow. */
   list(params: { workflowId?: string } = {}): Promise<SignalSummary[]> {
     return this.send({
       method: "GET",
@@ -39,6 +41,7 @@ export class Signals {
     })
   }
 
+  /** Marks a Signal resolved. */
   resolve(signalId: string): Promise<Signal> {
     return this.send({
       method: "POST",

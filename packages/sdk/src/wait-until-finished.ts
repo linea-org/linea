@@ -2,6 +2,7 @@ import { LineaTimeoutError } from "./http/errors.js"
 
 const finishedStatuses = new Set(["succeeded", "failed", "cancelled"])
 
+/** Polling options for `executions.wait` and `waitForExecution`. */
 export type WaitOptions = {
   /** Milliseconds between polls. Defaults to 1000. */
   intervalMs?: number

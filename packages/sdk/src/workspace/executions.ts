@@ -8,9 +8,11 @@ import type {
 import { waitUntilFinished, type WaitOptions } from "../wait-until-finished.js"
 import { path, type WorkspaceRequest } from "./workspace-request.js"
 
+/** Workspace execution helpers on `linea.executions`. */
 export class Executions {
   constructor(private readonly send: WorkspaceRequest) {}
 
+  /** Loads execution detail, including steps. */
   get(executionId: string): Promise<ExecutionDetail> {
     return this.send({
       method: "GET",
@@ -41,6 +43,7 @@ export class Executions {
     })
   }
 
+  /** Count of executions newer than `since`. Returns the JSON number body. */
   countNew(params: CountNewExecutionsParams): Promise<number> {
     return this.send({
       method: "GET",
@@ -53,6 +56,7 @@ export class Executions {
     })
   }
 
+  /** Polls `get` until succeeded, failed, or cancelled. Throws `LineaTimeoutError`. */
   wait(
     executionId: string,
     options: WaitOptions = {}

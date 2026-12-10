@@ -22,11 +22,19 @@ import type {
 } from "@linealabs/protocol/shared"
 import { resolveBaseUrl } from "../http/base-url.js"
 import { ServerTransport } from "./transport.js"
+
+/** Cookie-authenticated Connection admin. Pass the workspace session cookie, not
+ * an API key. Import from `@linealabs/sdk/server` only — never construct this
+ * in a browser bundle. */
 export type LineaConnectionAdminClientOptions = {
   environmentId: string
+  /** Workspace session cookie. Not an API key. */
   sessionCookie: string
+  /** API origin without `/v1`. Defaults to `https://api.getlinea.app`. */
   baseUrl?: string
 }
+
+/** Manages Connections with a workspace session cookie. Server-only. */
 export class LineaConnectionAdminClient {
   private readonly environmentId: string
   private readonly transport: ServerTransport
@@ -36,11 +44,13 @@ export class LineaConnectionAdminClient {
       sessionCookie: options.sessionCookie,
     })
   }
+  /** Lists Connections in this Environment. */
   listConnections(): Promise<Connection[]> {
     return this.transport.execute(listEnvironmentConnectionsOperation, {
       path: { environmentId: this.environmentId },
     })
   }
+  /** Creates a GitHub App installation Connection. */
   createGithubInstallation(
     input: CreateGithubInstallationConnection
   ): Promise<Connection> {
@@ -49,11 +59,13 @@ export class LineaConnectionAdminClient {
       body: input,
     })
   }
+  /** Lists who can use or review a Connection. */
   getAuthorities(connectionId: string): Promise<ConnectionAuthorities> {
     return this.transport.execute(getConnectionAuthoritiesOperation, {
       path: { environmentId: this.environmentId, connectionId },
     })
   }
+  /** Grants an external subject access to a Connection. */
   grantAccess(
     connectionId: string,
     externalSubjectId: string
@@ -63,6 +75,7 @@ export class LineaConnectionAdminClient {
       body: { externalSubjectId },
     })
   }
+  /** Assigns an external subject as a Connection reviewer. */
   assignReviewer(
     connectionId: string,
     externalSubjectId: string
@@ -72,6 +85,7 @@ export class LineaConnectionAdminClient {
       body: { externalSubjectId },
     })
   }
+  /** Revokes a subject's access grant. */
   revokeAccess(
     connectionId: string,
     authorizationId: string
@@ -84,6 +98,7 @@ export class LineaConnectionAdminClient {
       },
     })
   }
+  /** Revokes a subject's reviewer grant. */
   revokeReviewer(
     connectionId: string,
     authorizationId: string
@@ -96,11 +111,13 @@ export class LineaConnectionAdminClient {
       },
     })
   }
+  /** Revokes the shared Connection itself. */
   revokeConnection(connectionId: string): Promise<Connection> {
     return this.transport.execute(revokeSharedConnectionOperation, {
       path: { environmentId: this.environmentId, connectionId },
     })
   }
+  /** Pages workspace connector audit events for this Environment. */
   listAuditEvents(
     query: Partial<PaginationQuery> = {}
   ): Promise<PaginatedResponse<OperatorConnectorAuditEvent>> {

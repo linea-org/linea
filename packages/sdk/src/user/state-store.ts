@@ -23,6 +23,8 @@ export interface UserStateStore {
   save(state: StoredUserState): Promise<void>
 }
 
+/** Durable key/value storage for End-User session state. Inject on React Native;
+ * browsers use IndexedDB and edge uses memory. */
 export interface LineaUserStorage {
   getItem(key: string): Promise<string | null>
   setItem(key: string, value: string): Promise<void>

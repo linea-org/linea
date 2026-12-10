@@ -40,12 +40,16 @@ const listReceivedDeliveries = {
   },
 }
 
+/** Options for `LineaEnvironmentClient`. `environmentKey` must be branded with
+ * `environmentKey()` — a raw `lin_env_...` string will not type-check. */
 export type LineaEnvironmentClientOptions = {
   environmentId: string
   environmentKey: EnvironmentKey
+  /** API origin without `/v1`. Defaults to `https://api.getlinea.app`. */
   baseUrl?: string
 }
 
+/** Optional idempotency key for writes. The client generates a UUID when omitted. */
 export type IdempotencyOptions = {
   idempotencyKey?: string
 }
@@ -54,6 +58,9 @@ function idempotencyKey(options: IdempotencyOptions): string {
   return options.idempotencyKey ?? crypto.randomUUID()
 }
 
+/** Starts production runs with an Environment key (`lin_env_...`). Server-only:
+ * never construct this from a browser bundle. Retries GET and idempotent
+ * writes via `ServerTransport`. */
 export class LineaEnvironmentClient {
   private readonly environmentId: string
   private readonly transport: ServerTransport
@@ -66,6 +73,7 @@ export class LineaEnvironmentClient {
     )
   }
 
+  /** Creates or updates an external subject in this Environment. */
   provisionSubject(
     input: ProvisionExternalSubject
   ): Promise<ExternalSubjectProjection> {
@@ -75,6 +83,7 @@ export class LineaEnvironmentClient {
     })
   }
 
+  /** Opens a conversation that later executions can attach to. */
   createConversation(
     input: CreateEnvironmentConversation,
     options: IdempotencyOptions = {}
@@ -86,6 +95,7 @@ export class LineaEnvironmentClient {
     })
   }
 
+  /** Pages conversations in this Environment. */
   listConversations(
     query: Partial<PaginationQuery> = {}
   ): Promise<PaginatedResponse<ConversationProjection>> {
@@ -95,12 +105,14 @@ export class LineaEnvironmentClient {
     })
   }
 
+  /** Loads one conversation by id. */
   getConversation(conversationId: string): Promise<ConversationProjection> {
     return this.transport.execute(getEnvironmentConversationOperation, {
       path: { environmentId: this.environmentId, conversationId },
     })
   }
 
+  /** Starts a production execution. Pass `idempotencyKey` to retry the same start. */
   startExecution(
     input: StartEnvironmentExecution,
     options: IdempotencyOptions = {}
@@ -112,12 +124,14 @@ export class LineaEnvironmentClient {
     })
   }
 
+  /** Loads one execution by id. */
   getExecution(executionId: string): Promise<PublicExecution> {
     return this.transport.execute(getEnvironmentExecutionOperation, {
       path: { executionId },
     })
   }
 
+  /** Polls until the execution is succeeded, failed, or cancelled. */
   waitForExecution(
     executionId: string,
     options: WaitOptions = {}
@@ -130,6 +144,7 @@ export class LineaEnvironmentClient {
     )
   }
 
+  /** Cancels a running execution. */
   cancelExecution(
     executionId: string,
     options: IdempotencyOptions = {}
@@ -140,6 +155,7 @@ export class LineaEnvironmentClient {
     })
   }
 
+  /** Lists deliveries for this Environment. Unknown event types have `envelope: null`. */
   listWebhookDeliveries(
     query: Partial<PaginationQuery> = {}
   ): Promise<PaginatedResponse<ReceivedWebhookDelivery>> {
@@ -149,6 +165,7 @@ export class LineaEnvironmentClient {
     })
   }
 
+  /** Pages connector audit events for this Environment. */
   listAuditEvents(
     query: Partial<PaginationQuery> = {}
   ): Promise<PaginatedResponse<OperatorConnectorAuditEvent>> {

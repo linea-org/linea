@@ -1,11 +1,14 @@
 import { LineaUserProtocolError } from "./errors.js"
 import { randomId } from "./proof.js"
 
+/** Public half of a DPoP proof key. The private key never leaves the store. */
 export type LineaUserProofKey = {
   id: string
   publicJwk: JsonWebKey
 }
 
+/** Injected key store for React Native. Browser/edge use IndexedDB or memory.
+ * `create`/`sign`/`remove` must keep private material in the platform key store. */
 export interface LineaUserProofKeyStore {
   create(): Promise<LineaUserProofKey>
   sign(id: string, data: Uint8Array<ArrayBuffer>): Promise<ArrayBuffer>

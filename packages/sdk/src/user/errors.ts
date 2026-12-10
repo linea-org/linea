@@ -1,5 +1,7 @@
 import type { PublicErrorCode } from "@linealabs/protocol/errors"
 
+/** Thrown for a non-2xx End-User API response. Not the same class as workspace
+ * `LineaApiError`; `instanceof` fails across the two families. */
 export class LineaUserApiError extends Error {
   readonly code: PublicErrorCode
   readonly status: number
@@ -22,6 +24,8 @@ export class LineaUserApiError extends Error {
   }
 }
 
+/** Thrown when an End-User request never got a usable response (DNS, connection,
+ * or body-read failure). */
 export class LineaUserNetworkError extends Error {
   readonly endpoint: string
   override readonly cause: unknown
@@ -34,6 +38,7 @@ export class LineaUserNetworkError extends Error {
   }
 }
 
+/** Thrown when an End-User response did not match the protocol. */
 export class LineaUserProtocolError extends Error {
   readonly endpoint: string
   override readonly cause: unknown
@@ -46,6 +51,8 @@ export class LineaUserProtocolError extends Error {
   }
 }
 
+/** Thrown when the End-User session is expired or missing. `code` is
+ * `session_expired` or `session_unavailable`. */
 export class LineaUserSessionError extends Error {
   readonly code: "session_expired" | "session_unavailable"
 

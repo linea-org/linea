@@ -12,9 +12,11 @@ import type {
 } from "@linealabs/protocol/resources"
 import type { ServerTransport } from "../server/transport.js"
 
+/** Regression helpers on `linea.regressions`. Uses `ServerTransport` retries. */
 export class Regressions {
   constructor(private readonly transport: ServerTransport) {}
 
+  /** Lists regression cases for a workflow. */
   listCases(
     workflowId: string,
     query: ListRegressionCases = {}
@@ -30,6 +32,7 @@ export class Regressions {
     })
   }
 
+  /** Lists regression runs for a workflow. */
   listRuns(
     workflowId: string,
     query: ListRegressionRuns = {}
@@ -40,6 +43,7 @@ export class Regressions {
     })
   }
 
+  /** Loads one regression run, including case results. */
   getRun(
     workflowId: string,
     regressionRunId: string

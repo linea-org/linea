@@ -1,3 +1,4 @@
+/** Kind of node in a workflow graph. */
 export type WorkflowNodeType =
   | "start"
   | "end"
@@ -17,6 +18,7 @@ export type WorkflowNodeType =
   | "merge"
   | "variables"
 
+/** One node in a workflow graph. */
 export type WorkflowNode = {
   id: string
   type: WorkflowNodeType
@@ -24,18 +26,21 @@ export type WorkflowNode = {
   position?: { x: number; y: number }
 }
 
+/** Directed edge. `condition` is set on branch edges. */
 export type WorkflowEdge = {
   from: string
   to: string
   condition?: string
 }
 
+/** How a workflow is started. */
 export type WorkflowTrigger =
   | { type: "manual" }
   | { type: "schedule"; cron: string; timezone: string }
   | { type: "webhook" }
   | { type: "api" }
 
+/** Published or draft graph. `version` is always 1. */
 export type WorkflowGraph = {
   version: 1
   trigger: WorkflowTrigger
@@ -44,6 +49,7 @@ export type WorkflowGraph = {
   edges: WorkflowEdge[]
 }
 
+/** Workspace workflow. `draftGraph` may be incomplete; runs use the published version. */
 export type Workflow = {
   id: string
   workspaceId: string
@@ -60,6 +66,7 @@ export type Workflow = {
   updatedAt: string
 }
 
+/** Immutable published (or publishable) graph snapshot. */
 export type WorkflowVersion = {
   id: string
   workflowId: string
@@ -72,6 +79,7 @@ export type WorkflowVersion = {
   createdAt: string
 }
 
+/** Body for `workflows.create`. */
 export type CreateWorkflowInput = {
   applicationId: string
   name: string
@@ -80,18 +88,21 @@ export type CreateWorkflowInput = {
   graph?: WorkflowGraph
 }
 
+/** Body for `workflows.update`. Omitted fields stay unchanged. */
 export type UpdateWorkflowInput = {
   name?: string
   slug?: string
   description?: string
 }
 
+/** Body for `workflows.createVersion`. */
 export type CreateWorkflowVersionInput = {
   graph: WorkflowGraph
   message?: string
   workflowContractRevisionId?: string
 }
 
+/** Body for `workflows.run`. Starts the version published to the **dev** Environment. */
 export type RunWorkflowInput = {
   input?: Record<string, unknown>
   externalSubjectId?: string

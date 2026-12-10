@@ -2,6 +2,8 @@ const environmentKeyPrefix = "lin_env_"
 const workspaceKeyPrefix = "lin_"
 const credentialType: unique symbol = Symbol("linea.serverCredentialType")
 
+/** Brand for a production Environment key (`lin_env_...`). A plain string is
+ * not assignable; pass the return value of `environmentKey`. */
 export type EnvironmentKey = {
   readonly value: string
   readonly [credentialType]: "environment"
@@ -12,6 +14,8 @@ export type WorkspaceKey = {
   readonly [credentialType]: "workspace"
 }
 
+/** Validates a `lin_env_...` secret and returns a branded Environment
+ * credential. Rejects workspace keys (`lin_` without `env_`). */
 export function environmentKey(value: string): EnvironmentKey {
   if (
     !value.startsWith(environmentKeyPrefix) ||

@@ -9,21 +9,26 @@ import type {
 } from "../types/workflow.js"
 import { path, type WorkspaceRequest } from "./workspace-request.js"
 
+/** Workspace Workflow helpers on `linea.workflows`. */
 export class Workflows {
   constructor(private readonly send: WorkspaceRequest) {}
 
+  /** Lists workflows in the workspace. */
   list(): Promise<Workflow[]> {
     return this.send({ method: "GET", path: "/workflows" })
   }
 
+  /** Loads one workflow by id. */
   get(workflowId: string): Promise<Workflow> {
     return this.send({ method: "GET", path: path`/workflows/${workflowId}` })
   }
 
+  /** Creates a workflow. */
   create(input: CreateWorkflowInput): Promise<Workflow> {
     return this.send({ method: "POST", path: "/workflows", body: input })
   }
 
+  /** Patches name, slug, or description. */
   update(workflowId: string, input: UpdateWorkflowInput): Promise<Workflow> {
     return this.send({
       method: "PATCH",
@@ -32,6 +37,7 @@ export class Workflows {
     })
   }
 
+  /** Archives a workflow. */
   archive(workflowId: string): Promise<Workflow> {
     return this.send({
       method: "PATCH",
@@ -53,6 +59,7 @@ export class Workflows {
     })
   }
 
+  /** Publishes a new immutable version from a graph. */
   createVersion(
     workflowId: string,
     input: CreateWorkflowVersionInput
@@ -64,6 +71,7 @@ export class Workflows {
     })
   }
 
+  /** Lists published versions of a workflow. */
   listVersions(workflowId: string): Promise<WorkflowVersion[]> {
     return this.send({
       method: "GET",
@@ -71,6 +79,7 @@ export class Workflows {
     })
   }
 
+  /** Loads one published version. */
   getVersion(workflowId: string, versionId: string): Promise<WorkflowVersion> {
     return this.send({
       method: "GET",

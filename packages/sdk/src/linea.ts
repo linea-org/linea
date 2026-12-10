@@ -8,6 +8,7 @@ import { Signals } from "./workspace/signals.js"
 import { Workflows } from "./workspace/workflows.js"
 import { workspaceRequest } from "./workspace/workspace-request.js"
 
+/** Options for the workspace `Linea` client. */
 export type LineaOptions = {
   /** A workspace API key (`lin_...`) from Settings → API keys. */
   apiKey: string
@@ -18,10 +19,15 @@ export type LineaOptions = {
 /** Server-only: the API key grants its scopes across the whole workspace, so never ship it to a
  * browser or device. */
 export class Linea {
+  /** Workflow CRUD, drafts, versions, and `run` (dev Environment only). */
   readonly workflows: Workflows
+  /** Workspace execution get/list/wait. Does not retry starts. */
   readonly executions: Executions
+  /** Workspace Signals list/trend/get/resolve. */
   readonly signals: Signals
+  /** Regression cases and runs. Uses `ServerTransport` retries. */
   readonly regressions: Regressions
+  /** Workspace connector audit events. Uses `ServerTransport` retries. */
   readonly auditEvents: AuditEvents
 
   constructor(options: LineaOptions) {

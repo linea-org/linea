@@ -52,6 +52,10 @@ export class LineaNetworkError extends Error {
   }
 }
 
+/** Thrown when `ServerTransport` got a 2xx body that did not match the protocol
+ * schema (Environment, Connection-admin, `linea.regressions`, `linea.auditEvents`).
+ * Workspace helpers on the fetch path use `LineaApiError` for an empty or
+ * invalid JSON 2xx instead. */
 export class LineaProtocolError extends Error {
   readonly endpoint: string
   override readonly cause: unknown

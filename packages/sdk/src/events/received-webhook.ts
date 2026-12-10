@@ -7,6 +7,7 @@ import { z } from "zod"
 import { parseResponse } from "../http/parse-response.js"
 import { isKnownEvent, receivedEventSchema } from "./received-event.js"
 
+/** Parsed webhook body. `envelope` is null when the event type is unknown. */
 export type ReceivedWebhook = {
   id: string
   envelope: WebhookEnvelope | null

@@ -122,32 +122,46 @@ function shouldRetryNetwork(
   )
 }
 
+/** Options for the browser/edge/native End-User client. Never takes an API key. */
 export type LineaUserClientOptions = {
   environmentId: string
+  /** API origin without `/v1`. Defaults to `https://api.getlinea.app`. */
   baseUrl?: string
+  /** Injected when `globalThis.fetch` is missing. */
   fetch?: typeof fetch
+  /** Injected when `globalThis.crypto` is missing. */
   crypto?: Crypto
+  /** Durable storage. Required on React Native; browsers use IndexedDB. */
   storage?: LineaUserStorage
+  /** Proof-key store. Required on React Native; private keys must stay non-extractable. */
   proofKeys?: LineaUserProofKeyStore
 }
 
+/** `redirectUri` must match the OIDC callback registered for this Environment. */
 export type StartAuthorizationInput = { redirectUri: string }
+/** Query params from the OIDC redirect. `state` must match `startAuthorization`. */
 export type CompleteAuthorizationInput = { code: string; state: string }
+/** Public session metadata. Never includes the access token or proof key. */
 export type LineaUserSession = {
   environmentId: string
   externalSubjectId: string
   expiresAt: string
 }
+/** Filters and abort for `streamEvents`. Unknown event types are skipped. */
 export type StreamEventsOptions = EventStreamQuery & {
   signal?: AbortSignal
+  /** Delay before reconnecting after a drop. Defaults to 1000 ms. */
   reconnectDelayMs?: number
 }
+/** One item from `streamEvents`. */
 export type UserEventUpdate =
   | { kind: "connected" }
   | { kind: "reconnecting" }
   | { kind: "event"; event: EventEnvelope }
   | { kind: "reconciled"; approvalRequests: ApprovalRequest[] }
 
+/** End-User client for browsers, edge, and React Native. Uses DPoP-bound
+ * sessions; never accepts an API key. */
 export class LineaUserClient {
   private readonly environmentId: string
   private readonly baseUrl: string
@@ -178,6 +192,7 @@ export class LineaUserClient {
     )
   }
 
+  /** Starts OIDC. Persist PKCE and send the user to `authorizationUrl`. */
   async startAuthorization(
     input: StartAuthorizationInput
   ): Promise<EndUserAuthorizationResponse> {
@@ -214,6 +229,7 @@ export class LineaUserClient {
     return response
   }
 
+  /** Finishes OIDC: checks state, mints a proof key, keeps only a DPoP session. */
   async completeAuthorization(
     input: CompleteAuthorizationInput
   ): Promise<LineaUserSession> {
@@ -290,6 +306,7 @@ export class LineaUserClient {
     }
   }
 
+  /** Public session metadata, or `undefined` if missing/expired (then the proof key is dropped). */
   async session(): Promise<LineaUserSession | undefined> {
     const state = await this.state()
     const session = state.session
@@ -301,6 +318,7 @@ export class LineaUserClient {
     return this.publicSession(session)
   }
 
+  /** Signs out: revokes the session server-side and deletes the local proof key. */
   async revoke(): Promise<void> {
     const session = await this.requireSession()
     try {
@@ -320,6 +338,7 @@ export class LineaUserClient {
     }
   }
 
+  /** Starts connecting a connector for this user. */
   startConnectionAuthorization(
     input: StartConnectionAuthorization
   ): Promise<ConnectionAuthorizationResponse> {
@@ -332,6 +351,7 @@ export class LineaUserClient {
     )
   }
 
+  /** Continues a Connection authorization after the popup returns. */
   launchConnectionAuthorization(
     authorizationId: string,
     input: LaunchConnectionAuthorization
@@ -361,6 +381,7 @@ export class LineaUserClient {
     )
   }
 
+  /** Loads one Connection authorization by id. */
   getConnectionAuthorization(
     authorizationId: string
   ): Promise<ConnectionAuthorization> {
@@ -377,6 +398,7 @@ export class LineaUserClient {
     )
   }
 
+  /** Lists this user's Connections. */
   listConnections(
     query: Partial<ListConnectionsQuery> = {}
   ): Promise<ConnectionsResponse> {
@@ -390,6 +412,7 @@ export class LineaUserClient {
     )
   }
 
+  /** Loads one Connection by id. */
   getConnection(connectionId: string): Promise<Connection> {
     const path = this.path(
       getConnectionOperation.path,
@@ -404,6 +427,7 @@ export class LineaUserClient {
     )
   }
 
+  /** Starts a scope upgrade for an existing Connection. */
   startConnectionScopeUpgrade(
     connectionId: string,
     input: StartConnectionScopeUpgrade
@@ -422,6 +446,7 @@ export class LineaUserClient {
     )
   }
 
+  /** Pages uses of a Connection. */
   listConnectionUses(
     connectionId: string,
     query: Partial<ListConnectionUsesQuery> = {}
@@ -441,6 +466,7 @@ export class LineaUserClient {
     )
   }
 
+  /** Disconnects a Connection for this user. */
   revokeConnection(connectionId: string): Promise<Connection> {
     const path = this.path(
       revokeConnectionOperation.path,
@@ -455,6 +481,7 @@ export class LineaUserClient {
     )
   }
 
+  /** Creates a conversation. Idempotent via a client-generated key. */
   async createConversation(
     input: CreateEndUserConversation
   ): Promise<ConversationProjection> {
@@ -469,6 +496,7 @@ export class LineaUserClient {
     )
   }
 
+  /** Pages this user's conversations. */
   listConversations(
     query: Partial<PaginationQuery> = {}
   ): Promise<PaginatedResponse<ConversationProjection>> {
@@ -482,6 +510,7 @@ export class LineaUserClient {
     )
   }
 
+  /** Loads one conversation by id. */
   getConversation(conversationId: string): Promise<ConversationProjection> {
     const path = this.path(
       getEndUserConversationOperation.path,
@@ -496,6 +525,7 @@ export class LineaUserClient {
     )
   }
 
+  /** Appends a message. Idempotent via a client-generated key. */
   sendMessage(
     conversationId: string,
     input: CreateMessage
@@ -516,6 +546,7 @@ export class LineaUserClient {
     )
   }
 
+  /** Pages messages in a conversation. */
   listMessages(
     conversationId: string,
     query: Partial<PaginationQuery> = {}
@@ -535,6 +566,7 @@ export class LineaUserClient {
     )
   }
 
+  /** Starts an execution in this user's session. Idempotent via a client-generated key. */
   async startExecution(
     input: StartEndUserExecution
   ): Promise<LineaExecutionHandle> {
@@ -550,10 +582,12 @@ export class LineaUserClient {
     return this.executionHandle(execution)
   }
 
+  /** Loads one execution as a handle with `refresh()`. */
   async getExecution(executionId: string): Promise<LineaExecutionHandle> {
     return this.executionHandle(await this.readExecution(executionId))
   }
 
+  /** Pages approval requests for this user. */
   listApprovalRequests(
     query: Partial<ListApprovalRequestsQuery> = {}
   ): Promise<PaginatedResponse<ApprovalRequest>> {
@@ -568,6 +602,7 @@ export class LineaUserClient {
     )
   }
 
+  /** Pages pending action intents. */
   listPendingActionIntents(
     query: Partial<ListPendingActionIntentsQuery> = {}
   ): Promise<PaginatedResponse<PendingActionIntent>> {
@@ -581,6 +616,7 @@ export class LineaUserClient {
     )
   }
 
+  /** Pages connector audit events this user can see. */
   listAuditEvents(
     query: Partial<PaginationQuery> = {}
   ): Promise<PaginatedResponse<EndUserConnectorAuditEvent>> {
@@ -595,6 +631,7 @@ export class LineaUserClient {
     )
   }
 
+  /** Loads one approval request by id. */
   getApprovalRequest(approvalRequestId: string): Promise<ApprovalRequest> {
     const path = this.path(
       getEndUserApprovalRequestOperation.path,
@@ -609,6 +646,7 @@ export class LineaUserClient {
     )
   }
 
+  /** Approves or rejects an approval request. Idempotent via a client-generated key. */
   decide(
     approvalRequestId: string,
     input: DecideApprovalRequest
@@ -629,6 +667,7 @@ export class LineaUserClient {
     )
   }
 
+  /** Authenticated event stream. Skips unknown event types; reconnects after drops. */
   async *streamEvents(
     options: StreamEventsOptions = {}
   ): AsyncGenerator<UserEventUpdate> {

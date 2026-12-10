@@ -6,6 +6,8 @@ import {
   type ReceivedWebhook,
 } from "./events/received-webhook.js"
 
+/** Raw request bytes and headers for HMAC verification. `body` must be the
+ * exact bytes received — do not re-serialize JSON first. */
 export type VerifyWebhookSignatureInput = {
   body: Uint8Array
   eventId: string
@@ -15,12 +17,15 @@ export type VerifyWebhookSignatureInput = {
   previousSecret: string | null
   previousSecretExpiresAt: Date | null
   now: Date
+  /** Inclusive age window in seconds. Must be an integer from 1 to 300. */
   timestampToleranceSeconds: number
 }
 
+/** Signature check only: no envelope parse. `valid: false` has no reason field. */
 export type WebhookVerificationResult =
   { valid: true; secret: "current" | "previous" } | { valid: false }
 
+/** Successful `verifyWebhook` result. */
 export type VerifiedWebhook = {
   valid: true
   secret: "current" | "previous"
@@ -28,6 +33,7 @@ export type VerifiedWebhook = {
   envelope: WebhookEnvelope | null
 }
 
+/** Result of `verifyWebhook`: either a parsed envelope or a reason the delivery was rejected. */
 export type WebhookVerification =
   | VerifiedWebhook
   | {
@@ -65,6 +71,8 @@ function matches(
   return timingSafeEqual(received, expected)
 }
 
+/** Checks `v1=` HMAC signatures against current and unexpired previous secrets.
+ * Does not parse the body. */
 export function verifyWebhookSignature(
   input: VerifyWebhookSignatureInput
 ): WebhookVerificationResult {
@@ -107,6 +115,8 @@ export function verifyWebhookSignature(
   return { valid: false }
 }
 
+/** Verifies the signature and parses the body. Unknown event types succeed with
+ * `envelope: null` — accept them and do nothing. */
 export function verifyWebhook(
   input: VerifyWebhookSignatureInput
 ): WebhookVerification {

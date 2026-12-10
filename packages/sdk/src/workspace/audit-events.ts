@@ -6,9 +6,11 @@ import type {
 import type { PaginatedResponse } from "@linealabs/protocol/shared"
 import type { ServerTransport } from "../server/transport.js"
 
+/** Workspace connector audit helpers on `linea.auditEvents`. */
 export class AuditEvents {
   constructor(private readonly transport: ServerTransport) {}
 
+  /** Pages workspace connector audit events. */
   list(
     query: Partial<WorkspaceConnectorAuditQuery> = {}
   ): Promise<PaginatedResponse<OperatorConnectorAuditEvent>> {
