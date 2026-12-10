@@ -1271,7 +1271,7 @@
     },
     "/v1/environments/{environmentId}/connections": {
       "get": {
-        "description": "A workspace administrator with an Operator session.",
+        "description": "A trusted Operator backend with a connections:admin workspace key, or a workspace administrator with an Operator session.",
         "operationId": "listEnvironmentConnections",
         "parameters": [
           {
@@ -1512,7 +1512,7 @@
         },
         "security": [
           {
-            "workspaceSession": []
+            "workspaceKey": ["connections:admin"]
           }
         ],
         "summary": "List shared Environment Connections.",
@@ -1788,7 +1788,7 @@
     },
     "/v1/environments/{environmentId}/connections/{connectionId}/access-grants": {
       "post": {
-        "description": "A workspace administrator with an Operator session.",
+        "description": "A trusted Operator backend with a connections:admin workspace key, or a workspace administrator with an Operator session.",
         "operationId": "grantConnectionAccess",
         "parameters": [
           {
@@ -1997,7 +1997,7 @@
         },
         "security": [
           {
-            "workspaceSession": []
+            "workspaceKey": ["connections:admin"]
           }
         ],
         "summary": "Administer shared Connection authority.",
@@ -2229,7 +2229,7 @@
     },
     "/v1/environments/{environmentId}/connections/{connectionId}/authorities": {
       "get": {
-        "description": "A workspace administrator with an Operator session.",
+        "description": "A trusted Operator backend with a connections:admin workspace key, or a workspace administrator with an Operator session.",
         "operationId": "getConnectionAuthorities",
         "parameters": [
           {
@@ -2471,7 +2471,7 @@
         },
         "security": [
           {
-            "workspaceSession": []
+            "workspaceKey": ["connections:admin"]
           }
         ],
         "summary": "Inspect shared Connection requester grants and reviewer assignments.",
