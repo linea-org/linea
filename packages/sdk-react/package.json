@@ -1,7 +1,20 @@
 {
   "name": "@linealabs/sdk-react",
   "version": "0.1.0",
+  "description": "React hooks and components for Linea End-User conversations and approvals.",
+  "keywords": [
+    "linea",
+    "react",
+    "hooks",
+    "approvals",
+    "human-in-the-loop",
+    "copilotkit"
+  ],
   "license": "Apache-2.0",
+  "author": {
+    "name": "Linea Labs",
+    "url": "https://getlinea.app"
+  },
   "repository": {
     "type": "git",
     "url": "git+https://github.com/linea-org/linea.git",
@@ -9,11 +22,38 @@
   },
   "homepage": "https://docs.getlinea.app",
   "bugs": "https://github.com/linea-org/linea/issues",
-  "private": true,
   "type": "module",
   "sideEffects": false,
+  "engines": {
+    "node": ">=20"
+  },
   "publishConfig": {
     "access": "public"
+  },
+  "files": [
+    "dist"
+  ],
+  "exports": {
+    ".": {
+      "import": {
+        "types": "./dist/index.d.ts",
+        "default": "./dist/index.js"
+      },
+      "require": {
+        "types": "./dist/index.d.cts",
+        "default": "./dist/index.cjs"
+      }
+    },
+    "./copilotkit": {
+      "import": {
+        "types": "./dist/copilotkit.d.ts",
+        "default": "./dist/copilotkit.js"
+      },
+      "require": {
+        "types": "./dist/copilotkit.d.cts",
+        "default": "./dist/copilotkit.cjs"
+      }
+    }
   },
   "scripts": {
     "build": "tsup",
@@ -58,21 +98,5 @@
     "typescript": "^6",
     "vitest": "^5.1.2",
     "zod": "^4.4.3"
-  },
-  "exports": {
-    ".": {
-      "types": "./dist/index.d.ts",
-      "import": "./dist/index.js",
-      "require": "./dist/index.cjs"
-    },
-    "./copilotkit": {
-      "types": "./dist/copilotkit.d.ts",
-      "import": "./dist/copilotkit.js",
-      "require": "./dist/copilotkit.cjs"
-    }
-  },
-  "files": [
-    "dist"
-  ],
-  "description": "React hooks and components for Linea End-User conversations and approvals."
+  }
 }

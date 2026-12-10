@@ -1,5 +1,14 @@
 import { defineConfig } from "tsup"
 
+const protocolEntries = [
+  "errors",
+  "events",
+  "operations",
+  "resources",
+  "shared",
+  "webhooks",
+]
+
 export default defineConfig({
   entry: {
     index: "src/index.ts",
@@ -18,7 +27,21 @@ export default defineConfig({
   sourcemap: true,
   target: "es2022",
   platform: "neutral",
-  // @linealabs/protocol stays private; bundling it keeps its native re2 dependency
-  // off users' machines.
+  // @linealabs/protocol is not published. It is bundled from source, so the
+  // package installs with one runtime dependency (zod), users never end up with
+  // two copies of its schemas, and the build has no protocol chunks whose bare
+  // imports a bundler's "sideEffects" flag would drop.
   noExternal: ["@linealabs/protocol"],
+  esbuildOptions(options) {
+    options.alias = {
+      ...options.alias,
+      "@linealabs/protocol": "../protocol/src/index.ts",
+      ...Object.fromEntries(
+        protocolEntries.map((name) => [
+          `@linealabs/protocol/${name}`,
+          `../protocol/src/${name}.ts`,
+        ])
+      ),
+    }
+  },
 })
