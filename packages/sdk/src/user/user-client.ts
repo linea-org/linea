@@ -83,6 +83,7 @@ import {
   retryDelay,
 } from "../http/retry.js"
 import { createDpopProof, createPkce, randomId } from "./proof.js"
+import { hasDurableStorage, noDurableStorage } from "./no-durable-storage.js"
 import {
   createProofKeyStore,
   type LineaUserProofKeyStore,
@@ -196,6 +197,7 @@ export class LineaUserClient {
   private readonly cryptoImplementation: Crypto
   private readonly store: UserStateStore
   private readonly proofKeys: LineaUserProofKeyStore
+  private readonly hasDurableStorage: boolean
   private statePromise: Promise<StoredUserState> | undefined
   private stateMutation = Promise.resolve()
 
@@ -210,6 +212,7 @@ export class LineaUserClient {
     if (!this.cryptoImplementation?.subtle) {
       throw new Error("LineaUserClient requires Web Crypto API support")
     }
+    this.hasDurableStorage = hasDurableStorage(options)
     const namespace = `${this.baseUrl}|${this.environmentId}`
     this.store = createUserStateStore(namespace, options.storage)
     this.proofKeys = createProofKeyStore(
@@ -217,6 +220,11 @@ export class LineaUserClient {
       namespace,
       options.proofKeys
     )
+  }
+
+  // A sign-in needs both stores; failing here keeps it from starting one that cannot finish.
+  private requireDurableStorage(): void {
+    if (!this.hasDurableStorage) throw new Error(noDurableStorage)
   }
 
   startAuthorization(
@@ -235,8 +243,7 @@ export class LineaUserClient {
     input: StartAuthorizationInput,
     signal: AbortSignal | undefined
   ): Promise<EndUserAuthorizationResponse> {
-    // Fail before the network call when this runtime has nowhere to keep the sign-in.
-    await this.state()
+    this.requireDurableStorage()
     const pkce = await createPkce(this.cryptoImplementation)
     const body = startEndUserAuthorizationOperation.request.body.parse({
       environmentId: this.environmentId,
@@ -288,6 +295,7 @@ export class LineaUserClient {
     input: CompleteAuthorizationInput,
     signal: AbortSignal | undefined
   ): Promise<LineaUserSession> {
+    this.requireDurableStorage()
     const stored = await this.state()
     const authorization = stored.authorization
     if (authorization?.state !== input.state) {

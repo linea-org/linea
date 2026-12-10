@@ -1633,15 +1633,18 @@ describe("end-user client abort, deadline and retry", () => {
         fetch,
         storage: platform.storage,
       })
-      await withStorageOnly.startAuthorization({
-        redirectUri: "https://app.example/callback",
-      })
+      await expect(
+        withStorageOnly.startAuthorization({
+          redirectUri: "https://app.example/callback",
+        })
+      ).rejects.toThrow(unavailable)
       await expect(
         withStorageOnly.completeAuthorization({
           code: "provider-authorization-code",
           state,
         })
       ).rejects.toThrow(unavailable)
+      expect(fetch).not.toHaveBeenCalled()
       const client = new LineaUserClient({
         ...options,
         fetch,
