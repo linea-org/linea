@@ -37,6 +37,12 @@ export class LineaApiError extends Error {
   }
 }
 
+/** The cause stays on `cause`; its text is left out of the message because messages are logged. */
+export function networkErrorMessage(endpoint: string, cause: unknown): string {
+  const name = cause instanceof Error ? cause.name : ""
+  return `Network error calling ${endpoint}${name ? ` (${name})` : ""}`
+}
+
 /** Thrown when a request never reached the server (DNS failure, connection refused, the
  * `timeoutMs` deadline) — distinct from `LineaApiError`, which means the server responded, just
  * with an error status. When the deadline ended the call, `cause.name` is `TimeoutError`. A call
@@ -46,7 +52,7 @@ export class LineaNetworkError extends Error {
   override readonly cause: unknown
 
   constructor(params: { endpoint: string; cause: unknown }) {
-    super(`Network error calling ${params.endpoint}: ${String(params.cause)}`)
+    super(networkErrorMessage(params.endpoint, params.cause))
     this.name = "LineaNetworkError"
     this.endpoint = params.endpoint
     this.cause = params.cause
