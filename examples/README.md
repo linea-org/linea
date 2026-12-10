@@ -1,11 +1,12 @@
 # Examples
 
 > [!WARNING]
-> The Linea SDK packages are not on npm yet and the API they call is early
-> access, so there is no `npm install @linealabs/...` that works today. These
-> examples use the packages in this repository, linked as pnpm workspace
-> packages. Every example needs a real Linea Environment to do anything
-> useful; none of them ships a mock API.
+> The Linea SDK packages are a 0.x preview that is not published to npm yet,
+> and the API they call is early access and not live yet, so there is no
+> `npm install @linealabs/...` that works today. These examples use the
+> packages in this repository, linked as pnpm workspace packages. Every example
+> needs a real Linea Environment to do anything useful; none of them ships a
+> mock API. See the [versioning policy](../docs/versioning.md).
 
 | Example                                        | What it shows                                                                       | Needs                                                                                                                                    |
 | ---------------------------------------------- | ----------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |

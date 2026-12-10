@@ -112,8 +112,11 @@ function tarballFor(directory, name) {
 function readTarball(tarball) {
   const data = gunzipSync(readFileSync(tarball))
   const files = new Map()
-  const text = (header, from, length) =>
-    header.toString("utf8", from, from + length).replace(/\0.*$/s, "")
+  const text = (header, from, length) => {
+    const field = header.toString("utf8", from, from + length)
+    const end = field.indexOf("\0")
+    return end === -1 ? field : field.slice(0, end)
+  }
   let offset = 0
   while (offset + 512 <= data.length) {
     const header = data.subarray(offset, offset + 512)
