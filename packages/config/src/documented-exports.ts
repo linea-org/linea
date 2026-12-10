@@ -13,12 +13,32 @@ const bannedOpeners = [
 ]
 
 function nameWords(name: string): string[] {
-  return name
-    .replace(/([a-z0-9])([A-Z])/g, "$1 $2")
-    .replace(/([A-Z]+)([A-Z][a-z])/g, "$1 $2")
-    .toLowerCase()
-    .split(/[^a-z0-9]+/)
-    .filter(Boolean)
+  const parts: string[] = []
+  let current = ""
+  for (let index = 0; index < name.length; index += 1) {
+    const char = name.charAt(index)
+    const previous = name.charAt(index - 1)
+    const next = name.charAt(index + 1)
+    const isUpper = char >= "A" && char <= "Z"
+    const isLower = char >= "a" && char <= "z"
+    const isDigit = char >= "0" && char <= "9"
+    if (!isUpper && !isLower && !isDigit) {
+      if (current) parts.push(current)
+      current = ""
+      continue
+    }
+    const startsWord =
+      isUpper &&
+      current !== "" &&
+      (previous < "A" || previous > "Z" || (next >= "a" && next <= "z"))
+    if (startsWord) {
+      parts.push(current)
+      current = ""
+    }
+    current += char.toLowerCase()
+  }
+  if (current) parts.push(current)
+  return parts
 }
 
 function opensWithBannedPhrase(text: string, name: string): boolean {
