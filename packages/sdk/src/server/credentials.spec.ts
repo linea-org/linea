@@ -1,10 +1,6 @@
 import { describe, expect, it } from "vitest"
 import { LineaOperator } from "./operator.js"
-import {
-  environmentKey,
-  sessionCookieValue,
-  workspaceKey,
-} from "./credentials.js"
+import { environmentKey, workspaceKey } from "./credentials.js"
 import { Linea } from "../linea.js"
 
 const malformed = [
@@ -57,20 +53,6 @@ describe("credential format", () => {
     ).not.toContain("wrong_prefix_value")
   })
 
-  it("accepts an ordinary session cookie header value", () => {
-    expect(sessionCookieValue("session=abc.def%3D; theme=dark")).toBe(
-      "session=abc.def%3D; theme=dark"
-    )
-  })
-
-  it.each(["a=b\r\nX-Other: 1", "a=b\nc", "a=b\0", "", "   "])(
-    "rejects the session cookie %j without repeating it",
-    (value) => {
-      const error = failure(() => sessionCookieValue(value))
-      expect(error.message).not.toContain(value.trim() || "\u0000unmatched")
-    }
-  )
-
   it("applies the same checks when a client is constructed", () => {
     const badKey = "lin_first-line\r\nsecond-line"
     expect(failure(() => new Linea({ apiKey: badKey })).message).not.toContain(
@@ -80,9 +62,22 @@ describe("credential format", () => {
       () =>
         new LineaOperator({
           environmentId: "env_1",
-          sessionCookie: "session=abc\r\nsecond-line",
+          apiKey: badKey,
         })
     )
+    expect(error.message).toMatch(/Workspace keys/)
     expect(error.message).not.toContain("second-line")
+  })
+
+  it("does not let an Environment key authenticate the Operator client", () => {
+    expect(
+      failure(
+        () =>
+          new LineaOperator({
+            environmentId: "env_1",
+            apiKey: "lin_env_secret",
+          })
+      ).message
+    ).not.toContain("lin_env_secret")
   })
 })

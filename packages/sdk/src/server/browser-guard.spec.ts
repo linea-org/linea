@@ -22,7 +22,7 @@ const constructors = {
   LineaOperator: (allow?: boolean) =>
     new LineaOperator({
       environmentId: "env_1",
-      sessionCookie: "session=test",
+      apiKey: "lin_test",
       dangerouslyAllowBrowser: allow,
     }),
 }

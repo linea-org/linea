@@ -66,9 +66,8 @@ export const operationMetadata = {
     pagination: none,
     events: none,
     sdk: {
-      importPath: "@linealabs/sdk/server",
-      client: "LineaOperator",
-      method: "connections.createGithubInstallation",
+      reason:
+        "Needs a dashboard session, which the SDK never holds; a workspace API key cannot call it. Do it in the dashboard.",
     },
   },
   getConnectionAuthorities: {
@@ -108,9 +107,8 @@ export const operationMetadata = {
     pagination: none,
     events: none,
     sdk: {
-      importPath: "@linealabs/sdk/server",
-      client: "LineaOperator",
-      method: "connections.revokeAccess",
+      reason:
+        "Needs a dashboard session, which the SDK never holds; a workspace API key cannot call it. Do it in the dashboard.",
     },
   },
   assignConnectionReviewer: {
@@ -122,9 +120,8 @@ export const operationMetadata = {
     pagination: none,
     events: none,
     sdk: {
-      importPath: "@linealabs/sdk/server",
-      client: "LineaOperator",
-      method: "connections.assignReviewer",
+      reason:
+        "Needs a dashboard session, which the SDK never holds; a workspace API key cannot call it. Do it in the dashboard.",
     },
   },
   revokeConnectionReviewer: {
@@ -136,9 +133,8 @@ export const operationMetadata = {
     pagination: none,
     events: none,
     sdk: {
-      importPath: "@linealabs/sdk/server",
-      client: "LineaOperator",
-      method: "connections.revokeReviewer",
+      reason:
+        "Needs a dashboard session, which the SDK never holds; a workspace API key cannot call it. Do it in the dashboard.",
     },
   },
   revokeSharedConnection: {
@@ -150,9 +146,8 @@ export const operationMetadata = {
     pagination: none,
     events: none,
     sdk: {
-      importPath: "@linealabs/sdk/server",
-      client: "LineaOperator",
-      method: "connections.revoke",
+      reason:
+        "Needs a dashboard session, which the SDK never holds; a workspace API key cannot call it. Do it in the dashboard.",
     },
   },
   listEnvironmentConnectorAuditEvents: {

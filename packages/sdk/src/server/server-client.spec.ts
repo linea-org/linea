@@ -94,41 +94,75 @@ describe("server SDK public HTTP contract", () => {
         )
     )
   })
-  it("administers shared connections with an Operator cookie and never substitutes a machine key", async () => {
+  it("lists shared connections with a workspace key and never sends a cookie", async () => {
     const envId = "00000000-0000-4000-8000-000000000002"
     const server = await testServer((request, response) => {
-      expect(request.headers.cookie).toBe("session=operator-test")
-      expect(request.headers.authorization).toBeUndefined()
+      expect(request.headers.cookie).toBeUndefined()
       json(response, [])
     })
     const client = new LineaOperator({
       baseUrl: server.baseUrl,
       environmentId: envId,
-      sessionCookie: "session=operator-test",
+      apiKey: "lin_operator-test",
     })
     expect(await client.connections.list()).toEqual([])
+    expect(server.requests[0]?.authorization).toBe("Bearer lin_operator-test")
     expect(server.requests[0]?.url).toBe(
       `/v1/environments/${envId}/connections`
     )
   })
-  it("does not retry a failed installation setup", async () => {
-    const server = await testServer((_request, response) =>
-      json(response, { message: "Provider unavailable" }, 503)
+  it("reads authorities and grants access with a workspace key", async () => {
+    const envId = "00000000-0000-4000-8000-000000000002"
+    const connectionId = "00000000-0000-4000-8000-000000000003"
+    const subjectId = "00000000-0000-4000-8000-000000000004"
+    const record = {
+      id: "00000000-0000-4000-8000-000000000005",
+      externalSubjectId: subjectId,
+      createdAt: "2026-09-18T10:00:00.000Z",
+      revokedAt: null,
+    }
+    const server = await testServer((request, response) =>
+      request.method === "GET"
+        ? json(response, { grants: [record], reviewers: [] })
+        : json(response, record, 201)
     )
     const client = new LineaOperator({
       baseUrl: server.baseUrl,
-      environmentId: "00000000-0000-4000-8000-000000000002",
-      sessionCookie: "session=operator-test",
+      environmentId: envId,
+      apiKey: "lin_operator-test",
     })
-    await expect(
-      client.connections.createGithubInstallation({
-        appClientId: "123",
-        installationId: 42,
-        privateKey: "test PEM",
-        permissions: { metadata: "read", issues: "read" },
-      })
-    ).rejects.toBeInstanceOf(LineaApiError)
-    expect(server.requests).toHaveLength(1)
+    const authorities = await client.connections.getAuthorities(connectionId)
+    const granted = await client.connections.grantAccess(
+      connectionId,
+      subjectId
+    )
+    expect(authorities.grants).toEqual([record])
+    expect(granted).toEqual(record)
+    expect(server.requests.map((r) => `${r.method} ${r.url}`)).toEqual([
+      `GET /v1/environments/${envId}/connections/${connectionId}/authorities`,
+      `POST /v1/environments/${envId}/connections/${connectionId}/access-grants`,
+    ])
+    expect(server.requests[1]?.body).toEqual({ externalSubjectId: subjectId })
+    expect(
+      server.requests.every(
+        (r) => r.authorization === "Bearer lin_operator-test"
+      )
+    ).toBe(true)
+  })
+  it("does not offer the operations that need a dashboard session", () => {
+    const client = new LineaOperator({
+      environmentId: "00000000-0000-4000-8000-000000000002",
+      apiKey: "lin_operator-test",
+    })
+    for (const name of [
+      "createGithubInstallation",
+      "assignReviewer",
+      "revokeAccess",
+      "revokeReviewer",
+      "revoke",
+    ]) {
+      expect(client.connections).not.toHaveProperty(name)
+    }
   })
   it("scopes Environment operations to the constructed Environment and sends idempotency", async () => {
     const fixture = execution()

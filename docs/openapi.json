@@ -1783,9 +1783,7 @@
         "x-linea-idempotency": "Mutations require recent authentication; revoked authority is never restored.",
         "x-linea-rate-limit": "No operation-specific limit; platform protections apply.",
         "x-linea-sdk": {
-          "client": "LineaOperator",
-          "importPath": "@linealabs/sdk/server",
-          "method": "connections.revoke"
+          "reason": "Needs a dashboard session, which the SDK never holds; a workspace API key cannot call it. Do it in the dashboard."
         }
       }
     },
@@ -2227,9 +2225,7 @@
         "x-linea-idempotency": "Mutations require recent authentication; revoked authority is never restored.",
         "x-linea-rate-limit": "No operation-specific limit; platform protections apply.",
         "x-linea-sdk": {
-          "client": "LineaOperator",
-          "importPath": "@linealabs/sdk/server",
-          "method": "connections.revokeAccess"
+          "reason": "Needs a dashboard session, which the SDK never holds; a workspace API key cannot call it. Do it in the dashboard."
         }
       }
     },
@@ -2713,9 +2709,7 @@
         "x-linea-idempotency": "Mutations require recent authentication; revoked authority is never restored.",
         "x-linea-rate-limit": "No operation-specific limit; platform protections apply.",
         "x-linea-sdk": {
-          "client": "LineaOperator",
-          "importPath": "@linealabs/sdk/server",
-          "method": "connections.assignReviewer"
+          "reason": "Needs a dashboard session, which the SDK never holds; a workspace API key cannot call it. Do it in the dashboard."
         }
       }
     },
@@ -2929,9 +2923,7 @@
         "x-linea-idempotency": "Mutations require recent authentication; revoked authority is never restored.",
         "x-linea-rate-limit": "No operation-specific limit; platform protections apply.",
         "x-linea-sdk": {
-          "client": "LineaOperator",
-          "importPath": "@linealabs/sdk/server",
-          "method": "connections.revokeReviewer"
+          "reason": "Needs a dashboard session, which the SDK never holds; a workspace API key cannot call it. Do it in the dashboard."
         }
       }
     },
@@ -3233,9 +3225,7 @@
         "x-linea-idempotency": "Mutations require recent authentication; revoked authority is never restored.",
         "x-linea-rate-limit": "No operation-specific limit; platform protections apply.",
         "x-linea-sdk": {
-          "client": "LineaOperator",
-          "importPath": "@linealabs/sdk/server",
-          "method": "connections.createGithubInstallation"
+          "reason": "Needs a dashboard session, which the SDK never holds; a workspace API key cannot call it. Do it in the dashboard."
         }
       }
     },

@@ -20,8 +20,9 @@ Typed clients for Linea's public `/v1` protocol:
 
 - `Linea` builds, runs and monitors Workflows with a workspace API key.
 - `LineaEnvironment` starts production runs with an Environment key.
-- `LineaOperator` manages Connections with a workspace session
-  cookie (`@linealabs/sdk/server`), for local scripts.
+- `LineaOperator` lists shared Connections and grants access to them with a
+  workspace API key that has the `connections:admin` scope
+  (`@linealabs/sdk/server`).
 - `@linealabs/sdk/user` is the browser, edge and native End-User client.
 - `@linealabs/sdk/webhooks` verifies webhook deliveries.
 
@@ -144,9 +145,8 @@ days (`POST /v1/api-keys` with `{ name, scopes, expiresInDays }`). Grant only
 what the integration calls: `workflows:read`/`workflows:write` for
 `linea.workflows`, `executions:start` for `executions.start`, `executions:read`
 for `linea.executions`, `signals:read`/`signals:write` for signals. `connections:admin` lets a key list shared Connections and
-their authorities and grant End User access; revoking access and assigning
-reviewers stay session-only, and `LineaOperator` does not use
-keys yet. A key also stops working when the admin who minted it leaves the
+their authorities and grant End User access through `LineaOperator`; add
+`audit:read` for `operator.auditEvents`. A key also stops working when the admin who minted it leaves the
 workspace or loses the admin role.
 
 ## Quickstart
@@ -267,21 +267,36 @@ await linea.signals.resolve(detail.id)
 
 ## Operator client
 
-`LineaOperator` authenticates with a workspace **session
-cookie**, not an API key, so it acts as the signed-in admin. Use it for local
-scripts and tooling you run yourself, not as a long-lived credential in a
-deployed service. Import it from `@linealabs/sdk/server`; it refuses to be
-constructed in a browser.
+`LineaOperator` administers the shared Connections of one Environment with a
+workspace API key that has the `connections:admin` scope. Import it from
+`@linealabs/sdk/server`; it refuses to be constructed in a browser, and it
+rejects an Environment key (`lin_env_...`).
 
 ```ts
 import { LineaOperator } from "@linealabs/sdk/server"
 
-const admin = new LineaOperator({
-  environmentId: "env_123",
-  sessionCookie: process.env.LINEA_SESSION_COOKIE!,
+const operator = new LineaOperator({
+  environmentId: "8f1d6a52-3c1e-4d1b-b6a5-0d9a7f2c4e31",
+  apiKey: process.env.LINEA_API_KEY!,
 })
-const connections = await admin.connections.list()
+const connections = await operator.connections.list()
+const authorities = await operator.connections.getAuthorities(
+  "3b9f5c2e-6d1a-4e57-8c0b-2f7a9d4e1b63"
+)
+await operator.connections.grantAccess(
+  "3b9f5c2e-6d1a-4e57-8c0b-2f7a9d4e1b63",
+  "c4a1e0f2-7b3d-4a8e-9f56-1d2e3c4b5a69"
+)
 ```
+
+Three Connection operations take a key: `connections.list`,
+`connections.getAuthorities` and `connections.grantAccess`.
+`auditEvents.list` also takes a key, with the `audit:read` scope.
+
+The SDK never holds a dashboard session cookie. Creating a Connection from a
+GitHub installation, revoking access, assigning or removing reviewers and
+revoking a shared Connection need an admin session, so they are
+dashboard-only and the SDK has no method for them.
 
 ## Error handling
 
