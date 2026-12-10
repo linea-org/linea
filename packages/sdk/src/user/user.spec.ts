@@ -2,7 +2,7 @@ import type { ApprovalRequest } from "@linealabs/protocol/resources"
 import { afterEach, describe, expect, it, vi } from "vitest"
 import { hangUntilAborted } from "../test-support/hang-until-aborted.js"
 import {
-  LineaUserClient,
+  LineaUser,
   LineaUserNetworkError,
   LineaUserProtocolError,
   type LineaUserProofKeyStore,
@@ -87,7 +87,7 @@ async function authenticatedClient(
     storage: LineaUserStorage
     proofKeys: LineaUserProofKeyStore
   }
-): Promise<{ client: LineaUserClient; fetch: ReturnType<typeof vi.fn> }> {
+): Promise<{ client: LineaUser; fetch: ReturnType<typeof vi.fn> }> {
   const resolvedPlatform = platform ?? (await reactNativePlatform())
   const fetch = vi.fn(
     async (input: string | URL | Request, init?: RequestInit) => {
@@ -98,17 +98,17 @@ async function authenticatedClient(
       return runtime(path, init ?? {}, url)
     }
   )
-  const client = new LineaUserClient({
+  const client = new LineaUser({
     environmentId,
     baseUrl: "https://api.example",
     fetch,
     storage: resolvedPlatform.storage,
     proofKeys: resolvedPlatform.proofKeys,
   })
-  await client.startAuthorization({
+  await client.session.startAuthorization({
     redirectUri: "https://app.example/callback",
   })
-  await client.completeAuthorization({
+  await client.session.completeAuthorization({
     code: "provider-authorization-code",
     state,
   })
@@ -244,8 +244,8 @@ describe("browser end-user client", () => {
       proofs.push((init.headers as Record<string, string>).DPoP)
       return conversationPage()
     })
-    await client.listConversations()
-    await client.listConversations()
+    await client.conversations.list()
+    await client.conversations.list()
     const headers = proofs.map((proof) => decodeJwtPart(proof, 0))
     const payloads = proofs.map((proof) => decodeJwtPart(proof, 1))
     expect(headers.every((header) => !("d" in (header.jwk as object)))).toBe(
@@ -257,7 +257,7 @@ describe("browser end-user client", () => {
     const { client } = await authenticatedClient(() =>
       apiError("proof_invalid", 401)
     )
-    await expect(client.listConversations()).rejects.toMatchObject({
+    await expect(client.conversations.list()).rejects.toMatchObject({
       name: "LineaUserApiError",
       code: "proof_invalid",
       status: 401,
@@ -274,7 +274,7 @@ describe("browser end-user client", () => {
         ? apiError("proof_invalid", 401, { "DPoP-Nonce": challengedNonce })
         : conversationPage()
     })
-    await expect(client.listConversations()).resolves.toEqual({
+    await expect(client.conversations.list()).resolves.toEqual({
       data: [],
       nextCursor: null,
     })
@@ -291,7 +291,7 @@ describe("browser end-user client", () => {
     const { client } = await authenticatedClient(runtime)
     vi.useFakeTimers()
     vi.setSystemTime(new Date("2100-01-01T00:00:00.000Z"))
-    await expect(client.listConversations()).rejects.toMatchObject({
+    await expect(client.conversations.list()).rejects.toMatchObject({
       code: "session_expired",
     })
     expect(runtime).not.toHaveBeenCalled()
@@ -301,7 +301,9 @@ describe("browser end-user client", () => {
       apiError("approval_request_already_decided", 409)
     )
     await expect(
-      client.decide(approvalRequestId, { decision: "approved" })
+      client.approvalRequests.decide(approvalRequestId, {
+        decision: "approved",
+      })
     ).rejects.toMatchObject({
       name: "LineaUserApiError",
       code: "approval_request_already_decided",
@@ -329,7 +331,9 @@ describe("browser end-user client", () => {
       )
     })
     await expect(
-      client.decide(approvalRequestId, { decision: "approved" })
+      client.approvalRequests.decide(approvalRequestId, {
+        decision: "approved",
+      })
     ).resolves.toMatchObject({ outcome: "approved" })
     expect(idempotencyKeys).toHaveLength(2)
     expect(idempotencyKeys[0]).toBe(idempotencyKeys[1])
@@ -385,8 +389,8 @@ describe("browser end-user client", () => {
     const calls = [
       [
         "createConversation",
-        (client: LineaUserClient, options?: { idempotencyKey?: string }) =>
-          client.createConversation(
+        (client: LineaUser, options?: { idempotencyKey?: string }) =>
+          client.conversations.create(
             {
               workflowId: "50000000-0000-4000-8000-000000000005",
               metadata: {},
@@ -396,13 +400,17 @@ describe("browser end-user client", () => {
       ],
       [
         "sendMessage",
-        (client: LineaUserClient, options?: { idempotencyKey?: string }) =>
-          client.sendMessage(conversationId, { content: "Ship it" }, options),
+        (client: LineaUser, options?: { idempotencyKey?: string }) =>
+          client.messages.create(
+            conversationId,
+            { content: "Ship it" },
+            options
+          ),
       ],
       [
         "startExecution",
-        (client: LineaUserClient, options?: { idempotencyKey?: string }) =>
-          client.startExecution(
+        (client: LineaUser, options?: { idempotencyKey?: string }) =>
+          client.executions.start(
             {
               workflowId: "50000000-0000-4000-8000-000000000005",
               conversationId,
@@ -413,8 +421,12 @@ describe("browser end-user client", () => {
       ],
       [
         "decide",
-        (client: LineaUserClient, options?: { idempotencyKey?: string }) =>
-          client.decide(approvalRequestId, { decision: "approved" }, options),
+        (client: LineaUser, options?: { idempotencyKey?: string }) =>
+          client.approvalRequests.decide(
+            approvalRequestId,
+            { decision: "approved" },
+            options
+          ),
       ],
     ] as const
 
@@ -456,7 +468,7 @@ describe("browser end-user client", () => {
       const getRandomValues = vi.fn((array: Uint8Array<ArrayBuffer>) =>
         globalThis.crypto.getRandomValues(array)
       )
-      const client = new LineaUserClient({
+      const client = new LineaUser({
         environmentId,
         baseUrl: "https://api.example",
         fetch: vi.fn(),
@@ -477,7 +489,7 @@ describe("browser end-user client", () => {
         if (keys.length === 1) throw new TypeError("connection lost")
         return respond(path)
       })
-      await client.decide(
+      await client.approvalRequests.decide(
         approvalRequestId,
         { decision: "approved" },
         { idempotencyKey: "caller-key-2" }
@@ -489,9 +501,9 @@ describe("browser end-user client", () => {
     const { client } = await authenticatedClient(
       () => new Response(null, { status: 204 })
     )
-    await client.revoke()
-    expect(await client.session()).toBeUndefined()
-    await expect(client.listConversations()).rejects.toMatchObject({
+    await client.session.revoke()
+    expect(await client.session.get()).toBeUndefined()
+    await expect(client.conversations.list()).rejects.toMatchObject({
       code: "session_unavailable",
     })
   })
@@ -525,9 +537,9 @@ describe("browser end-user client", () => {
       { storage, proofKeys: platform.proofKeys }
     )
     pauseNextWrite = true
-    const successfulRequest = client.listConversations()
+    const successfulRequest = client.conversations.list()
     await successfulRequestSent.promise
-    const terminalRequest = client.listConversations()
+    const terminalRequest = client.conversations.list()
     successfulResponse.resolve(
       jsonResponse({ data: [], nextCursor: null }, 200, {
         "DPoP-Nonce": "q".repeat(32),
@@ -543,7 +555,7 @@ describe("browser end-user client", () => {
     await expect(terminalRequest).rejects.toMatchObject({
       code: "session_revoked",
     })
-    await expect(client.session()).resolves.toBeUndefined()
+    await expect(client.session.get()).resolves.toBeUndefined()
   })
   it("removes an old proof key without clearing a replacement session", async () => {
     const platform = await reactNativePlatform()
@@ -565,18 +577,18 @@ describe("browser end-user client", () => {
       },
       { storage: platform.storage, proofKeys }
     )
-    const revoking = client.revoke()
+    const revoking = client.session.revoke()
     await revokeStarted.promise
-    await client.startAuthorization({
+    await client.session.startAuthorization({
       redirectUri: "linea-app://callback",
     })
-    await client.completeAuthorization({
+    await client.session.completeAuthorization({
       code: "replacement-provider-code",
       state,
     })
     revokeResponse.resolve(new Response(null, { status: 204 }))
     await revoking
-    await expect(client.session()).resolves.toMatchObject({
+    await expect(client.session.get()).resolves.toMatchObject({
       environmentId,
       externalSubjectId,
     })
@@ -603,12 +615,12 @@ describe("browser end-user client", () => {
             status
           )
     )
-    await expect(client.listConversations()).resolves.toEqual({
+    await expect(client.conversations.list()).resolves.toEqual({
       data: [],
       nextCursor: null,
     })
     status = 404
-    await expect(client.listConversations()).rejects.toMatchObject({
+    await expect(client.conversations.list()).rejects.toMatchObject({
       code: "resource_not_found",
       message: "Conversation not found",
     })
@@ -620,7 +632,7 @@ describe("browser end-user client", () => {
         400
       )
     )
-    await expect(client.listConversations()).rejects.toBeInstanceOf(
+    await expect(client.conversations.list()).rejects.toBeInstanceOf(
       LineaUserProtocolError
     )
   })
@@ -632,7 +644,7 @@ describe("browser end-user client", () => {
           { headers: { "content-type": "text/event-stream" } }
         )
     )
-    const events = client.streamEvents()
+    const events = client.events.stream()
     await events.next()
     const received = await events.next()
     expect(received.value).toMatchObject({
@@ -657,7 +669,7 @@ describe("browser end-user client", () => {
       )
     })
     const kinds: string[] = []
-    for await (const update of client.streamEvents({ reconnectDelayMs: 0 })) {
+    for await (const update of client.events.stream({ reconnectDelayMs: 0 })) {
       kinds.push(update.kind === "event" ? update.event.id : update.kind)
       if (update.kind === "event") break
     }
@@ -675,7 +687,7 @@ describe("browser end-user client", () => {
         headers: { "content-type": "text/event-stream" },
       })
     })
-    const stream = client.streamEvents({ reconnectDelayMs: 0 })
+    const stream = client.events.stream({ reconnectDelayMs: 0 })
     expect((await stream.next()).value).toEqual({ kind: "connected" })
     expect((await stream.next()).value).toMatchObject({
       kind: "event",
@@ -715,7 +727,7 @@ describe("browser end-user client", () => {
         headers: { "content-type": "text/event-stream" },
       })
     })
-    const stream = client.streamEvents({ conversationId, reconnectDelayMs: 0 })
+    const stream = client.events.stream({ conversationId, reconnectDelayMs: 0 })
     await stream.next()
     await stream.next()
     await stream.next()
@@ -822,28 +834,28 @@ describe("browser end-user client", () => {
       throw new Error(`Unexpected request: ${path}`)
     })
     await expect(
-      client.startConnectionAuthorization({
+      client.connections.startAuthorization({
         provider: "test",
         returnUri: "https://app.example/connections/callback",
       })
     ).resolves.toMatchObject({
       authorizationUrl: "https://provider.example/authorize",
     })
-    await expect(client.listConnections()).resolves.toEqual({
+    await expect(client.connections.list()).resolves.toEqual({
       data: [connection],
     })
-    await expect(client.listConnections({ limit: 1 })).resolves.toEqual({
+    await expect(client.connections.list({ limit: 1 })).resolves.toEqual({
       data: [connection],
       nextCursor: null,
     })
     await expect(
-      client.getConnectionAuthorization(authorizationId)
+      client.connections.getAuthorization(authorizationId)
     ).resolves.toMatchObject({ status: "succeeded", connectionId })
-    await expect(client.getConnection(connectionId)).resolves.toEqual(
+    await expect(client.connections.get(connectionId)).resolves.toEqual(
       connection
     )
     await expect(
-      client.startConnectionScopeUpgrade(connectionId, {
+      client.connections.startScopeUpgrade(connectionId, {
         returnUri: "https://app.example/connections/callback",
         scopes: ["profile", "write"],
       })
@@ -851,7 +863,7 @@ describe("browser end-user client", () => {
       authorizationUrl: "https://provider.example/upgrade",
     })
     await expect(
-      client.listConnectionUses(connectionId)
+      client.connections.listUses(connectionId)
     ).resolves.toMatchObject({
       data: [
         expect.objectContaining({
@@ -860,7 +872,9 @@ describe("browser end-user client", () => {
         }),
       ],
     })
-    await expect(client.revokeConnection(connectionId)).resolves.toMatchObject({
+    await expect(
+      client.connections.revoke(connectionId)
+    ).resolves.toMatchObject({
       id: connectionId,
       status: "revoked",
     })
@@ -884,7 +898,7 @@ describe("browser end-user client", () => {
       }
       throw new Error(`Unexpected request: ${path}`)
     })
-    await expect(client.listPendingActionIntents()).resolves.toEqual({
+    await expect(client.pendingActionIntents.list()).resolves.toEqual({
       data: [actionIntent],
       nextCursor: null,
     })
@@ -910,7 +924,7 @@ describe("browser end-user client", () => {
       }
       throw new Error(`Unexpected request: ${url.pathname}`)
     })
-    await expect(client.listAuditEvents({ limit: 10 })).resolves.toEqual({
+    await expect(client.auditEvents.list({ limit: 10 })).resolves.toEqual({
       data: [auditEvent],
       nextCursor: null,
     })
@@ -928,19 +942,21 @@ describe("React Native end-user client", () => {
         return authorizationResponse(path) ?? runtime(path, init ?? {})
       }
     )
-    const client = new LineaUserClient({
+    const client = new LineaUser({
       environmentId,
       baseUrl: "https://api.example",
       fetch,
       crypto: globalThis.crypto,
       ...(await reactNativePlatform()),
     })
-    await client.startAuthorization({ redirectUri: "linea-app://callback" })
-    await client.completeAuthorization({
+    await client.session.startAuthorization({
+      redirectUri: "linea-app://callback",
+    })
+    await client.session.completeAuthorization({
       code: "provider-authorization-code",
       state,
     })
-    await expect(client.listConversations()).resolves.toEqual({
+    await expect(client.conversations.list()).resolves.toEqual({
       data: [],
       nextCursor: null,
     })
@@ -960,19 +976,19 @@ describe("React Native end-user client", () => {
       storage: platform.storage,
       proofKeys: platform.proofKeys,
     }
-    await new LineaUserClient(options).startAuthorization({
+    await new LineaUser(options).session.startAuthorization({
       redirectUri: "linea-app://callback",
     })
-    await new LineaUserClient(options).completeAuthorization({
+    await new LineaUser(options).session.completeAuthorization({
       code: "provider-authorization-code",
       state,
     })
-    const restored = new LineaUserClient(options)
-    await expect(restored.listConversations()).resolves.toEqual({
+    const restored = new LineaUser(options)
+    await expect(restored.conversations.list()).resolves.toEqual({
       data: [],
       nextCursor: null,
     })
-    await expect(restored.session()).resolves.toMatchObject({
+    await expect(restored.session.get()).resolves.toMatchObject({
       environmentId,
       externalSubjectId,
     })
@@ -1034,7 +1050,7 @@ describe("end-user client abort, deadline and retry", () => {
       return conversationPage()
     })
     fakeTimers()
-    const pending = client.listConversations()
+    const pending = client.conversations.list()
     await afterAttempt(() => attempts, 1, 100)
     await expect(pending).resolves.toEqual({ data: [], nextCursor: null })
     expect(attempts).toBe(2)
@@ -1046,7 +1062,7 @@ describe("end-user client abort, deadline and retry", () => {
       throw new TypeError("connection lost")
     })
     fakeTimers()
-    const failure = settle(offline.listConversations())
+    const failure = settle(offline.conversations.list())
     await afterAttempt(() => attempts, 1, 100)
     await afterAttempt(() => attempts, 2, 200)
     expect(await failure).toBeInstanceOf(LineaUserNetworkError)
@@ -1065,7 +1081,7 @@ describe("end-user client abort, deadline and retry", () => {
         : transient(status, status === 429 ? { "Retry-After": "2" } : {})
     })
     fakeTimers()
-    const pending = client.listConversations()
+    const pending = client.conversations.list()
     await afterAttempt(() => times.length, 1, 2_000)
     await afterAttempt(() => times.length, 2, 100)
     await expect(pending).resolves.toEqual({ data: [], nextCursor: null })
@@ -1084,7 +1100,7 @@ describe("end-user client abort, deadline and retry", () => {
         : conversationPage()
     })
     fakeTimers()
-    const pending = client.listConversations()
+    const pending = client.conversations.list()
     await afterAttempt(() => attempts, 1, 1_999)
     await tick()
     expect(attempts).toBe(1)
@@ -1100,7 +1116,7 @@ describe("end-user client abort, deadline and retry", () => {
       return transient(503)
     })
     fakeTimers()
-    const exhausted = settle(client.listConversations())
+    const exhausted = settle(client.conversations.list())
     await afterAttempt(() => attempts, 1, 100)
     await afterAttempt(() => attempts, 2, 200)
     expect(await exhausted).toMatchObject({
@@ -1115,7 +1131,7 @@ describe("end-user client abort, deadline and retry", () => {
       attempts += 1
       return apiError("proof_invalid", 400)
     })
-    await expect(missing.listConversations()).rejects.toMatchObject({
+    await expect(missing.conversations.list()).rejects.toMatchObject({
       status: 400,
     })
     expect(attempts).toBe(1)
@@ -1127,9 +1143,11 @@ describe("end-user client abort, deadline and retry", () => {
       attempts += 1
       throw new TypeError("connection lost")
     })
-    await expect(client.revokeConnection(connectionId)).rejects.toMatchObject({
-      name: "LineaUserNetworkError",
-    })
+    await expect(client.connections.revoke(connectionId)).rejects.toMatchObject(
+      {
+        name: "LineaUserNetworkError",
+      }
+    )
     expect(attempts).toBe(1)
 
     attempts = 0
@@ -1138,7 +1156,7 @@ describe("end-user client abort, deadline and retry", () => {
       return transient(503)
     })
     await expect(
-      unavailable.revokeConnection(connectionId)
+      unavailable.connections.revoke(connectionId)
     ).rejects.toMatchObject({ status: 503 })
     expect(attempts).toBe(1)
   })
@@ -1153,7 +1171,9 @@ describe("end-user client abort, deadline and retry", () => {
       return keys.length === 1 ? transient(503) : decision()
     })
     fakeTimers()
-    const pending = client.decide(approvalRequestId, { decision: "approved" })
+    const pending = client.approvalRequests.decide(approvalRequestId, {
+      decision: "approved",
+    })
     await afterAttempt(() => keys.length, 1, 100)
     await expect(pending).resolves.toMatchObject({ outcome: "approved" })
     expect(keys).toHaveLength(2)
@@ -1169,7 +1189,7 @@ describe("end-user client abort, deadline and retry", () => {
       return keys.length === 1 ? transient(503) : decision()
     })
     fakeTimers()
-    const pending = client.decide(
+    const pending = client.approvalRequests.decide(
       approvalRequestId,
       { decision: "approved" },
       { idempotencyKey: "caller-key-3", timeoutMs: 15_000 }
@@ -1192,7 +1212,7 @@ describe("end-user client abort, deadline and retry", () => {
       })
       fakeTimers()
       random.mockReturnValue(sample)
-      const pending = client.listConversations()
+      const pending = client.conversations.list()
       await afterAttempt(() => attempts, 1, delay - 1)
       await tick()
       expect(attempts).toBe(1)
@@ -1211,7 +1231,7 @@ describe("end-user client abort, deadline and retry", () => {
     })
     const controller = new AbortController()
     const pending = settle(
-      client.listConversations({}, { signal: controller.signal })
+      client.conversations.list({}, { signal: controller.signal })
     )
     await vi.waitFor(() => expect(signal).toBeDefined())
     controller.abort()
@@ -1230,7 +1250,7 @@ describe("end-user client abort, deadline and retry", () => {
     fakeTimers()
     const controller = new AbortController()
     const pending = settle(
-      client.listConversations({}, { signal: controller.signal })
+      client.conversations.list({}, { signal: controller.signal })
     )
     await afterAttempt(() => attempts, 1, 1_000)
     controller.abort()
@@ -1246,7 +1266,7 @@ describe("end-user client abort, deadline and retry", () => {
       return transient(503, { "Retry-After": "10" })
     })
     fakeTimers()
-    const pending = settle(client.listConversations({}, { timeoutMs: 15_000 }))
+    const pending = settle(client.conversations.list({}, { timeoutMs: 15_000 }))
     await afterAttempt(() => attempts, 1, 10_000)
     await afterAttempt(() => attempts, 2, 5_000)
     const error = await pending
@@ -1265,7 +1285,7 @@ describe("end-user client abort, deadline and retry", () => {
       return hangUntilAborted(init.signal)
     })
     fakeTimers()
-    const pending = settle(client.listConversations({}, { timeoutMs: 1_000 }))
+    const pending = settle(client.conversations.list({}, { timeoutMs: 1_000 }))
     await afterAttempt(() => (signal ? 1 : 0), 1, 1_000)
     expect(await pending).toMatchObject({ name: "LineaUserNetworkError" })
     expect(signal?.aborted).toBe(true)
@@ -1277,7 +1297,7 @@ describe("end-user client abort, deadline and retry", () => {
       init = requestInit
       return conversationPage()
     })
-    await client.listConversations()
+    await client.conversations.list()
     expect(init?.signal).toBeUndefined()
   })
 
@@ -1297,7 +1317,7 @@ describe("end-user client abort, deadline and retry", () => {
       return attempts === 1 ? failingBody() : conversationPage()
     })
     fakeTimers()
-    const pending = client.listConversations()
+    const pending = client.conversations.list()
     await afterAttempt(() => attempts, 1, 100)
     await expect(pending).resolves.toEqual({ data: [], nextCursor: null })
     expect(attempts).toBe(2)
@@ -1309,9 +1329,9 @@ describe("end-user client abort, deadline and retry", () => {
       attempts += 1
       return failingBody()
     })
-    await expect(client.revokeConnection(connectionId)).rejects.toBeInstanceOf(
-      LineaUserNetworkError
-    )
+    await expect(
+      client.connections.revoke(connectionId)
+    ).rejects.toBeInstanceOf(LineaUserNetworkError)
     expect(attempts).toBe(1)
   })
 
@@ -1326,7 +1346,7 @@ describe("end-user client abort, deadline and retry", () => {
           text: () => new Promise<string>(() => undefined),
         }) as unknown as Response
     )
-    const error = await settle(client.listConversations({}, { timeoutMs: 50 }))
+    const error = await settle(client.conversations.list({}, { timeoutMs: 50 }))
     expect(error).toBeInstanceOf(LineaUserNetworkError)
     expect((error as LineaUserNetworkError).cause).toMatchObject({
       name: "TimeoutError",
@@ -1357,7 +1377,7 @@ describe("end-user client abort, deadline and retry", () => {
     sent = 0
     slowSign = true
     const started = Date.now()
-    const error = await settle(client.listConversations({}, { timeoutMs: 50 }))
+    const error = await settle(client.conversations.list({}, { timeoutMs: 50 }))
     expect(Date.now() - started).toBeLessThan(150)
     expect(error).toBeInstanceOf(LineaUserNetworkError)
     expect((error as LineaUserNetworkError).cause).toMatchObject({
@@ -1382,7 +1402,7 @@ describe("end-user client abort, deadline and retry", () => {
         : conversationPage()
     })
     fakeTimers()
-    const pending = client.listConversations()
+    const pending = client.conversations.list()
     await afterAttempt(() => attempts, 1, 100)
     await expect(pending).resolves.toEqual({ data: [], nextCursor: null })
     expect(attempts).toBe(2)
@@ -1428,12 +1448,12 @@ describe("end-user client abort, deadline and retry", () => {
       storage: platform.storage,
       proofKeys,
     }
-    const client = new LineaUserClient(options)
-    await client.startAuthorization({
+    const client = new LineaUser(options)
+    await client.session.startAuthorization({
       redirectUri: "https://app.example/callback",
     })
     const error = await settle(
-      client.completeAuthorization(
+      client.session.completeAuthorization(
         { code: "provider-authorization-code", state },
         { timeoutMs: 50 }
       )
@@ -1441,10 +1461,8 @@ describe("end-user client abort, deadline and retry", () => {
     expect(error).toBeInstanceOf(LineaUserNetworkError)
     releaseBody.resolve(sessionBody)
     await new Promise((resolve) => setTimeout(resolve, 200))
-    await expect(client.session()).resolves.toBeUndefined()
-    await expect(
-      new LineaUserClient(options).session()
-    ).resolves.toBeUndefined()
+    await expect(client.session.get()).resolves.toBeUndefined()
+    await expect(new LineaUser(options).session.get()).resolves.toBeUndefined()
     expect(created).toHaveLength(1)
     expect(removed).toEqual(created)
   })
@@ -1503,7 +1521,7 @@ describe("end-user client abort, deadline and retry", () => {
         async (input: string | URL | Request) =>
           authorizationResponse(new URL(requestUrl(input)).pathname) as Response
       )
-      const client = new LineaUserClient({
+      const client = new LineaUser({
         environmentId,
         baseUrl: "https://api.example",
         fetch,
@@ -1513,7 +1531,7 @@ describe("end-user client abort, deadline and retry", () => {
       })
       const started = Date.now()
       const error = await settle(
-        client.startAuthorization(
+        client.session.startAuthorization(
           { redirectUri: "https://app.example/callback" },
           { timeoutMs: 50 }
         )
@@ -1536,7 +1554,7 @@ describe("end-user client abort, deadline and retry", () => {
         async (input: string | URL | Request) =>
           authorizationResponse(new URL(requestUrl(input)).pathname) as Response
       )
-      const client = new LineaUserClient({
+      const client = new LineaUser({
         environmentId,
         baseUrl: "https://api.example",
         fetch,
@@ -1545,7 +1563,7 @@ describe("end-user client abort, deadline and retry", () => {
       })
       const started = Date.now()
       const error = await settle(
-        client.startAuthorization(
+        client.session.startAuthorization(
           { redirectUri: "https://app.example/callback" },
           { timeoutMs: 50 }
         )
@@ -1565,14 +1583,14 @@ describe("end-user client abort, deadline and retry", () => {
         () => conversationPage(),
         platform
       )
-      await signedIn.session()
+      await signedIn.session.get()
       const { state, storage } = slowStorage(platform)
       state.readDelayMs = 200
       const fetch = vi.fn(
         async (input: string | URL | Request) =>
           authorizationResponse(new URL(requestUrl(input)).pathname) as Response
       )
-      const client = new LineaUserClient({
+      const client = new LineaUser({
         environmentId,
         baseUrl: "https://api.example",
         fetch,
@@ -1580,7 +1598,7 @@ describe("end-user client abort, deadline and retry", () => {
         proofKeys: platform.proofKeys,
       })
       const started = Date.now()
-      const error = await settle(client.revoke({ timeoutMs: 50 }))
+      const error = await settle(client.session.revoke({ timeoutMs: 50 }))
       expect(Date.now() - started).toBeLessThan(150)
       expect(error).toBeInstanceOf(LineaUserNetworkError)
       expect((error as LineaUserNetworkError).cause).toMatchObject({
@@ -1590,13 +1608,13 @@ describe("end-user client abort, deadline and retry", () => {
       expect(fetch).not.toHaveBeenCalled()
       state.readDelayMs = 0
       await expect(
-        new LineaUserClient({
+        new LineaUser({
           environmentId,
           baseUrl: "https://api.example",
           fetch,
           storage: platform.storage,
           proofKeys: platform.proofKeys,
-        }).session()
+        }).session.get()
       ).resolves.toBeUndefined()
     })
   })
@@ -1606,15 +1624,15 @@ describe("end-user client abort, deadline and retry", () => {
     const unavailable = /storage and proofKeys/
 
     it("is constructed without storage, so server rendering can import it", () => {
-      expect(() => new LineaUserClient(options)).not.toThrow()
+      expect(() => new LineaUser(options)).not.toThrow()
     })
 
     it("does not keep state in memory when the runtime has no IndexedDB", async () => {
       const fetch = vi.fn(async () => jsonResponse({}))
-      const client = new LineaUserClient({ ...options, fetch })
-      await expect(client.session()).rejects.toThrow(unavailable)
+      const client = new LineaUser({ ...options, fetch })
+      await expect(client.session.get()).rejects.toThrow(unavailable)
       await expect(
-        client.startAuthorization({
+        client.session.startAuthorization({
           redirectUri: "https://app.example/callback",
         })
       ).rejects.toThrow(unavailable)
@@ -1628,39 +1646,39 @@ describe("end-user client abort, deadline and retry", () => {
           authorizationResponse(new URL(requestUrl(input)).pathname) ??
           jsonResponse({}, 404)
       )
-      const withStorageOnly = new LineaUserClient({
+      const withStorageOnly = new LineaUser({
         ...options,
         fetch,
         storage: platform.storage,
       })
       await expect(
-        withStorageOnly.startAuthorization({
+        withStorageOnly.session.startAuthorization({
           redirectUri: "https://app.example/callback",
         })
       ).rejects.toThrow(unavailable)
       await expect(
-        withStorageOnly.completeAuthorization({
+        withStorageOnly.session.completeAuthorization({
           code: "provider-authorization-code",
           state,
         })
       ).rejects.toThrow(unavailable)
       expect(fetch).not.toHaveBeenCalled()
-      const client = new LineaUserClient({
+      const client = new LineaUser({
         ...options,
         fetch,
         proofKeys: platform.proofKeys,
       })
-      await expect(client.session()).rejects.toThrow(unavailable)
+      await expect(client.session.get()).rejects.toThrow(unavailable)
     })
 
     it("works when both stores are supplied", async () => {
       const platform = await reactNativePlatform()
-      const client = new LineaUserClient({
+      const client = new LineaUser({
         ...options,
         fetch: vi.fn(async () => jsonResponse({})),
         ...platform,
       })
-      await expect(client.session()).resolves.toBeUndefined()
+      await expect(client.session.get()).resolves.toBeUndefined()
     })
   })
 })

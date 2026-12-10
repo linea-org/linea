@@ -1,17 +1,17 @@
 import { fireEvent, render, screen } from "@testing-library/react"
 import { describe, expect, it, vi } from "vitest"
 import {
-  ApprovalRequest,
-  type ApprovalRequestProps,
+  ApprovalRequestCard,
+  type ApprovalRequestCardProps,
   type ApprovalRequestPresentationState,
 } from "../src/index.js"
 import { approvalRequest } from "./fixtures.js"
 
-describe("ApprovalRequest", () => {
+describe("ApprovalRequestCard", () => {
   const states: [
     ApprovalRequestPresentationState,
     ReturnType<typeof approvalRequest>,
-    ApprovalRequestProps["connection"],
+    ApprovalRequestCardProps["connection"],
     Error | undefined,
   ][] = [
     ["pending", approvalRequest("pending"), "ready", undefined],
@@ -27,7 +27,7 @@ describe("ApprovalRequest", () => {
     (expected, request, connection, error) => {
       let renderedState: ApprovalRequestPresentationState | undefined
       render(
-        <ApprovalRequest
+        <ApprovalRequestCard
           request={request}
           connection={connection}
           error={error}
@@ -44,7 +44,7 @@ describe("ApprovalRequest", () => {
   it("renders schema details and passes an optional comment to an action", async () => {
     const approve = vi.fn()
     render(
-      <ApprovalRequest
+      <ApprovalRequestCard
         request={approvalRequest("pending")}
         onApprove={approve}
       />

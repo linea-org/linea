@@ -1,8 +1,8 @@
 import { afterEach, describe, expect, it, vi } from "vitest"
 import { Linea } from "../linea.js"
-import { LineaConnectionAdminClient } from "./connection-admin-client.js"
+import { LineaOperator } from "./operator.js"
 import { environmentKey } from "./credentials.js"
-import { LineaEnvironmentClient } from "./environment-client.js"
+import { LineaEnvironment } from "./environment.js"
 
 function pretendToBeABrowser(): void {
   vi.stubGlobal("window", { document: {} })
@@ -13,14 +13,14 @@ function pretendToBeABrowser(): void {
 const constructors = {
   Linea: (allow?: boolean) =>
     new Linea({ apiKey: "lin_test", dangerouslyAllowBrowser: allow }),
-  LineaEnvironmentClient: (allow?: boolean) =>
-    new LineaEnvironmentClient({
+  LineaEnvironment: (allow?: boolean) =>
+    new LineaEnvironment({
       environmentId: "env_1",
       environmentKey: environmentKey("lin_env_test"),
       dangerouslyAllowBrowser: allow,
     }),
-  LineaConnectionAdminClient: (allow?: boolean) =>
-    new LineaConnectionAdminClient({
+  LineaOperator: (allow?: boolean) =>
+    new LineaOperator({
       environmentId: "env_1",
       sessionCookie: "session=test",
       dangerouslyAllowBrowser: allow,

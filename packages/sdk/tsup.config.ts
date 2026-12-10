@@ -24,6 +24,9 @@ export default defineConfig({
     },
   },
   clean: true,
+  // Shared code, such as the error base class, lives in one chunk so `instanceof` agrees across the
+  // entry points in CommonJS as it does in ESM.
+  splitting: true,
   sourcemap: true,
   target: "es2022",
   platform: "neutral",

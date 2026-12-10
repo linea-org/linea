@@ -1,7 +1,7 @@
 "use client"
 
 import { useState, type ReactNode } from "react"
-import type { ApprovalRequest as ApprovalRequestResource } from "@linealabs/sdk/user"
+import type { ApprovalRequest } from "@linealabs/sdk/user"
 
 export type ApprovalRequestPresentationState =
   | "pending"
@@ -13,7 +13,7 @@ export type ApprovalRequestPresentationState =
   | "error"
 
 export type ApprovalRequestPresentation = {
-  request: ApprovalRequestResource
+  request: ApprovalRequest
   state: ApprovalRequestPresentationState
   label: string
   tone: "neutral" | "positive" | "negative" | "warning"
@@ -21,8 +21,8 @@ export type ApprovalRequestPresentation = {
   error: unknown
 }
 
-export type ApprovalRequestProps = {
-  request: ApprovalRequestResource
+export type ApprovalRequestCardProps = {
+  request: ApprovalRequest
   connection?: "ready" | "reconnecting" | "error"
   error?: unknown
   onApprove?: (comment: string | undefined) => void | Promise<unknown>
@@ -56,8 +56,8 @@ const presentationMetadata = {
 >
 
 function resolveState(
-  request: ApprovalRequestResource,
-  connection: ApprovalRequestProps["connection"],
+  request: ApprovalRequest,
+  connection: ApprovalRequestCardProps["connection"],
   error: unknown
 ): ApprovalRequestPresentationState {
   if (error !== undefined || connection === "error") return "error"
@@ -74,14 +74,14 @@ function errorMessage(error: unknown): string | undefined {
   return undefined
 }
 
-export function ApprovalRequest({
+export function ApprovalRequestCard({
   request,
   connection = "ready",
   error,
   onApprove,
   onReject,
   render,
-}: ApprovalRequestProps): ReactNode {
+}: ApprovalRequestCardProps): ReactNode {
   const [comment, setComment] = useState("")
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [submissionError, setSubmissionError] = useState<unknown>()

@@ -19,8 +19,8 @@ Node.js 20 or later, or any runtime with `fetch` and Web Crypto. Ships ESM and C
 Typed clients for Linea's public `/v1` protocol:
 
 - `Linea` builds, runs and monitors Workflows with a workspace API key.
-- `LineaEnvironmentClient` starts production runs with an Environment key.
-- `LineaConnectionAdminClient` manages Connections with a workspace session
+- `LineaEnvironment` starts production runs with an Environment key.
+- `LineaOperator` manages Connections with a workspace session
   cookie (`@linealabs/sdk/server`), for local scripts.
 - `@linealabs/sdk/user` is the browser, edge and native End-User client.
 - `@linealabs/sdk/webhooks` verifies webhook deliveries.
@@ -41,7 +41,7 @@ JavaScript. Only construct `Linea` from trusted server-side code (a backend
 service, a script, a CI job) — never from code that ships to an end user's
 device.
 
-`Linea`, `LineaEnvironmentClient` and `LineaConnectionAdminClient` throw when
+`Linea`, `LineaEnvironment` and `LineaOperator` throw when
 constructed in a browser. Pass `dangerouslyAllowBrowser: true` only for a
 local tool or test harness that really runs there.
 
@@ -51,11 +51,11 @@ runtimes, and React Native. It never accepts an API key.
 ## End-user client
 
 ```ts
-import { LineaUserClient } from "@linealabs/sdk/user"
+import { LineaUser } from "@linealabs/sdk/user"
 
-const client = new LineaUserClient({ environmentId: "env_123" })
+const client = new LineaUser({ environmentId: "env_123" })
 
-const authorization = await client.startAuthorization({
+const authorization = await client.session.startAuthorization({
   redirectUri: `${location.origin}/oidc/callback`,
 })
 location.assign(authorization.authorizationUrl)
@@ -67,13 +67,13 @@ and retains only an opaque DPoP-bound session.
 
 ```ts
 const callback = new URL(location.href)
-await client.completeAuthorization({
+await client.session.completeAuthorization({
   code: callback.searchParams.get("code")!,
   state: callback.searchParams.get("state")!,
 })
 
-const conversation = await client.createConversation({})
-const execution = await client.startExecution({
+const conversation = await client.conversations.create({})
+const execution = await client.executions.start({
   workflowId: "workflow_123",
   conversationId: conversation.id,
   input: {},
@@ -81,15 +81,16 @@ const execution = await client.startExecution({
 const latestExecution = await execution.refresh()
 ```
 
-`createConversation`, `sendMessage`, `startExecution`, and `decide` send an
+`conversations.create`, `messages.create`, `executions.start`, and
+`approvalRequests.decide` send an
 `Idempotency-Key` header. By default each call gets a fresh random key, and a
 call whose request is lost to a network error is retried once with that same
 key. To make a double click, or a retry after a lost response, a replay instead
 of a second attempt, pass the same `idempotencyKey` (the option
-`LineaEnvironmentClient` accepts) every time you submit the same intent:
+`LineaEnvironment` accepts) every time you submit the same intent:
 
 ```ts
-await client.decide(
+await client.approvalRequests.decide(
   approvalRequestId,
   { decision: "approved" },
   { idempotencyKey: `decide:${approvalRequestId}:approved` }
@@ -108,11 +109,11 @@ an opaque key identifier and public JWK; private key material must remain in
 the platform key store. `fetch` and `crypto` can also be injected when they
 are not available on `globalThis`.
 
-`session()` returns public metadata or `undefined`; it never returns the
+`session.get()` returns public metadata or `undefined`; it never returns the
 opaque token or proof key. Expired, revoked, or terminally rejected sessions
-are removed with their proof key. Call `revoke()` for explicit sign-out.
+are removed with their proof key. Call `session.revoke()` for explicit sign-out.
 
-`streamEvents()` uses authenticated streaming fetch, resumes with
+`events.stream()` uses authenticated streaming fetch, resumes with
 `Last-Event-ID`, and emits `{ kind: "reconciled" }` after an expired cursor.
 Replace the relevant local approval snapshot with that authoritative list
 before processing later events. Event notifications are hints and must not be
@@ -141,10 +142,10 @@ once, at creation time — store it somewhere safe.
 Every key is minted with an explicit list of scopes and a lifetime of 1–365
 days (`POST /v1/api-keys` with `{ name, scopes, expiresInDays }`). Grant only
 what the integration calls: `workflows:read`/`workflows:write` for
-`linea.workflows`, `executions:start` for `workflows.run`, `executions:read`
+`linea.workflows`, `executions:start` for `executions.start`, `executions:read`
 for `linea.executions`, `signals:read`/`signals:write` for signals. `connections:admin` lets a key list shared Connections and
 their authorities and grant End User access; revoking access and assigning
-reviewers stay session-only, and `LineaConnectionAdminClient` does not use
+reviewers stay session-only, and `LineaOperator` does not use
 keys yet. A key also stops working when the admin who minted it leaves the
 workspace or loses the admin role.
 
@@ -160,7 +161,13 @@ const linea = new Linea({ apiKey: process.env.LINEA_API_KEY! })
 ```
 
 Methods are grouped by resource: `linea.workflows`, `linea.executions`,
-`linea.signals`, `linea.regressions` and `linea.auditEvents`.
+`linea.signals`, `linea.regressions` and `linea.auditEvents`. Every client
+follows the same shape, so the same operation has the same name on each:
+`executions.start`, `executions.get`, `conversations.create`, `auditEvents.list`.
+Method names come from one verb list: `create`, `get`, `list`, `update`,
+`replace`, `archive`, `start`, `wait`, `cancel`, `provision`, `decide`,
+`resolve`, `revoke` and `count`, plus `grant`, `assign`, `launch`, `open`,
+`stream` and `complete` where nothing in that list fits.
 
 ### Create a Workflow
 
@@ -182,7 +189,7 @@ const workflow = await linea.workflows.create({
 })
 
 await linea.workflows.update(workflow.id, { description: "Routes tickets" })
-await linea.workflows.saveDraft(workflow.id, nextGraph)
+await linea.workflows.replaceDraft(workflow.id, nextGraph)
 const version = await linea.workflows.createVersion(workflow.id, {
   graph: nextGraph,
   message: "Add the triage agent",
@@ -195,19 +202,20 @@ workspace admin, so they happen in the dashboard, not through an API key.
 ### Run a Workflow and wait for the result
 
 ```ts
-const execution = await linea.workflows.run(workflow.id, {
+const execution = await linea.executions.start(workflow.id, {
   input: { ticketId: "T-123" },
 })
 const { execution: finished, steps } = await linea.executions.wait(execution.id)
 console.log(finished.status, steps.length)
 ```
 
-`run` starts the version bound to the dev Environment. `wait` polls every
+`executions.start` starts the version bound to the dev Environment. `wait` polls every
 second until the execution succeeds, fails or is cancelled, and throws
 `LineaTimeoutError` after five minutes; both are set with
 `{ intervalMs, timeoutMs }`.
 
-Pass `idempotencyKey` to `run` to send an `Idempotency-Key` header. The client
+Pass `idempotencyKey` in the options argument of `executions.start` to send an
+`Idempotency-Key` header. The client
 does not retry, so reuse the key yourself when repeating a run whose response
 was lost. Responses from `workflows`, `executions` and `signals` are checked
 against their schemas; one that does not match throws `LineaProtocolError`.
@@ -218,18 +226,18 @@ Production starts use an Environment key from the Environment's
 **Backend keys** tab, and the Workflow binding must allow backend starts.
 
 ```ts
-import { LineaEnvironmentClient, environmentKey } from "@linealabs/sdk"
+import { LineaEnvironment, environmentKey } from "@linealabs/sdk"
 
-const production = new LineaEnvironmentClient({
+const production = new LineaEnvironment({
   environmentId: "env_123",
   environmentKey: environmentKey(process.env.LINEA_ENVIRONMENT_KEY!),
 })
-const started = await production.startExecution({
+const started = await production.executions.start({
   workflowId: "wf_123",
   externalSubjectId: "user_123",
   input: { ticketId: "T-123" },
 })
-const result = await production.waitForExecution(started.id)
+const result = await production.executions.wait(started.id)
 console.log(result.status, result.output)
 ```
 
@@ -257,28 +265,30 @@ const detail = await linea.signals.get(signals[0]!.id)
 await linea.signals.resolve(detail.id)
 ```
 
-## Connection admin client
+## Operator client
 
-`LineaConnectionAdminClient` authenticates with a workspace **session
+`LineaOperator` authenticates with a workspace **session
 cookie**, not an API key, so it acts as the signed-in admin. Use it for local
 scripts and tooling you run yourself, not as a long-lived credential in a
 deployed service. Import it from `@linealabs/sdk/server`; it refuses to be
 constructed in a browser.
 
 ```ts
-import { LineaConnectionAdminClient } from "@linealabs/sdk/server"
+import { LineaOperator } from "@linealabs/sdk/server"
 
-const admin = new LineaConnectionAdminClient({
+const admin = new LineaOperator({
   environmentId: "env_123",
   sessionCookie: process.env.LINEA_SESSION_COOKIE!,
 })
-const connections = await admin.listConnections()
+const connections = await admin.connections.list()
 ```
 
 ## Error handling
 
-Workspace and Environment calls throw one of four error types — never a raw
-`fetch` error:
+Every error the SDK throws on purpose extends `LineaError`, from both the
+workspace and Environment classes below and the End-User classes further down,
+so one `instanceof LineaError` check handles either. Workspace and Environment
+calls throw one of four error types — never a raw `fetch` error:
 
 - `LineaApiError` — a non-2xx status, or (on `Linea` workspace helpers) a
   2xx body that is empty or not JSON
@@ -319,11 +329,13 @@ try {
 }
 ```
 
-The End-User client (`@linealabs/sdk/user`) throws a separate
+The End-User client (`@linealabs/sdk/user`) throws a parallel set:
 `LineaUserApiError`, `LineaUserNetworkError`, `LineaUserProtocolError`, and
-`LineaUserSessionError` hierarchy. Those classes are not exported from
-`@linealabs/sdk`. They are not the same objects as the workspace errors, so
-`instanceof` fails if the app has two copies of the package.
+`LineaUserSessionError`. Those classes are exported from `@linealabs/sdk/user`,
+not from `@linealabs/sdk`, and they are not subclasses of the workspace errors,
+so `error instanceof LineaApiError` does not match them. Catch `LineaError`
+(exported from both entry points) to handle either set; `instanceof` fails if
+the app has two copies of the package.
 
 ## Cancellation and deadlines
 
@@ -332,7 +344,7 @@ argument (an options bag, next to `idempotencyKey` where a method has one):
 
 ```ts
 const controller = new AbortController()
-const execution = await env.getExecution(id, {
+const execution = await env.executions.get(id, {
   signal: controller.signal,
   timeoutMs: 10_000,
 })
@@ -346,13 +358,13 @@ const execution = await env.getExecution(id, {
   aborted and the call rejects with `LineaNetworkError` (or
   `LineaUserNetworkError`) whose `cause.name` is `TimeoutError`.
 - Neither has a default, so a call that sets neither behaves as it did before.
-- `executions.wait` and `waitForExecution` also accept `signal`. When the wait
+- `executions.wait` also accepts `signal`. When the wait
   times out or is aborted, the status read still in flight is aborted too.
 
 ## Newer API versions
 
 The API can add fields and event types at any time. Every client ignores fields it
-does not know, `streamEvents` skips event types it does not know, and
+does not know, `events.stream` skips event types it does not know, and
 `verifyWebhook` accepts them with a null `envelope`:
 
 ```ts
@@ -362,13 +374,13 @@ if (webhook.envelope) await handle(webhook.envelope)
 return new Response(null, { status: 204 })
 ```
 
-`listWebhookDeliveries` uses the same rule. It returns
+`webhookDeliveries.list` uses the same rule. It returns
 `ReceivedWebhookDelivery` (`envelope` may be null), not protocol
 `WebhookDelivery`, whose envelope is always present.
 
 ## A note on `costMicros`
 
-`Execution.costMicros` and `ExecutionStep.costMicros` are Postgres `bigint`
+`WorkspaceExecution.costMicros` and `WorkspaceExecutionStep.costMicros` are Postgres `bigint`
 columns that arrive over JSON as **decimal strings**, not numbers (JSON has
 no native 64-bit integer type). Convert before doing arithmetic:
 
@@ -379,7 +391,7 @@ const dollars = Number(BigInt(execution.costMicros)) / 1_000_000
 ## Current limitations
 
 - `Linea` helpers that use the workspace request path (`workflows`,
-  `executions`, `signals`, including `workflows.run`) do not retry.
+  `executions`, `signals`, including `executions.start`) do not retry.
   Retrying a non-idempotent start risks a duplicate execution, so that is
   left to the caller. `ServerTransport` (Environment and Connection-admin
   clients, plus `linea.regressions` and `linea.auditEvents`) retries GET

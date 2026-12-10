@@ -17,7 +17,7 @@ import {
 } from "../resources/conversation"
 import { endUserSessionHeadersSchema } from "../resources/end-user-authorization"
 import {
-  publicExecutionSchema,
+  executionSchema,
   startEnvironmentExecutionSchema,
   startEndUserExecutionSchema,
 } from "../resources/execution"
@@ -155,7 +155,7 @@ export const startEnvironmentExecutionOperation = {
     headers: environmentMutationHeadersSchema,
     body: startEnvironmentExecutionSchema,
   },
-  response: { status: 202, body: publicExecutionSchema },
+  response: { status: 202, body: executionSchema },
   errors: startErrors,
 } as const satisfies OperationDefinition
 
@@ -171,7 +171,7 @@ export const getEnvironmentExecutionOperation = {
     headers: environmentHeadersSchema,
     body: z.undefined(),
   },
-  response: { status: 200, body: publicExecutionSchema },
+  response: { status: 200, body: executionSchema },
   errors: runtimeErrors,
 } as const satisfies OperationDefinition
 
@@ -187,7 +187,7 @@ export const cancelEnvironmentExecutionOperation = {
     headers: idempotencyHeadersSchema.merge(environmentHeadersSchema),
     body: z.undefined(),
   },
-  response: { status: 200, body: publicExecutionSchema },
+  response: { status: 200, body: executionSchema },
   errors: [
     ...runtimeErrors,
     "execution_not_cancellable",
@@ -294,7 +294,7 @@ export const startEndUserExecutionOperation = {
     headers: endUserMutationHeadersSchema,
     body: startEndUserExecutionSchema,
   },
-  response: { status: 202, body: publicExecutionSchema },
+  response: { status: 202, body: executionSchema },
   errors: [
     ...startErrors,
     "session_expired",
@@ -315,6 +315,6 @@ export const getEndUserExecutionOperation = {
     headers: endUserSessionHeadersSchema,
     body: z.undefined(),
   },
-  response: { status: 200, body: publicExecutionSchema },
+  response: { status: 200, body: executionSchema },
   errors: endUserErrors,
 } as const satisfies OperationDefinition

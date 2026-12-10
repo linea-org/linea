@@ -22,7 +22,7 @@ const workspaceKeyOrSessionCaller =
 function environmentSdk(method: string): OperationSdkCoverage {
   return {
     importPath: "@linealabs/sdk/server",
-    client: "LineaEnvironmentClient",
+    client: "LineaEnvironment",
     method,
   }
 }
@@ -30,7 +30,7 @@ function environmentSdk(method: string): OperationSdkCoverage {
 function userSdk(method: string): OperationSdkCoverage {
   return {
     importPath: "@linealabs/sdk/user",
-    client: "LineaUserClient",
+    client: "LineaUser",
     method,
   }
 }
@@ -53,8 +53,8 @@ export const operationMetadata = {
     events: none,
     sdk: {
       importPath: "@linealabs/sdk/server",
-      client: "LineaConnectionAdminClient",
-      method: "listConnections",
+      client: "LineaOperator",
+      method: "connections.list",
     },
   },
   createGithubInstallationConnection: {
@@ -67,8 +67,8 @@ export const operationMetadata = {
     events: none,
     sdk: {
       importPath: "@linealabs/sdk/server",
-      client: "LineaConnectionAdminClient",
-      method: "createGithubInstallation",
+      client: "LineaOperator",
+      method: "connections.createGithubInstallation",
     },
   },
   getConnectionAuthorities: {
@@ -81,8 +81,8 @@ export const operationMetadata = {
     events: none,
     sdk: {
       importPath: "@linealabs/sdk/server",
-      client: "LineaConnectionAdminClient",
-      method: "getAuthorities",
+      client: "LineaOperator",
+      method: "connections.getAuthorities",
     },
   },
   grantConnectionAccess: {
@@ -95,8 +95,8 @@ export const operationMetadata = {
     events: none,
     sdk: {
       importPath: "@linealabs/sdk/server",
-      client: "LineaConnectionAdminClient",
-      method: "grantAccess",
+      client: "LineaOperator",
+      method: "connections.grantAccess",
     },
   },
   revokeConnectionAccess: {
@@ -109,8 +109,8 @@ export const operationMetadata = {
     events: none,
     sdk: {
       importPath: "@linealabs/sdk/server",
-      client: "LineaConnectionAdminClient",
-      method: "revokeAccess",
+      client: "LineaOperator",
+      method: "connections.revokeAccess",
     },
   },
   assignConnectionReviewer: {
@@ -123,8 +123,8 @@ export const operationMetadata = {
     events: none,
     sdk: {
       importPath: "@linealabs/sdk/server",
-      client: "LineaConnectionAdminClient",
-      method: "assignReviewer",
+      client: "LineaOperator",
+      method: "connections.assignReviewer",
     },
   },
   revokeConnectionReviewer: {
@@ -137,8 +137,8 @@ export const operationMetadata = {
     events: none,
     sdk: {
       importPath: "@linealabs/sdk/server",
-      client: "LineaConnectionAdminClient",
-      method: "revokeReviewer",
+      client: "LineaOperator",
+      method: "connections.revokeReviewer",
     },
   },
   revokeSharedConnection: {
@@ -151,8 +151,8 @@ export const operationMetadata = {
     events: none,
     sdk: {
       importPath: "@linealabs/sdk/server",
-      client: "LineaConnectionAdminClient",
-      method: "revokeConnection",
+      client: "LineaOperator",
+      method: "connections.revoke",
     },
   },
   listEnvironmentConnectorAuditEvents: {
@@ -162,7 +162,7 @@ export const operationMetadata = {
     rateLimit: environmentKeyRead,
     pagination: cursorPagination,
     events: none,
-    sdk: environmentSdk("listAuditEvents"),
+    sdk: environmentSdk("auditEvents.list"),
   },
   listWorkspaceConnectorAuditEvents: {
     purpose: "List redacted connector audit events for one workspace.",
@@ -180,7 +180,7 @@ export const operationMetadata = {
     rateLimit: platformProtection,
     pagination: cursorPagination,
     events: none,
-    sdk: userSdk("listAuditEvents"),
+    sdk: userSdk("auditEvents.list"),
   },
   launchConnectionAuthorization: {
     purpose:
@@ -190,7 +190,7 @@ export const operationMetadata = {
     rateLimit: platformProtection,
     pagination: none,
     events: none,
-    sdk: userSdk("launchConnectionAuthorization"),
+    sdk: userSdk("connections.launchAuthorization"),
   },
   startConnectionAuthorization: {
     purpose: "Start provider authorization for an End User's Connection.",
@@ -199,7 +199,7 @@ export const operationMetadata = {
     rateLimit: platformProtection,
     pagination: none,
     events: none,
-    sdk: userSdk("startConnectionAuthorization"),
+    sdk: userSdk("connections.startAuthorization"),
   },
   getConnectionAuthorization: {
     purpose: "Inspect the bounded result of provider authorization.",
@@ -208,7 +208,7 @@ export const operationMetadata = {
     rateLimit: platformProtection,
     pagination: none,
     events: none,
-    sdk: userSdk("getConnectionAuthorization"),
+    sdk: userSdk("connections.getAuthorization"),
   },
   listConnections: {
     purpose: "List the End User's Environment-scoped Connections.",
@@ -217,7 +217,7 @@ export const operationMetadata = {
     rateLimit: platformProtection,
     pagination: cursorPagination,
     events: none,
-    sdk: userSdk("listConnections"),
+    sdk: userSdk("connections.list"),
   },
   getConnection: {
     purpose: "Inspect one End User Connection without provider credentials.",
@@ -226,7 +226,7 @@ export const operationMetadata = {
     rateLimit: platformProtection,
     pagination: none,
     events: none,
-    sdk: userSdk("getConnection"),
+    sdk: userSdk("connections.get"),
   },
   startConnectionScopeUpgrade: {
     purpose:
@@ -236,7 +236,7 @@ export const operationMetadata = {
     rateLimit: platformProtection,
     pagination: none,
     events: none,
-    sdk: userSdk("startConnectionScopeUpgrade"),
+    sdk: userSdk("connections.startScopeUpgrade"),
   },
   listConnectionUses: {
     purpose: "List recent redacted terminal uses of one Connection.",
@@ -245,7 +245,7 @@ export const operationMetadata = {
     rateLimit: platformProtection,
     pagination: cursorPagination,
     events: none,
-    sdk: userSdk("listConnectionUses"),
+    sdk: userSdk("connections.listUses"),
   },
   revokeConnection: {
     purpose: "Revoke one End User Connection and remove its active credential.",
@@ -254,7 +254,7 @@ export const operationMetadata = {
     rateLimit: platformProtection,
     pagination: none,
     events: none,
-    sdk: userSdk("revokeConnection"),
+    sdk: userSdk("connections.revoke"),
   },
   startEndUserAuthorization: {
     purpose: "Start an OIDC authorization with PKCE for an End User.",
@@ -263,7 +263,7 @@ export const operationMetadata = {
     rateLimit: "30 requests per client IP each minute.",
     pagination: none,
     events: none,
-    sdk: userSdk("startAuthorization"),
+    sdk: userSdk("session.startAuthorization"),
   },
   exchangeEndUserAuthorization: {
     purpose:
@@ -273,7 +273,7 @@ export const operationMetadata = {
     rateLimit: "60 requests per client IP each minute.",
     pagination: none,
     events: none,
-    sdk: userSdk("completeAuthorization"),
+    sdk: userSdk("session.completeAuthorization"),
   },
   createEndUserSession: {
     purpose: "Create a proof-bound End-User Session from an identity exchange.",
@@ -283,7 +283,7 @@ export const operationMetadata = {
       "10 requests per client IP and 10 sessions per External Subject within an Environment each minute.",
     pagination: none,
     events: none,
-    sdk: userSdk("completeAuthorization"),
+    sdk: userSdk("session.completeAuthorization"),
   },
   revokeEndUserSession: {
     purpose: "Revoke the current End-User Session.",
@@ -292,7 +292,7 @@ export const operationMetadata = {
     rateLimit: platformProtection,
     pagination: none,
     events: none,
-    sdk: userSdk("revoke"),
+    sdk: userSdk("session.revoke"),
   },
   provisionEnvironmentSubject: {
     purpose: "Provision or retrieve an External Subject in an Environment.",
@@ -301,7 +301,7 @@ export const operationMetadata = {
     rateLimit: environmentKeyWrite,
     pagination: none,
     events: none,
-    sdk: environmentSdk("provisionSubject"),
+    sdk: environmentSdk("subjects.provision"),
   },
   createEnvironmentConversation: {
     purpose:
@@ -312,7 +312,7 @@ export const operationMetadata = {
     rateLimit: environmentKeyWrite,
     pagination: none,
     events: none,
-    sdk: environmentSdk("createConversation"),
+    sdk: environmentSdk("conversations.create"),
   },
   listEnvironmentConversations: {
     purpose: "List Conversations visible to an Environment.",
@@ -321,7 +321,7 @@ export const operationMetadata = {
     rateLimit: environmentKeyRead,
     pagination: cursorPagination,
     events: none,
-    sdk: environmentSdk("listConversations"),
+    sdk: environmentSdk("conversations.list"),
   },
   getEnvironmentConversation: {
     purpose: "Get one Conversation visible to an Environment.",
@@ -330,7 +330,7 @@ export const operationMetadata = {
     rateLimit: environmentKeyRead,
     pagination: none,
     events: none,
-    sdk: environmentSdk("getConversation"),
+    sdk: environmentSdk("conversations.get"),
   },
   startEnvironmentExecution: {
     purpose: "Start an Execution through an Environment workflow binding.",
@@ -340,7 +340,7 @@ export const operationMetadata = {
     rateLimit: environmentKeyWrite,
     pagination: none,
     events: "May emit execution and approval events and configured webhooks.",
-    sdk: environmentSdk("startExecution"),
+    sdk: environmentSdk("executions.start"),
   },
   getEnvironmentExecution: {
     purpose: "Get one Execution visible to an Environment.",
@@ -349,7 +349,7 @@ export const operationMetadata = {
     rateLimit: environmentKeyRead,
     pagination: none,
     events: none,
-    sdk: environmentSdk("getExecution"),
+    sdk: environmentSdk("executions.get"),
   },
   cancelEnvironmentExecution: {
     purpose: "Cancel a cancellable Environment Execution.",
@@ -360,7 +360,7 @@ export const operationMetadata = {
     pagination: none,
     events:
       "May emit execution and approval cancellation events and configured webhooks.",
-    sdk: environmentSdk("cancelExecution"),
+    sdk: environmentSdk("executions.cancel"),
   },
   createEndUserConversation: {
     purpose: "Create an isolated Conversation for the authenticated End User.",
@@ -370,7 +370,7 @@ export const operationMetadata = {
     rateLimit: "20 Conversations per External Subject each minute.",
     pagination: none,
     events: none,
-    sdk: userSdk("createConversation"),
+    sdk: userSdk("conversations.create"),
   },
   listEndUserConversations: {
     purpose: "List Conversations owned by the authenticated End User.",
@@ -379,7 +379,7 @@ export const operationMetadata = {
     rateLimit: platformProtection,
     pagination: cursorPagination,
     events: none,
-    sdk: userSdk("listConversations"),
+    sdk: userSdk("conversations.list"),
   },
   getEndUserConversation: {
     purpose: "Get one Conversation owned by the authenticated End User.",
@@ -388,7 +388,7 @@ export const operationMetadata = {
     rateLimit: platformProtection,
     pagination: none,
     events: none,
-    sdk: userSdk("getConversation"),
+    sdk: userSdk("conversations.get"),
   },
   createEndUserMessage: {
     purpose: "Append a message to an End User's Conversation.",
@@ -398,7 +398,7 @@ export const operationMetadata = {
     rateLimit: "60 messages per End-User Session each minute.",
     pagination: none,
     events: none,
-    sdk: userSdk("sendMessage"),
+    sdk: userSdk("messages.create"),
   },
   listEndUserMessages: {
     purpose: "List messages in an End User's Conversation.",
@@ -407,7 +407,7 @@ export const operationMetadata = {
     rateLimit: platformProtection,
     pagination: cursorPagination,
     events: none,
-    sdk: userSdk("listMessages"),
+    sdk: userSdk("messages.list"),
   },
   startEndUserExecution: {
     purpose: "Start an Execution for the authenticated End User.",
@@ -417,7 +417,7 @@ export const operationMetadata = {
     rateLimit: "10 Executions per External Subject each minute.",
     pagination: none,
     events: "May emit execution and approval events and configured webhooks.",
-    sdk: userSdk("startExecution"),
+    sdk: userSdk("executions.start"),
   },
   getEndUserExecution: {
     purpose: "Get one Execution owned by the authenticated End User.",
@@ -426,7 +426,7 @@ export const operationMetadata = {
     rateLimit: platformProtection,
     pagination: none,
     events: none,
-    sdk: userSdk("getExecution"),
+    sdk: userSdk("executions.get"),
   },
   listEndUserApprovalRequests: {
     purpose: "List Approval Requests assigned to the authenticated End User.",
@@ -435,7 +435,7 @@ export const operationMetadata = {
     rateLimit: platformProtection,
     pagination: cursorPagination,
     events: none,
-    sdk: userSdk("listApprovalRequests"),
+    sdk: userSdk("approvalRequests.list"),
   },
   getEndUserApprovalRequest: {
     purpose: "Get one Approval Request assigned to the authenticated End User.",
@@ -444,7 +444,7 @@ export const operationMetadata = {
     rateLimit: platformProtection,
     pagination: none,
     events: none,
-    sdk: userSdk("getApprovalRequest"),
+    sdk: userSdk("approvalRequests.get"),
   },
   decideEndUserApprovalRequest: {
     purpose: "Record an immutable decision for an End User's Approval Request.",
@@ -454,7 +454,7 @@ export const operationMetadata = {
     rateLimit: platformProtection,
     pagination: none,
     events: "Emits approval_request.decided and its configured webhook.",
-    sdk: userSdk("decide"),
+    sdk: userSdk("approvalRequests.decide"),
   },
   listPendingActionIntents: {
     purpose: "List pending Action Intents owned by the authenticated End User.",
@@ -463,7 +463,7 @@ export const operationMetadata = {
     rateLimit: platformProtection,
     pagination: cursorPagination,
     events: none,
-    sdk: userSdk("listPendingActionIntents"),
+    sdk: userSdk("pendingActionIntents.list"),
   },
   streamEndUserEvents: {
     purpose:
@@ -475,7 +475,7 @@ export const operationMetadata = {
       "Resume with Last-Event-ID; an expired cursor returns event_cursor_expired.",
     events:
       "Streams the event types selected by the eventType query parameter.",
-    sdk: userSdk("streamEvents"),
+    sdk: userSdk("events.stream"),
   },
   listWebhookDeliveries: {
     purpose: "List webhook delivery attempts for an Environment.",
@@ -484,7 +484,7 @@ export const operationMetadata = {
     rateLimit: environmentKeyRead,
     pagination: cursorPagination,
     events: none,
-    sdk: environmentSdk("listWebhookDeliveries"),
+    sdk: environmentSdk("webhookDeliveries.list"),
   },
   listRegressionCases: {
     purpose: "List saved Regression Cases for a Workflow.",

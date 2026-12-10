@@ -83,6 +83,6 @@ export type CreateEnvironmentConversation = z.input<
 export type CreateEndUserConversation = z.input<
   typeof createEndUserConversationSchema
 >
-export type ConversationProjection = z.infer<typeof conversationSchema>
+export type Conversation = z.infer<typeof conversationSchema>
 export type CreateMessage = z.infer<typeof createMessageSchema>
-export type MessageProjection = z.infer<typeof messageSchema>
+export type Message = z.infer<typeof messageSchema>

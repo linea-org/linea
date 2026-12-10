@@ -1,15 +1,18 @@
 export {
-  LineaUserClient,
-  type IdempotencyOptions,
-  type LineaUserClientOptions,
+  LineaUser,
+  type LineaUserOptions,
   type LineaUserSession,
-  type StartAuthorizationInput,
-  type CompleteAuthorizationInput,
+  type StartSessionAuthorization,
+  type CompleteSessionAuthorization,
   type StreamEventsOptions,
   type UserEventUpdate,
-} from "./user-client.js"
-export { LineaExecutionHandle } from "./execution-handle.js"
-export type { RequestOptions } from "../http/request-control.js"
+} from "./user.js"
+export { ExecutionHandle } from "./execution-handle.js"
+export type {
+  IdempotencyOptions,
+  RequestOptions,
+} from "../http/request-control.js"
+export { LineaError } from "../http/errors.js"
 export {
   LineaUserApiError,
   LineaUserNetworkError,
@@ -33,14 +36,14 @@ export type {
   ListConnectionUsesQuery,
   PendingActionIntent,
   ListPendingActionIntentsQuery,
-  ConversationProjection,
+  Conversation,
   CreateEndUserConversation,
   CreateMessage,
   DecideApprovalRequest,
   EndUserAuthorizationResponse,
   EndUserConnectorAuditEvent,
-  MessageProjection,
-  PublicExecution,
+  Message,
+  Execution,
   StartConnectionAuthorization,
   StartConnectionScopeUpgrade,
   StartEndUserExecution,

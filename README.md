@@ -87,7 +87,7 @@ import { Linea } from "@linealabs/sdk"
 
 const linea = new Linea({ apiKey: process.env.LINEA_API_KEY! })
 
-const execution = await linea.workflows.run("wf_123", {
+const execution = await linea.executions.start("wf_123", {
   input: { ticketId: "T-123" },
 })
 const { execution: finished, steps } = await linea.executions.wait(execution.id)
@@ -121,8 +121,8 @@ them ships a mock API.
 | Example                                                 | What it shows                                                                       |
 | ------------------------------------------------------- | ----------------------------------------------------------------------------------- |
 | [`company-app`](examples/company-app)                   | A server that starts an Agent through an Environment key and a page that follows it |
-| [`sdk-browser`](examples/sdk-browser)                   | `LineaUserClient` from plain browser code: sign in, connect GitHub, decide          |
-| [`sdk-react`](examples/sdk-react)                       | The same flow with `@linealabs/sdk-react` hooks and `ApprovalRequest`               |
+| [`sdk-browser`](examples/sdk-browser)                   | `LineaUser` from plain browser code: sign in, connect GitHub, decide                |
+| [`sdk-react`](examples/sdk-react)                       | The same flow with `@linealabs/sdk-react` hooks and `ApprovalRequestCard`           |
 | [`sdk-react-copilotkit`](examples/sdk-react-copilotkit) | `CopilotKitApprovalAction` mounted in an existing CopilotKit app                    |
 
 How to run them, and what each needs, is in the [examples README](examples).

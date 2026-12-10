@@ -6,7 +6,7 @@ import {
   type ReceivedWebhook,
 } from "./events/received-webhook.js"
 
-export type VerifyWebhookSignatureInput = {
+export type VerifyWebhookOptions = {
   body: Uint8Array
   eventId: string
   timestamp: string
@@ -18,7 +18,7 @@ export type VerifyWebhookSignatureInput = {
   timestampToleranceSeconds: number
 }
 
-export type WebhookVerificationResult =
+export type WebhookSignatureVerification =
   { valid: true; secret: "current" | "previous" } | { valid: false }
 
 export type VerifiedWebhook = {
@@ -66,8 +66,8 @@ function matches(
 }
 
 export function verifyWebhookSignature(
-  input: VerifyWebhookSignatureInput
-): WebhookVerificationResult {
+  input: VerifyWebhookOptions
+): WebhookSignatureVerification {
   if (
     !Number.isInteger(input.timestampToleranceSeconds) ||
     input.timestampToleranceSeconds < 1 ||
@@ -108,7 +108,7 @@ export function verifyWebhookSignature(
 }
 
 export function verifyWebhook(
-  input: VerifyWebhookSignatureInput
+  input: VerifyWebhookOptions
 ): WebhookVerification {
   if (!eventIdSchema.safeParse(input.eventId).success) {
     return { valid: false, reason: "event_id_invalid" }

@@ -87,7 +87,7 @@ A feature is not removed without notice. To deprecate something:
 
 1. Mark it `@deprecated` in the TypeScript doc comment. Say what replaces it and
    the version that deprecates it, for example
-   `@deprecated Since 0.4.0. Use workflows.run instead.`
+   `@deprecated Since 0.4.0. Use executions.start instead.`
 2. For an HTTP API field or operation, set `deprecated: true` in the OpenAPI
    description and start its description with `Deprecated.`
 3. Add a changeset that says so, which puts it in the changelog.

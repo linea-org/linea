@@ -16,7 +16,7 @@ List shared Environment Connections.
 - Rate limits: No operation-specific limit; platform protections apply.
 - Pagination or event resumption: None.
 - Emitted events/webhooks: None.
-- SDK method: `LineaConnectionAdminClient.listConnections` from `@linealabs/sdk/server`
+- SDK method: `LineaOperator.connections.list` from `@linealabs/sdk/server`
 
 ### Request
 
@@ -176,9 +176,9 @@ Status: `200`
 ### TypeScript
 
 ```ts
-import { LineaConnectionAdminClient } from "@linealabs/sdk/server"
+import { LineaOperator } from "@linealabs/sdk/server"
 
-await client.listConnections(/* typed arguments */)
+await client.connections.list(/* typed arguments */)
 ```
 
 ### cURL
@@ -202,7 +202,7 @@ Administer shared Connection authority.
 - Rate limits: No operation-specific limit; platform protections apply.
 - Pagination or event resumption: None.
 - Emitted events/webhooks: None.
-- SDK method: `LineaConnectionAdminClient.createGithubInstallation` from `@linealabs/sdk/server`
+- SDK method: `LineaOperator.connections.createGithubInstallation` from `@linealabs/sdk/server`
 
 ### Request
 
@@ -402,9 +402,9 @@ Status: `201`
 ### TypeScript
 
 ```ts
-import { LineaConnectionAdminClient } from "@linealabs/sdk/server"
+import { LineaOperator } from "@linealabs/sdk/server"
 
-await client.createGithubInstallation(/* typed arguments */)
+await client.connections.createGithubInstallation(/* typed arguments */)
 ```
 
 ### cURL
@@ -425,7 +425,7 @@ Inspect shared Connection requester grants and reviewer assignments.
 - Rate limits: No operation-specific limit; platform protections apply.
 - Pagination or event resumption: None.
 - Emitted events/webhooks: None.
-- SDK method: `LineaConnectionAdminClient.getAuthorities` from `@linealabs/sdk/server`
+- SDK method: `LineaOperator.connections.getAuthorities` from `@linealabs/sdk/server`
 
 ### Request
 
@@ -575,9 +575,9 @@ Status: `200`
 ### TypeScript
 
 ```ts
-import { LineaConnectionAdminClient } from "@linealabs/sdk/server"
+import { LineaOperator } from "@linealabs/sdk/server"
 
-await client.getAuthorities(/* typed arguments */)
+await client.connections.getAuthorities(/* typed arguments */)
 ```
 
 ### cURL
@@ -601,7 +601,7 @@ Administer shared Connection authority.
 - Rate limits: No operation-specific limit; platform protections apply.
 - Pagination or event resumption: None.
 - Emitted events/webhooks: None.
-- SDK method: `LineaConnectionAdminClient.grantAccess` from `@linealabs/sdk/server`
+- SDK method: `LineaOperator.connections.grantAccess` from `@linealabs/sdk/server`
 
 ### Request
 
@@ -717,9 +717,9 @@ Status: `201`
 ### TypeScript
 
 ```ts
-import { LineaConnectionAdminClient } from "@linealabs/sdk/server"
+import { LineaOperator } from "@linealabs/sdk/server"
 
-await client.grantAccess(/* typed arguments */)
+await client.connections.grantAccess(/* typed arguments */)
 ```
 
 ### cURL
@@ -745,7 +745,7 @@ Administer shared Connection authority.
 - Rate limits: No operation-specific limit; platform protections apply.
 - Pagination or event resumption: None.
 - Emitted events/webhooks: None.
-- SDK method: `LineaConnectionAdminClient.revokeAccess` from `@linealabs/sdk/server`
+- SDK method: `LineaOperator.connections.revokeAccess` from `@linealabs/sdk/server`
 
 ### Request
 
@@ -853,9 +853,9 @@ Status: `200`
 ### TypeScript
 
 ```ts
-import { LineaConnectionAdminClient } from "@linealabs/sdk/server"
+import { LineaOperator } from "@linealabs/sdk/server"
 
-await client.revokeAccess(/* typed arguments */)
+await client.connections.revokeAccess(/* typed arguments */)
 ```
 
 ### cURL
@@ -876,7 +876,7 @@ Administer shared Connection authority.
 - Rate limits: No operation-specific limit; platform protections apply.
 - Pagination or event resumption: None.
 - Emitted events/webhooks: None.
-- SDK method: `LineaConnectionAdminClient.assignReviewer` from `@linealabs/sdk/server`
+- SDK method: `LineaOperator.connections.assignReviewer` from `@linealabs/sdk/server`
 
 ### Request
 
@@ -992,9 +992,9 @@ Status: `201`
 ### TypeScript
 
 ```ts
-import { LineaConnectionAdminClient } from "@linealabs/sdk/server"
+import { LineaOperator } from "@linealabs/sdk/server"
 
-await client.assignReviewer(/* typed arguments */)
+await client.connections.assignReviewer(/* typed arguments */)
 ```
 
 ### cURL
@@ -1015,7 +1015,7 @@ Administer shared Connection authority.
 - Rate limits: No operation-specific limit; platform protections apply.
 - Pagination or event resumption: None.
 - Emitted events/webhooks: None.
-- SDK method: `LineaConnectionAdminClient.revokeReviewer` from `@linealabs/sdk/server`
+- SDK method: `LineaOperator.connections.revokeReviewer` from `@linealabs/sdk/server`
 
 ### Request
 
@@ -1123,9 +1123,9 @@ Status: `200`
 ### TypeScript
 
 ```ts
-import { LineaConnectionAdminClient } from "@linealabs/sdk/server"
+import { LineaOperator } from "@linealabs/sdk/server"
 
-await client.revokeReviewer(/* typed arguments */)
+await client.connections.revokeReviewer(/* typed arguments */)
 ```
 
 ### cURL
@@ -1146,7 +1146,7 @@ Administer shared Connection authority.
 - Rate limits: No operation-specific limit; platform protections apply.
 - Pagination or event resumption: None.
 - Emitted events/webhooks: None.
-- SDK method: `LineaConnectionAdminClient.revokeConnection` from `@linealabs/sdk/server`
+- SDK method: `LineaOperator.connections.revoke` from `@linealabs/sdk/server`
 
 ### Request
 
@@ -1308,9 +1308,9 @@ Status: `200`
 ### TypeScript
 
 ```ts
-import { LineaConnectionAdminClient } from "@linealabs/sdk/server"
+import { LineaOperator } from "@linealabs/sdk/server"
 
-await client.revokeConnection(/* typed arguments */)
+await client.connections.revoke(/* typed arguments */)
 ```
 
 ### cURL
@@ -1331,7 +1331,7 @@ List redacted connector audit events for one Environment.
 - Rate limits: Environment-key reads share 600 requests per key and 3,000 per workspace each minute.
 - Pagination or event resumption: Cursor pagination through limit and cursor query parameters.
 - Emitted events/webhooks: None.
-- SDK method: `LineaEnvironmentClient.listAuditEvents` from `@linealabs/sdk/server`
+- SDK method: `LineaEnvironment.auditEvents.list` from `@linealabs/sdk/server`
 
 ### Request
 
@@ -1616,9 +1616,9 @@ Status: `200`
 ### TypeScript
 
 ```ts
-import { LineaEnvironmentClient } from "@linealabs/sdk/server"
+import { LineaEnvironment } from "@linealabs/sdk/server"
 
-await client.listAuditEvents(/* typed arguments */)
+await client.auditEvents.list(/* typed arguments */)
 ```
 
 ### cURL
@@ -1949,7 +1949,7 @@ List connector audit events owned by the authenticated End User.
 - Rate limits: No operation-specific limit; platform protections apply.
 - Pagination or event resumption: Cursor pagination through limit and cursor query parameters.
 - Emitted events/webhooks: None.
-- SDK method: `LineaUserClient.listAuditEvents` from `@linealabs/sdk/user`
+- SDK method: `LineaUser.auditEvents.list` from `@linealabs/sdk/user`
 
 ### Request
 
@@ -2208,9 +2208,9 @@ Status: `200`
 ### TypeScript
 
 ```ts
-import { LineaUserClient } from "@linealabs/sdk/user"
+import { LineaUser } from "@linealabs/sdk/user"
 
-await client.listAuditEvents(/* typed arguments */)
+await client.auditEvents.list(/* typed arguments */)
 ```
 
 ### cURL
@@ -2231,7 +2231,7 @@ Bind provider authorization to the initiating browser and session.
 - Rate limits: No operation-specific limit; platform protections apply.
 - Pagination or event resumption: None.
 - Emitted events/webhooks: None.
-- SDK method: `LineaUserClient.launchConnectionAuthorization` from `@linealabs/sdk/user`
+- SDK method: `LineaUser.connections.launchAuthorization` from `@linealabs/sdk/user`
 
 ### Request
 
@@ -2348,9 +2348,9 @@ Status: `201`
 ### TypeScript
 
 ```ts
-import { LineaUserClient } from "@linealabs/sdk/user"
+import { LineaUser } from "@linealabs/sdk/user"
 
-await client.launchConnectionAuthorization(/* typed arguments */)
+await client.connections.launchAuthorization(/* typed arguments */)
 ```
 
 ### cURL
@@ -2371,7 +2371,7 @@ Start provider authorization for an End User's Connection.
 - Rate limits: No operation-specific limit; platform protections apply.
 - Pagination or event resumption: None.
 - Emitted events/webhooks: None.
-- SDK method: `LineaUserClient.startConnectionAuthorization` from `@linealabs/sdk/user`
+- SDK method: `LineaUser.connections.startAuthorization` from `@linealabs/sdk/user`
 
 ### Request
 
@@ -2495,9 +2495,9 @@ Status: `201`
 ### TypeScript
 
 ```ts
-import { LineaUserClient } from "@linealabs/sdk/user"
+import { LineaUser } from "@linealabs/sdk/user"
 
-await client.startConnectionAuthorization(/* typed arguments */)
+await client.connections.startAuthorization(/* typed arguments */)
 ```
 
 ### cURL
@@ -2518,7 +2518,7 @@ Inspect the bounded result of provider authorization.
 - Rate limits: No operation-specific limit; platform protections apply.
 - Pagination or event resumption: None.
 - Emitted events/webhooks: None.
-- SDK method: `LineaUserClient.getConnectionAuthorization` from `@linealabs/sdk/user`
+- SDK method: `LineaUser.connections.getAuthorization` from `@linealabs/sdk/user`
 
 ### Request
 
@@ -2677,9 +2677,9 @@ Status: `200`
 ### TypeScript
 
 ```ts
-import { LineaUserClient } from "@linealabs/sdk/user"
+import { LineaUser } from "@linealabs/sdk/user"
 
-await client.getConnectionAuthorization(/* typed arguments */)
+await client.connections.getAuthorization(/* typed arguments */)
 ```
 
 ### cURL
@@ -2700,7 +2700,7 @@ List the End User's Environment-scoped Connections.
 - Rate limits: No operation-specific limit; platform protections apply.
 - Pagination or event resumption: Cursor pagination through limit and cursor query parameters.
 - Emitted events/webhooks: None.
-- SDK method: `LineaUserClient.listConnections` from `@linealabs/sdk/user`
+- SDK method: `LineaUser.connections.list` from `@linealabs/sdk/user`
 
 ### Request
 
@@ -2903,9 +2903,9 @@ Status: `200`
 ### TypeScript
 
 ```ts
-import { LineaUserClient } from "@linealabs/sdk/user"
+import { LineaUser } from "@linealabs/sdk/user"
 
-await client.listConnections(/* typed arguments */)
+await client.connections.list(/* typed arguments */)
 ```
 
 ### cURL
@@ -2926,7 +2926,7 @@ Inspect one End User Connection without provider credentials.
 - Rate limits: No operation-specific limit; platform protections apply.
 - Pagination or event resumption: None.
 - Emitted events/webhooks: None.
-- SDK method: `LineaUserClient.getConnection` from `@linealabs/sdk/user`
+- SDK method: `LineaUser.connections.get` from `@linealabs/sdk/user`
 
 ### Request
 
@@ -3101,9 +3101,9 @@ Status: `200`
 ### TypeScript
 
 ```ts
-import { LineaUserClient } from "@linealabs/sdk/user"
+import { LineaUser } from "@linealabs/sdk/user"
 
-await client.getConnection(/* typed arguments */)
+await client.connections.get(/* typed arguments */)
 ```
 
 ### cURL
@@ -3124,7 +3124,7 @@ Start explicit provider authorization for a Connection scope upgrade or reauthor
 - Rate limits: No operation-specific limit; platform protections apply.
 - Pagination or event resumption: None.
 - Emitted events/webhooks: None.
-- SDK method: `LineaUserClient.startConnectionScopeUpgrade` from `@linealabs/sdk/user`
+- SDK method: `LineaUser.connections.startScopeUpgrade` from `@linealabs/sdk/user`
 
 ### Request
 
@@ -3250,9 +3250,9 @@ Status: `201`
 ### TypeScript
 
 ```ts
-import { LineaUserClient } from "@linealabs/sdk/user"
+import { LineaUser } from "@linealabs/sdk/user"
 
-await client.startConnectionScopeUpgrade(/* typed arguments */)
+await client.connections.startScopeUpgrade(/* typed arguments */)
 ```
 
 ### cURL
@@ -3273,7 +3273,7 @@ List recent redacted terminal uses of one Connection.
 - Rate limits: No operation-specific limit; platform protections apply.
 - Pagination or event resumption: Cursor pagination through limit and cursor query parameters.
 - Emitted events/webhooks: None.
-- SDK method: `LineaUserClient.listConnectionUses` from `@linealabs/sdk/user`
+- SDK method: `LineaUser.connections.listUses` from `@linealabs/sdk/user`
 
 ### Request
 
@@ -3464,9 +3464,9 @@ Status: `200`
 ### TypeScript
 
 ```ts
-import { LineaUserClient } from "@linealabs/sdk/user"
+import { LineaUser } from "@linealabs/sdk/user"
 
-await client.listConnectionUses(/* typed arguments */)
+await client.connections.listUses(/* typed arguments */)
 ```
 
 ### cURL
@@ -3487,7 +3487,7 @@ Revoke one End User Connection and remove its active credential.
 - Rate limits: No operation-specific limit; platform protections apply.
 - Pagination or event resumption: None.
 - Emitted events/webhooks: None.
-- SDK method: `LineaUserClient.revokeConnection` from `@linealabs/sdk/user`
+- SDK method: `LineaUser.connections.revoke` from `@linealabs/sdk/user`
 
 ### Request
 
@@ -3663,9 +3663,9 @@ Status: `200`
 ### TypeScript
 
 ```ts
-import { LineaUserClient } from "@linealabs/sdk/user"
+import { LineaUser } from "@linealabs/sdk/user"
 
-await client.revokeConnection(/* typed arguments */)
+await client.connections.revoke(/* typed arguments */)
 ```
 
 ### cURL
@@ -3686,7 +3686,7 @@ Start an OIDC authorization with PKCE for an End User.
 - Rate limits: 30 requests per client IP each minute.
 - Pagination or event resumption: None.
 - Emitted events/webhooks: None.
-- SDK method: `LineaUserClient.startAuthorization` from `@linealabs/sdk/user`
+- SDK method: `LineaUser.session.startAuthorization` from `@linealabs/sdk/user`
 
 ### Request
 
@@ -3784,9 +3784,9 @@ Status: `201`
 ### TypeScript
 
 ```ts
-import { LineaUserClient } from "@linealabs/sdk/user"
+import { LineaUser } from "@linealabs/sdk/user"
 
-await client.startAuthorization(/* typed arguments */)
+await client.session.startAuthorization(/* typed arguments */)
 ```
 
 ### cURL
@@ -3807,7 +3807,7 @@ Exchange an authorization code and PKCE verifier for a one-time identity exchang
 - Rate limits: 60 requests per client IP each minute.
 - Pagination or event resumption: None.
 - Emitted events/webhooks: None.
-- SDK method: `LineaUserClient.completeAuthorization` from `@linealabs/sdk/user`
+- SDK method: `LineaUser.session.completeAuthorization` from `@linealabs/sdk/user`
 
 ### Request
 
@@ -3945,9 +3945,9 @@ Status: `201`
 ### TypeScript
 
 ```ts
-import { LineaUserClient } from "@linealabs/sdk/user"
+import { LineaUser } from "@linealabs/sdk/user"
 
-await client.completeAuthorization(/* typed arguments */)
+await client.session.completeAuthorization(/* typed arguments */)
 ```
 
 ### cURL
@@ -3968,7 +3968,7 @@ Create a proof-bound End-User Session from an identity exchange.
 - Rate limits: 10 requests per client IP and 10 sessions per External Subject within an Environment each minute.
 - Pagination or event resumption: None.
 - Emitted events/webhooks: None.
-- SDK method: `LineaUserClient.completeAuthorization` from `@linealabs/sdk/user`
+- SDK method: `LineaUser.session.completeAuthorization` from `@linealabs/sdk/user`
 
 ### Request
 
@@ -4076,9 +4076,9 @@ Status: `201`
 ### TypeScript
 
 ```ts
-import { LineaUserClient } from "@linealabs/sdk/user"
+import { LineaUser } from "@linealabs/sdk/user"
 
-await client.completeAuthorization(/* typed arguments */)
+await client.session.completeAuthorization(/* typed arguments */)
 ```
 
 ### cURL
@@ -4099,7 +4099,7 @@ Revoke the current End-User Session.
 - Rate limits: No operation-specific limit; platform protections apply.
 - Pagination or event resumption: None.
 - Emitted events/webhooks: None.
-- SDK method: `LineaUserClient.revoke` from `@linealabs/sdk/user`
+- SDK method: `LineaUser.session.revoke` from `@linealabs/sdk/user`
 
 ### Request
 
@@ -4172,9 +4172,9 @@ None.
 ### TypeScript
 
 ```ts
-import { LineaUserClient } from "@linealabs/sdk/user"
+import { LineaUser } from "@linealabs/sdk/user"
 
-await client.revoke(/* typed arguments */)
+await client.session.revoke(/* typed arguments */)
 ```
 
 ### cURL
@@ -4195,7 +4195,7 @@ Provision or retrieve an External Subject in an Environment.
 - Rate limits: Environment-key writes share 120 requests per key and 600 per workspace each minute.
 - Pagination or event resumption: None.
 - Emitted events/webhooks: None.
-- SDK method: `LineaEnvironmentClient.provisionSubject` from `@linealabs/sdk/server`
+- SDK method: `LineaEnvironment.subjects.provision` from `@linealabs/sdk/server`
 
 ### Request
 
@@ -4370,9 +4370,9 @@ Status: `200`
 ### TypeScript
 
 ```ts
-import { LineaEnvironmentClient } from "@linealabs/sdk/server"
+import { LineaEnvironment } from "@linealabs/sdk/server"
 
-await client.provisionSubject(/* typed arguments */)
+await client.subjects.provision(/* typed arguments */)
 ```
 
 ### cURL
@@ -4398,7 +4398,7 @@ Create an isolated Conversation for a provisioned External Subject.
 - Rate limits: Environment-key writes share 120 requests per key and 600 per workspace each minute.
 - Pagination or event resumption: None.
 - Emitted events/webhooks: None.
-- SDK method: `LineaEnvironmentClient.createConversation` from `@linealabs/sdk/server`
+- SDK method: `LineaEnvironment.conversations.create` from `@linealabs/sdk/server`
 
 ### Request
 
@@ -4663,9 +4663,9 @@ Status: `201`
 ### TypeScript
 
 ```ts
-import { LineaEnvironmentClient } from "@linealabs/sdk/server"
+import { LineaEnvironment } from "@linealabs/sdk/server"
 
-await client.createConversation(/* typed arguments */)
+await client.conversations.create(/* typed arguments */)
 ```
 
 ### cURL
@@ -4692,7 +4692,7 @@ List Conversations visible to an Environment.
 - Rate limits: Environment-key reads share 600 requests per key and 3,000 per workspace each minute.
 - Pagination or event resumption: Cursor pagination through limit and cursor query parameters.
 - Emitted events/webhooks: None.
-- SDK method: `LineaEnvironmentClient.listConversations` from `@linealabs/sdk/server`
+- SDK method: `LineaEnvironment.conversations.list` from `@linealabs/sdk/server`
 
 ### Request
 
@@ -4912,9 +4912,9 @@ Status: `200`
 ### TypeScript
 
 ```ts
-import { LineaEnvironmentClient } from "@linealabs/sdk/server"
+import { LineaEnvironment } from "@linealabs/sdk/server"
 
-await client.listConversations(/* typed arguments */)
+await client.conversations.list(/* typed arguments */)
 ```
 
 ### cURL
@@ -4938,7 +4938,7 @@ Get one Conversation visible to an Environment.
 - Rate limits: Environment-key reads share 600 requests per key and 3,000 per workspace each minute.
 - Pagination or event resumption: None.
 - Emitted events/webhooks: None.
-- SDK method: `LineaEnvironmentClient.getConversation` from `@linealabs/sdk/server`
+- SDK method: `LineaEnvironment.conversations.get` from `@linealabs/sdk/server`
 
 ### Request
 
@@ -5127,9 +5127,9 @@ Status: `200`
 ### TypeScript
 
 ```ts
-import { LineaEnvironmentClient } from "@linealabs/sdk/server"
+import { LineaEnvironment } from "@linealabs/sdk/server"
 
-await client.getConversation(/* typed arguments */)
+await client.conversations.get(/* typed arguments */)
 ```
 
 ### cURL
@@ -5153,7 +5153,7 @@ Start an Execution through an Environment workflow binding.
 - Rate limits: Environment-key writes share 120 requests per key and 600 per workspace each minute.
 - Pagination or event resumption: None.
 - Emitted events/webhooks: May emit execution and approval events and configured webhooks.
-- SDK method: `LineaEnvironmentClient.startExecution` from `@linealabs/sdk/server`
+- SDK method: `LineaEnvironment.executions.start` from `@linealabs/sdk/server`
 
 ### Request
 
@@ -5573,9 +5573,9 @@ Status: `202`
 ### TypeScript
 
 ```ts
-import { LineaEnvironmentClient } from "@linealabs/sdk/server"
+import { LineaEnvironment } from "@linealabs/sdk/server"
 
-await client.startExecution(/* typed arguments */)
+await client.executions.start(/* typed arguments */)
 ```
 
 ### cURL
@@ -5602,7 +5602,7 @@ Get one Execution visible to an Environment.
 - Rate limits: Environment-key reads share 600 requests per key and 3,000 per workspace each minute.
 - Pagination or event resumption: None.
 - Emitted events/webhooks: None.
-- SDK method: `LineaEnvironmentClient.getExecution` from `@linealabs/sdk/server`
+- SDK method: `LineaEnvironment.executions.get` from `@linealabs/sdk/server`
 
 ### Request
 
@@ -5962,9 +5962,9 @@ Status: `200`
 ### TypeScript
 
 ```ts
-import { LineaEnvironmentClient } from "@linealabs/sdk/server"
+import { LineaEnvironment } from "@linealabs/sdk/server"
 
-await client.getExecution(/* typed arguments */)
+await client.executions.get(/* typed arguments */)
 ```
 
 ### cURL
@@ -5988,7 +5988,7 @@ Cancel a cancellable Environment Execution.
 - Rate limits: Environment-key writes share 120 requests per key and 600 per workspace each minute.
 - Pagination or event resumption: None.
 - Emitted events/webhooks: May emit execution and approval cancellation events and configured webhooks.
-- SDK method: `LineaEnvironmentClient.cancelExecution` from `@linealabs/sdk/server`
+- SDK method: `LineaEnvironment.executions.cancel` from `@linealabs/sdk/server`
 
 ### Request
 
@@ -6356,9 +6356,9 @@ Status: `200`
 ### TypeScript
 
 ```ts
-import { LineaEnvironmentClient } from "@linealabs/sdk/server"
+import { LineaEnvironment } from "@linealabs/sdk/server"
 
-await client.cancelExecution(/* typed arguments */)
+await client.executions.cancel(/* typed arguments */)
 ```
 
 ### cURL
@@ -6383,7 +6383,7 @@ Create an isolated Conversation for the authenticated End User.
 - Rate limits: 20 Conversations per External Subject each minute.
 - Pagination or event resumption: None.
 - Emitted events/webhooks: None.
-- SDK method: `LineaUserClient.createConversation` from `@linealabs/sdk/user`
+- SDK method: `LineaUser.conversations.create` from `@linealabs/sdk/user`
 
 ### Request
 
@@ -6643,9 +6643,9 @@ Status: `201`
 ### TypeScript
 
 ```ts
-import { LineaUserClient } from "@linealabs/sdk/user"
+import { LineaUser } from "@linealabs/sdk/user"
 
-await client.createConversation(/* typed arguments */)
+await client.conversations.create(/* typed arguments */)
 ```
 
 ### cURL
@@ -6666,7 +6666,7 @@ List Conversations owned by the authenticated End User.
 - Rate limits: No operation-specific limit; platform protections apply.
 - Pagination or event resumption: Cursor pagination through limit and cursor query parameters.
 - Emitted events/webhooks: None.
-- SDK method: `LineaUserClient.listConversations` from `@linealabs/sdk/user`
+- SDK method: `LineaUser.conversations.list` from `@linealabs/sdk/user`
 
 ### Request
 
@@ -6891,9 +6891,9 @@ Status: `200`
 ### TypeScript
 
 ```ts
-import { LineaUserClient } from "@linealabs/sdk/user"
+import { LineaUser } from "@linealabs/sdk/user"
 
-await client.listConversations(/* typed arguments */)
+await client.conversations.list(/* typed arguments */)
 ```
 
 ### cURL
@@ -6914,7 +6914,7 @@ Get one Conversation owned by the authenticated End User.
 - Rate limits: No operation-specific limit; platform protections apply.
 - Pagination or event resumption: None.
 - Emitted events/webhooks: None.
-- SDK method: `LineaUserClient.getConversation` from `@linealabs/sdk/user`
+- SDK method: `LineaUser.conversations.get` from `@linealabs/sdk/user`
 
 ### Request
 
@@ -7110,9 +7110,9 @@ Status: `200`
 ### TypeScript
 
 ```ts
-import { LineaUserClient } from "@linealabs/sdk/user"
+import { LineaUser } from "@linealabs/sdk/user"
 
-await client.getConversation(/* typed arguments */)
+await client.conversations.get(/* typed arguments */)
 ```
 
 ### cURL
@@ -7133,7 +7133,7 @@ Append a message to an End User's Conversation.
 - Rate limits: 60 messages per End-User Session each minute.
 - Pagination or event resumption: None.
 - Emitted events/webhooks: None.
-- SDK method: `LineaUserClient.sendMessage` from `@linealabs/sdk/user`
+- SDK method: `LineaUser.messages.create` from `@linealabs/sdk/user`
 
 ### Request
 
@@ -7306,9 +7306,9 @@ Status: `201`
 ### TypeScript
 
 ```ts
-import { LineaUserClient } from "@linealabs/sdk/user"
+import { LineaUser } from "@linealabs/sdk/user"
 
-await client.sendMessage(/* typed arguments */)
+await client.messages.create(/* typed arguments */)
 ```
 
 ### cURL
@@ -7329,7 +7329,7 @@ List messages in an End User's Conversation.
 - Rate limits: No operation-specific limit; platform protections apply.
 - Pagination or event resumption: Cursor pagination through limit and cursor query parameters.
 - Emitted events/webhooks: None.
-- SDK method: `LineaUserClient.listMessages` from `@linealabs/sdk/user`
+- SDK method: `LineaUser.messages.list` from `@linealabs/sdk/user`
 
 ### Request
 
@@ -7519,9 +7519,9 @@ Status: `200`
 ### TypeScript
 
 ```ts
-import { LineaUserClient } from "@linealabs/sdk/user"
+import { LineaUser } from "@linealabs/sdk/user"
 
-await client.listMessages(/* typed arguments */)
+await client.messages.list(/* typed arguments */)
 ```
 
 ### cURL
@@ -7542,7 +7542,7 @@ Start an Execution for the authenticated End User.
 - Rate limits: 10 Executions per External Subject each minute.
 - Pagination or event resumption: None.
 - Emitted events/webhooks: May emit execution and approval events and configured webhooks.
-- SDK method: `LineaUserClient.startExecution` from `@linealabs/sdk/user`
+- SDK method: `LineaUser.executions.start` from `@linealabs/sdk/user`
 
 ### Request
 
@@ -7938,9 +7938,9 @@ Status: `202`
 ### TypeScript
 
 ```ts
-import { LineaUserClient } from "@linealabs/sdk/user"
+import { LineaUser } from "@linealabs/sdk/user"
 
-await client.startExecution(/* typed arguments */)
+await client.executions.start(/* typed arguments */)
 ```
 
 ### cURL
@@ -7961,7 +7961,7 @@ Get one Execution owned by the authenticated End User.
 - Rate limits: No operation-specific limit; platform protections apply.
 - Pagination or event resumption: None.
 - Emitted events/webhooks: None.
-- SDK method: `LineaUserClient.getExecution` from `@linealabs/sdk/user`
+- SDK method: `LineaUser.executions.get` from `@linealabs/sdk/user`
 
 ### Request
 
@@ -8333,9 +8333,9 @@ Status: `200`
 ### TypeScript
 
 ```ts
-import { LineaUserClient } from "@linealabs/sdk/user"
+import { LineaUser } from "@linealabs/sdk/user"
 
-await client.getExecution(/* typed arguments */)
+await client.executions.get(/* typed arguments */)
 ```
 
 ### cURL
@@ -8356,7 +8356,7 @@ List Approval Requests assigned to the authenticated End User.
 - Rate limits: No operation-specific limit; platform protections apply.
 - Pagination or event resumption: Cursor pagination through limit and cursor query parameters.
 - Emitted events/webhooks: None.
-- SDK method: `LineaUserClient.listApprovalRequests` from `@linealabs/sdk/user`
+- SDK method: `LineaUser.approvalRequests.list` from `@linealabs/sdk/user`
 
 ### Request
 
@@ -8615,9 +8615,9 @@ Status: `200`
 ### TypeScript
 
 ```ts
-import { LineaUserClient } from "@linealabs/sdk/user"
+import { LineaUser } from "@linealabs/sdk/user"
 
-await client.listApprovalRequests(/* typed arguments */)
+await client.approvalRequests.list(/* typed arguments */)
 ```
 
 ### cURL
@@ -8638,7 +8638,7 @@ Get one Approval Request assigned to the authenticated End User.
 - Rate limits: No operation-specific limit; platform protections apply.
 - Pagination or event resumption: None.
 - Emitted events/webhooks: None.
-- SDK method: `LineaUserClient.getApprovalRequest` from `@linealabs/sdk/user`
+- SDK method: `LineaUser.approvalRequests.get` from `@linealabs/sdk/user`
 
 ### Request
 
@@ -8858,9 +8858,9 @@ Status: `200`
 ### TypeScript
 
 ```ts
-import { LineaUserClient } from "@linealabs/sdk/user"
+import { LineaUser } from "@linealabs/sdk/user"
 
-await client.getApprovalRequest(/* typed arguments */)
+await client.approvalRequests.get(/* typed arguments */)
 ```
 
 ### cURL
@@ -8881,7 +8881,7 @@ Record an immutable decision for an End User's Approval Request.
 - Rate limits: No operation-specific limit; platform protections apply.
 - Pagination or event resumption: None.
 - Emitted events/webhooks: Emits approval_request.decided and its configured webhook.
-- SDK method: `LineaUserClient.decide` from `@linealabs/sdk/user`
+- SDK method: `LineaUser.approvalRequests.decide` from `@linealabs/sdk/user`
 
 ### Request
 
@@ -9018,9 +9018,9 @@ Status: `201`
 ### TypeScript
 
 ```ts
-import { LineaUserClient } from "@linealabs/sdk/user"
+import { LineaUser } from "@linealabs/sdk/user"
 
-await client.decide(/* typed arguments */)
+await client.approvalRequests.decide(/* typed arguments */)
 ```
 
 ### cURL
@@ -9041,7 +9041,7 @@ List pending Action Intents owned by the authenticated End User.
 - Rate limits: No operation-specific limit; platform protections apply.
 - Pagination or event resumption: Cursor pagination through limit and cursor query parameters.
 - Emitted events/webhooks: None.
-- SDK method: `LineaUserClient.listPendingActionIntents` from `@linealabs/sdk/user`
+- SDK method: `LineaUser.pendingActionIntents.list` from `@linealabs/sdk/user`
 
 ### Request
 
@@ -9233,9 +9233,9 @@ Status: `200`
 ### TypeScript
 
 ```ts
-import { LineaUserClient } from "@linealabs/sdk/user"
+import { LineaUser } from "@linealabs/sdk/user"
 
-await client.listPendingActionIntents(/* typed arguments */)
+await client.pendingActionIntents.list(/* typed arguments */)
 ```
 
 ### cURL
@@ -9256,7 +9256,7 @@ Stream resumable Environment events for the authenticated End User.
 - Rate limits: At most 3 concurrent streams per End-User Session.
 - Pagination or event resumption: Resume with Last-Event-ID; an expired cursor returns event_cursor_expired.
 - Emitted events/webhooks: Streams the event types selected by the eventType query parameter.
-- SDK method: `LineaUserClient.streamEvents` from `@linealabs/sdk/user`
+- SDK method: `LineaUser.events.stream` from `@linealabs/sdk/user`
 
 ### Request
 
@@ -9446,9 +9446,9 @@ Status: `200`
 ### TypeScript
 
 ```ts
-import { LineaUserClient } from "@linealabs/sdk/user"
+import { LineaUser } from "@linealabs/sdk/user"
 
-await client.streamEvents(/* typed arguments */)
+await client.events.stream(/* typed arguments */)
 ```
 
 ### cURL
@@ -9469,7 +9469,7 @@ List webhook delivery attempts for an Environment.
 - Rate limits: Environment-key reads share 600 requests per key and 3,000 per workspace each minute.
 - Pagination or event resumption: Cursor pagination through limit and cursor query parameters.
 - Emitted events/webhooks: None.
-- SDK method: `LineaEnvironmentClient.listWebhookDeliveries` from `@linealabs/sdk/server`
+- SDK method: `LineaEnvironment.webhookDeliveries.list` from `@linealabs/sdk/server`
 
 ### Request
 
@@ -10215,9 +10215,9 @@ Status: `200`
 ### TypeScript
 
 ```ts
-import { LineaEnvironmentClient } from "@linealabs/sdk/server"
+import { LineaEnvironment } from "@linealabs/sdk/server"
 
-await client.listWebhookDeliveries(/* typed arguments */)
+await client.webhookDeliveries.list(/* typed arguments */)
 ```
 
 ### cURL

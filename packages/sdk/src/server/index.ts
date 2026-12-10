@@ -1,9 +1,11 @@
 export {
-  LineaEnvironmentClient,
-  type IdempotencyOptions,
-  type LineaEnvironmentClientOptions,
-} from "./environment-client.js"
-export type { RequestOptions } from "../http/request-control.js"
+  LineaEnvironment,
+  type LineaEnvironmentOptions,
+} from "./environment.js"
+export type {
+  IdempotencyOptions,
+  RequestOptions,
+} from "../http/request-control.js"
 export { environmentKey, type EnvironmentKey } from "./credentials.js"
 export { Linea, type LineaOptions } from "../linea.js"
 export type { WaitOptions } from "../wait-until-finished.js"
@@ -13,7 +15,4 @@ export type {
   WorkspaceConnectorAuditQuery,
 } from "@linealabs/protocol/resources"
 
-export {
-  LineaConnectionAdminClient,
-  type LineaConnectionAdminClientOptions,
-} from "./connection-admin-client.js"
+export { LineaOperator, type LineaOperatorOptions } from "./operator.js"

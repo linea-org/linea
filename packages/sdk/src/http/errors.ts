@@ -1,6 +1,19 @@
 import type { PublicErrorCode } from "@linealabs/protocol/errors"
 
 /**
+ * The base of every error the SDK throws on purpose, from both the workspace/environment classes
+ * and the End User classes: `catch (error) { if (error instanceof LineaError) ... }` handles
+ * either. It adds no fields; read the subclass for `status`, `code`, `endpoint` or `cause`.
+ * Argument and environment mistakes (a malformed key, a missing runtime) throw plain `Error`.
+ */
+export class LineaError extends Error {
+  constructor(message: string, options?: ErrorOptions) {
+    super(message, options)
+    this.name = "LineaError"
+  }
+}
+
+/**
  * Thrown for any non-2xx HTTP response from the platform API. `body` is the best-effort parsed
  * JSON error payload — its shape is NOT uniform: most Nest exceptions produce
  * `{ statusCode, message, error }` with `message: string`, but a request rejected by Zod
@@ -8,7 +21,7 @@ import type { PublicErrorCode } from "@linealabs/protocol/errors"
  * not a string. Treat `body` as `unknown` and inspect it defensively; `message` on this error
  * itself is always a plain, readable string regardless of which shape the body was.
  */
-export class LineaApiError extends Error {
+export class LineaApiError extends LineaError {
   readonly status: number
   readonly endpoint: string
   readonly body: unknown
@@ -47,7 +60,7 @@ export function networkErrorMessage(endpoint: string, cause: unknown): string {
  * `timeoutMs` deadline) — distinct from `LineaApiError`, which means the server responded, just
  * with an error status. When the deadline ended the call, `cause.name` is `TimeoutError`. A call
  * ended by the caller's `signal` does not throw this; it rejects with the signal's own reason. */
-export class LineaNetworkError extends Error {
+export class LineaNetworkError extends LineaError {
   readonly endpoint: string
   override readonly cause: unknown
 
@@ -59,7 +72,7 @@ export class LineaNetworkError extends Error {
   }
 }
 
-export class LineaProtocolError extends Error {
+export class LineaProtocolError extends LineaError {
   readonly endpoint: string
   override readonly cause: unknown
 
@@ -72,7 +85,7 @@ export class LineaProtocolError extends Error {
 }
 
 /** Thrown by `executions.wait` when the execution is still unfinished at the deadline. */
-export class LineaTimeoutError extends Error {
+export class LineaTimeoutError extends LineaError {
   readonly executionId: string
   /** The last status read, or undefined when no read finished before the deadline. */
   readonly status: string | undefined

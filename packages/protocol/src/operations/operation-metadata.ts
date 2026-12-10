@@ -4,10 +4,7 @@ export type OperationSdkCoverage =
   | {
       readonly importPath: "@linealabs/sdk/server" | "@linealabs/sdk/user"
       readonly client:
-        | "LineaEnvironmentClient"
-        | "LineaUserClient"
-        | "Linea"
-        | "LineaConnectionAdminClient"
+        "LineaEnvironment" | "LineaUser" | "Linea" | "LineaOperator"
       readonly method: string
     }
   | { readonly reason: string }

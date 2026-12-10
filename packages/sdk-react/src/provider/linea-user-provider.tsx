@@ -1,12 +1,12 @@
 "use client"
 
 import { createContext, useContext, type ReactNode } from "react"
-import type { LineaUserClient } from "@linealabs/sdk/user"
+import type { LineaUser } from "@linealabs/sdk/user"
 
-const LineaUserContext = createContext<LineaUserClient | undefined>(undefined)
+const LineaUserContext = createContext<LineaUser | undefined>(undefined)
 
 export type LineaUserProviderProps = {
-  client: LineaUserClient
+  client: LineaUser
   children: ReactNode
 }
 
@@ -21,7 +21,7 @@ export function LineaUserProvider({
   )
 }
 
-export function useLineaUserClient(): LineaUserClient {
+export function useLineaUser(): LineaUser {
   const client = useContext(LineaUserContext)
   if (!client) throw new Error("Linea hooks require LineaUserProvider")
   return client

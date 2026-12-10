@@ -4,7 +4,7 @@ import { LineaUserApiError } from "@linealabs/sdk/user"
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import type { ListApprovalRequestsQuery } from "@linealabs/protocol/resources"
 import type { ApprovalRequest } from "@linealabs/sdk/user"
-import { useLineaUserClient } from "../provider/linea-user-provider.js"
+import { useLineaUser } from "../provider/linea-user-provider.js"
 
 export type ApprovalRequestsConnection =
   "loading" | "ready" | "reconnecting" | "error"
@@ -39,7 +39,7 @@ function mergeRequests(
 export function useApprovalRequests(
   options: ApprovalRequestsOptions = {}
 ): ApprovalRequestsState {
-  const client = useLineaUserClient()
+  const client = useLineaUser()
   const generation = useRef(0)
   const scope = useRef({ client, conversationId: options.conversationId })
   if (
@@ -67,7 +67,7 @@ export function useApprovalRequests(
         cursor,
         limit: 100,
       }
-      const page = await client.listApprovalRequests(query)
+      const page = await client.approvalRequests.list(query)
       pending.push(...page.data)
       cursor = page.nextCursor ?? undefined
     } while (cursor)
@@ -86,7 +86,7 @@ export function useApprovalRequests(
       const resolved = await Promise.all(
         stalePending.map(async (request) => {
           try {
-            return await client.getApprovalRequest(request.id)
+            return await client.approvalRequests.get(request.id)
           } catch (cause) {
             if (cause instanceof LineaUserApiError && cause.status === 404)
               return undefined
@@ -132,7 +132,7 @@ export function useApprovalRequests(
       await refresh()
       if (!active) return
       try {
-        for await (const update of client.streamEvents({
+        for await (const update of client.events.stream({
           conversationId: options.conversationId,
           eventType: [
             "approval_request.created",
@@ -159,7 +159,7 @@ export function useApprovalRequests(
           const approvalRequestId = update.event.data.approvalRequestId
           if (typeof approvalRequestId !== "string") continue
           const currentGeneration = ++generation.current
-          const request = await client.getApprovalRequest(approvalRequestId)
+          const request = await client.approvalRequests.get(approvalRequestId)
           if (generation.current !== currentGeneration) continue
           replaceRequests(mergeRequests(requestsRef.current, [request]))
         }

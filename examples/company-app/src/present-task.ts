@@ -1,4 +1,4 @@
-import type { PublicExecution } from "@linealabs/sdk/user"
+import type { Execution } from "@linealabs/sdk/user"
 
 export type TaskView = {
   headline: string
@@ -8,7 +8,7 @@ export type TaskView = {
 }
 
 /** End-User wording only: no model, token, version or raw-JSON detail. */
-export function presentTask(execution: PublicExecution): TaskView {
+export function presentTask(execution: Execution): TaskView {
   const result = execution.output
   switch (execution.status) {
     case "queued":

@@ -18,8 +18,8 @@ import {
   publicErrorCodes,
   publicErrorResponseSchema,
   provisionExternalSubjectSchema,
-  publicExecutionInputLimitBytes,
-  publicExecutionInputSchema,
+  executionInputLimitBytes,
+  executionInputSchema,
   startEndUserAuthorizationSchema,
   resourceReferenceSchema,
   workflowContractRevisionSchema,
@@ -170,19 +170,19 @@ describe("public protocol schemas", () => {
       createMessageSchema.safeParse({ content: "a".repeat(16 * 1024) }).success
     ).toBe(true)
     expect(
-      publicExecutionInputSchema.safeParse({
-        prompt: "a".repeat(publicExecutionInputLimitBytes),
+      executionInputSchema.safeParse({
+        prompt: "a".repeat(executionInputLimitBytes),
       }).success
     ).toBe(false)
     let deepInput: unknown = "leaf"
     for (let depth = 0; depth < 17; depth += 1) {
       deepInput = { value: deepInput }
     }
+    expect(executionInputSchema.safeParse({ value: deepInput }).success).toBe(
+      false
+    )
     expect(
-      publicExecutionInputSchema.safeParse({ value: deepInput }).success
-    ).toBe(false)
-    expect(
-      publicExecutionInputSchema.safeParse({
+      executionInputSchema.safeParse({
         values: Array.from({ length: 257 }, () => true),
       }).success
     ).toBe(false)

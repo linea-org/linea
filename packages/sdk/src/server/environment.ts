@@ -10,12 +10,12 @@ import {
   startEnvironmentExecutionOperation,
 } from "@linealabs/protocol/operations"
 import type {
-  ConversationProjection,
+  Conversation,
   CreateEnvironmentConversation,
-  ExternalSubjectProjection,
+  ExternalSubject,
   OperatorConnectorAuditEvent,
   ProvisionExternalSubject,
-  PublicExecution,
+  Execution,
   StartEnvironmentExecution,
 } from "@linealabs/protocol/resources"
 import type {
@@ -28,7 +28,10 @@ import {
   type ReceivedWebhookDelivery,
 } from "../events/received-webhook.js"
 import { resolveBaseUrl } from "../http/base-url.js"
-import type { RequestOptions } from "../http/request-control.js"
+import type {
+  IdempotencyOptions,
+  RequestOptions,
+} from "../http/request-control.js"
 import { waitUntilFinished, type WaitOptions } from "../wait-until-finished.js"
 import type { EnvironmentKey } from "./credentials.js"
 import { assertServerRuntime, type ServerOnlyOptions } from "./server-only.js"
@@ -42,48 +45,44 @@ const listReceivedDeliveries = {
   },
 }
 
-export type LineaEnvironmentClientOptions = ServerOnlyOptions & {
+export type LineaEnvironmentOptions = ServerOnlyOptions & {
   environmentId: string
   environmentKey: EnvironmentKey
   baseUrl?: string
-}
-
-export type IdempotencyOptions = {
-  idempotencyKey?: string
 }
 
 function idempotencyKey(options: IdempotencyOptions): string {
   return options.idempotencyKey ?? crypto.randomUUID()
 }
 
-export class LineaEnvironmentClient {
-  private readonly environmentId: string
-  private readonly transport: ServerTransport
+class Subjects {
+  constructor(
+    private readonly environmentId: string,
+    private readonly transport: ServerTransport
+  ) {}
 
-  constructor(options: LineaEnvironmentClientOptions) {
-    assertServerRuntime("LineaEnvironmentClient", options)
-    this.environmentId = options.environmentId
-    this.transport = new ServerTransport(
-      resolveBaseUrl(options.baseUrl),
-      options.environmentKey.value
-    )
-  }
-
-  provisionSubject(
+  provision(
     input: ProvisionExternalSubject,
     options: RequestOptions = {}
-  ): Promise<ExternalSubjectProjection> {
+  ): Promise<ExternalSubject> {
     return this.transport.execute(provisionEnvironmentSubjectOperation, {
       path: { environmentId: this.environmentId },
       body: input,
       ...options,
     })
   }
+}
 
-  createConversation(
+class Conversations {
+  constructor(
+    private readonly environmentId: string,
+    private readonly transport: ServerTransport
+  ) {}
+
+  create(
     input: CreateEnvironmentConversation,
     options: IdempotencyOptions & RequestOptions = {}
-  ): Promise<ConversationProjection> {
+  ): Promise<Conversation> {
     return this.transport.execute(createEnvironmentConversationOperation, {
       path: { environmentId: this.environmentId },
       body: input,
@@ -92,10 +91,10 @@ export class LineaEnvironmentClient {
     })
   }
 
-  listConversations(
+  list(
     query: Partial<PaginationQuery> = {},
     options: RequestOptions = {}
-  ): Promise<PaginatedResponse<ConversationProjection>> {
+  ): Promise<PaginatedResponse<Conversation>> {
     return this.transport.execute(listEnvironmentConversationsOperation, {
       path: { environmentId: this.environmentId },
       query,
@@ -103,20 +102,27 @@ export class LineaEnvironmentClient {
     })
   }
 
-  getConversation(
+  get(
     conversationId: string,
     options: RequestOptions = {}
-  ): Promise<ConversationProjection> {
+  ): Promise<Conversation> {
     return this.transport.execute(getEnvironmentConversationOperation, {
       path: { environmentId: this.environmentId, conversationId },
       ...options,
     })
   }
+}
 
-  startExecution(
+class Executions {
+  constructor(
+    private readonly environmentId: string,
+    private readonly transport: ServerTransport
+  ) {}
+
+  start(
     input: StartEnvironmentExecution,
     options: IdempotencyOptions & RequestOptions = {}
-  ): Promise<PublicExecution> {
+  ): Promise<Execution> {
     return this.transport.execute(startEnvironmentExecutionOperation, {
       path: { environmentId: this.environmentId },
       body: input,
@@ -125,40 +131,41 @@ export class LineaEnvironmentClient {
     })
   }
 
-  getExecution(
-    executionId: string,
-    options: RequestOptions = {}
-  ): Promise<PublicExecution> {
+  get(executionId: string, options: RequestOptions = {}): Promise<Execution> {
     return this.transport.execute(getEnvironmentExecutionOperation, {
       path: { executionId },
       ...options,
     })
   }
 
-  waitForExecution(
-    executionId: string,
-    options: WaitOptions = {}
-  ): Promise<PublicExecution> {
+  wait(executionId: string, options: WaitOptions = {}): Promise<Execution> {
     return waitUntilFinished(
       executionId,
-      (signal) => this.getExecution(executionId, { signal }),
+      (signal) => this.get(executionId, { signal }),
       (execution) => execution.status,
       options
     )
   }
 
-  cancelExecution(
+  cancel(
     executionId: string,
     options: IdempotencyOptions & RequestOptions = {}
-  ): Promise<PublicExecution> {
+  ): Promise<Execution> {
     return this.transport.execute(cancelEnvironmentExecutionOperation, {
       path: { executionId },
       ...options,
       idempotencyKey: idempotencyKey(options),
     })
   }
+}
 
-  listWebhookDeliveries(
+class WebhookDeliveries {
+  constructor(
+    private readonly environmentId: string,
+    private readonly transport: ServerTransport
+  ) {}
+
+  list(
     query: Partial<PaginationQuery> = {},
     options: RequestOptions = {}
   ): Promise<PaginatedResponse<ReceivedWebhookDelivery>> {
@@ -168,8 +175,15 @@ export class LineaEnvironmentClient {
       ...options,
     })
   }
+}
 
-  listAuditEvents(
+class AuditEvents {
+  constructor(
+    private readonly environmentId: string,
+    private readonly transport: ServerTransport
+  ) {}
+
+  list(
     query: Partial<PaginationQuery> = {},
     options: RequestOptions = {}
   ): Promise<PaginatedResponse<OperatorConnectorAuditEvent>> {
@@ -177,5 +191,29 @@ export class LineaEnvironmentClient {
       listEnvironmentConnectorAuditEventsOperation,
       { path: { environmentId: this.environmentId }, query, ...options }
     )
+  }
+}
+
+export class LineaEnvironment {
+  readonly subjects: Subjects
+  readonly conversations: Conversations
+  readonly executions: Executions
+  readonly webhookDeliveries: WebhookDeliveries
+  readonly auditEvents: AuditEvents
+
+  constructor(options: LineaEnvironmentOptions) {
+    assertServerRuntime("LineaEnvironment", options)
+    const transport = new ServerTransport(
+      resolveBaseUrl(options.baseUrl),
+      options.environmentKey.value
+    )
+    this.subjects = new Subjects(options.environmentId, transport)
+    this.conversations = new Conversations(options.environmentId, transport)
+    this.executions = new Executions(options.environmentId, transport)
+    this.webhookDeliveries = new WebhookDeliveries(
+      options.environmentId,
+      transport
+    )
+    this.auditEvents = new AuditEvents(options.environmentId, transport)
   }
 }

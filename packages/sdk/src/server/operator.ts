@@ -25,27 +25,26 @@ import type { RequestOptions } from "../http/request-control.js"
 import { sessionCookieValue } from "./credentials.js"
 import { assertServerRuntime, type ServerOnlyOptions } from "./server-only.js"
 import { ServerTransport } from "./transport.js"
-export type LineaConnectionAdminClientOptions = ServerOnlyOptions & {
+
+export type LineaOperatorOptions = ServerOnlyOptions & {
   environmentId: string
   sessionCookie: string
   baseUrl?: string
 }
-export class LineaConnectionAdminClient {
-  private readonly environmentId: string
-  private readonly transport: ServerTransport
-  constructor(options: LineaConnectionAdminClientOptions) {
-    assertServerRuntime("LineaConnectionAdminClient", options)
-    this.environmentId = options.environmentId
-    this.transport = new ServerTransport(resolveBaseUrl(options.baseUrl), {
-      sessionCookie: sessionCookieValue(options.sessionCookie),
-    })
-  }
-  listConnections(options: RequestOptions = {}): Promise<Connection[]> {
+
+class Connections {
+  constructor(
+    private readonly environmentId: string,
+    private readonly transport: ServerTransport
+  ) {}
+
+  list(options: RequestOptions = {}): Promise<Connection[]> {
     return this.transport.execute(listEnvironmentConnectionsOperation, {
       path: { environmentId: this.environmentId },
       ...options,
     })
   }
+
   createGithubInstallation(
     input: CreateGithubInstallationConnection,
     options: RequestOptions = {}
@@ -56,6 +55,7 @@ export class LineaConnectionAdminClient {
       ...options,
     })
   }
+
   getAuthorities(
     connectionId: string,
     options: RequestOptions = {}
@@ -65,6 +65,7 @@ export class LineaConnectionAdminClient {
       ...options,
     })
   }
+
   grantAccess(
     connectionId: string,
     externalSubjectId: string,
@@ -76,6 +77,7 @@ export class LineaConnectionAdminClient {
       ...options,
     })
   }
+
   assignReviewer(
     connectionId: string,
     externalSubjectId: string,
@@ -87,6 +89,7 @@ export class LineaConnectionAdminClient {
       ...options,
     })
   }
+
   revokeAccess(
     connectionId: string,
     authorizationId: string,
@@ -101,6 +104,7 @@ export class LineaConnectionAdminClient {
       ...options,
     })
   }
+
   revokeReviewer(
     connectionId: string,
     authorizationId: string,
@@ -115,7 +119,8 @@ export class LineaConnectionAdminClient {
       ...options,
     })
   }
-  revokeConnection(
+
+  revoke(
     connectionId: string,
     options: RequestOptions = {}
   ): Promise<Connection> {
@@ -124,7 +129,15 @@ export class LineaConnectionAdminClient {
       ...options,
     })
   }
-  listAuditEvents(
+}
+
+class AuditEvents {
+  constructor(
+    private readonly environmentId: string,
+    private readonly transport: ServerTransport
+  ) {}
+
+  list(
     query: Partial<PaginationQuery> = {},
     options: RequestOptions = {}
   ): Promise<PaginatedResponse<OperatorConnectorAuditEvent>> {
@@ -132,5 +145,19 @@ export class LineaConnectionAdminClient {
       query: { ...query, environmentId: this.environmentId },
       ...options,
     })
+  }
+}
+
+export class LineaOperator {
+  readonly connections: Connections
+  readonly auditEvents: AuditEvents
+
+  constructor(options: LineaOperatorOptions) {
+    assertServerRuntime("LineaOperator", options)
+    const transport = new ServerTransport(resolveBaseUrl(options.baseUrl), {
+      sessionCookie: sessionCookieValue(options.sessionCookie),
+    })
+    this.connections = new Connections(options.environmentId, transport)
+    this.auditEvents = new AuditEvents(options.environmentId, transport)
   }
 }

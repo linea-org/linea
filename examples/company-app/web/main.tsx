@@ -1,8 +1,8 @@
 import { useEffect, useState } from "react"
 import { createRoot } from "react-dom/client"
-import { LineaUserClient } from "@linealabs/sdk/user"
+import { LineaUser } from "@linealabs/sdk/user"
 import {
-  ApprovalRequest,
+  ApprovalRequestCard,
   LineaUserProvider,
   useApprovalRequests,
   useDecision,
@@ -23,7 +23,7 @@ const config = (await configResponse.json()) as {
   environmentId: string
   apiUrl: string
 }
-const client = new LineaUserClient({
+const client = new LineaUser({
   environmentId: config.environmentId,
   baseUrl: config.apiUrl,
 })
@@ -154,12 +154,12 @@ function SignIn() {
     const state = callback.searchParams.get("state")
     const finish =
       code && state
-        ? client
+        ? client.session
             .completeAuthorization({ code, state })
             .then(() => history.replaceState({}, "", callback.pathname))
         : Promise.resolve()
     finish
-      .then(() => client.session())
+      .then(() => client.session.get())
       .then(
         (session) => setSignedIn(session !== undefined),
         (cause: unknown) =>
@@ -173,7 +173,7 @@ function SignIn() {
     <button
       type="button"
       onClick={() => {
-        void client
+        void client.session
           .startAuthorization({
             redirectUri: `${location.origin}${location.pathname}`,
           })
@@ -199,7 +199,7 @@ function Reviews() {
     return <p role="alert">Reviews are unavailable. Sign in to see yours.</p>
   if (approvals.pending.length === 0) return <p>Nothing to review.</p>
   return approvals.pending.map((request) => (
-    <ApprovalRequest
+    <ApprovalRequestCard
       key={request.id}
       request={request}
       connection={connection}

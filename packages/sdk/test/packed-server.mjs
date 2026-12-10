@@ -57,15 +57,15 @@ try {
   writeFileSync(
     join(temporary, "index.ts"),
     `import { Linea } from "@linealabs/sdk"
-import { LineaUserClient } from "@linealabs/sdk/user"
+import { LineaUser } from "@linealabs/sdk/user"
 import { verifyWebhook, verifyWebhookSignature } from "@linealabs/sdk/webhooks"
-import { LineaEnvironmentClient, Linea as ServerLinea, environmentKey } from "@linealabs/sdk/server"
-const environment = new LineaEnvironmentClient({ environmentId: "app", environmentKey: environmentKey("lin_env_secret") })
+import { LineaEnvironment, Linea as ServerLinea, environmentKey } from "@linealabs/sdk/server"
+const environment = new LineaEnvironment({ environmentId: "app", environmentKey: environmentKey("lin_env_secret") })
 const linea = new Linea({ apiKey: "lin_secret" })
-const runs: Promise<unknown>[] = [linea.workflows.run("workflow-id", { input: {} }), linea.executions.wait("execution-id")]
+const runs: Promise<unknown>[] = [linea.executions.start("workflow-id", { input: {} }), linea.executions.wait("execution-id")]
 // @ts-expect-error a plain string cannot stand in for a typed Environment credential
-new LineaEnvironmentClient({ environmentId: "app", environmentKey: "lin_env_secret" })
-export { environment, linea, runs, ServerLinea, LineaUserClient, verifyWebhook, verifyWebhookSignature }
+new LineaEnvironment({ environmentId: "app", environmentKey: "lin_env_secret" })
+export { environment, linea, runs, ServerLinea, LineaUser, verifyWebhook, verifyWebhookSignature }
 `
   )
   writeFileSync(
@@ -82,6 +82,16 @@ const result = verifyWebhook({ body, eventId, timestamp, signature: "v1=" + dige
 if (!result.valid || result.envelope.id !== eventId) throw new Error("Packed webhook verification failed")
 `
   )
+  writeFileSync(
+    join(temporary, "errors.cjs"),
+    `const sdk = require("@linealabs/sdk")
+const user = require("@linealabs/sdk/user")
+const userError = new user.LineaUserSessionError("session_unavailable")
+if (!(userError instanceof sdk.LineaError) || user.LineaError !== sdk.LineaError) {
+  throw new Error("The CommonJS entry points do not share LineaError")
+}
+`
+  )
   execFileSync(
     pnpmCommand,
     pnpmArguments(["install", "--ignore-scripts", "--no-lockfile"]),
@@ -96,6 +106,10 @@ if (!result.valid || result.envelope.id !== eventId) throw new Error("Packed web
     stdio: "inherit",
   })
   execFileSync(process.execPath, ["webhook.mjs"], {
+    cwd: temporary,
+    stdio: "inherit",
+  })
+  execFileSync(process.execPath, ["errors.cjs"], {
     cwd: temporary,
     stdio: "inherit",
   })

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { LineaConnectionAdminClient } from "./connection-admin-client.js"
+import { LineaOperator } from "./operator.js"
 import {
   environmentKey,
   sessionCookieValue,
@@ -78,7 +78,7 @@ describe("credential format", () => {
     )
     const error = failure(
       () =>
-        new LineaConnectionAdminClient({
+        new LineaOperator({
           environmentId: "env_1",
           sessionCookie: "session=abc\r\nsecond-line",
         })
