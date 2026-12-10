@@ -8,9 +8,12 @@ import {
 import type { OperationDefinition } from "./operation"
 
 /**
- * Route definition for `GET /v1/user/action-intents`. List pending Action
- * Intents owned by the authenticated End User. Authenticated with end user
- * session.
+ * Lists the side effects waiting on the end user's approval.
+ *
+ * `GET /v1/user/action-intents`
+ *
+ * Needs an end-user session. In the SDK: `pendingActionIntents.list` on
+ * `LineaUser`.
  */
 export const listPendingActionIntentsOperation = {
   operationId: "listPendingActionIntents",

@@ -3,7 +3,8 @@ import { LineaUserProtocolError } from "./errors.js"
 import { randomId } from "./proof.js"
 
 /**
- * A non-extractable signing key pair for DPoP proofs: its `id` and public JWK.
+ * A non-extractable DPoP signing key pair, identified by `id` and exposed as a
+ * public JWK.
  */
 export type LineaUserProofKey = {
   id: string
@@ -11,7 +12,7 @@ export type LineaUserProofKey = {
 }
 
 /**
- * Storage for DPoP proof keys. Implement it to keep the private key in a
+ * Where {@link LineaUser} keeps its DPoP signing keys. Implement it to use a
  * platform keystore; the default uses IndexedDB in browsers.
  */
 export interface LineaUserProofKeyStore {

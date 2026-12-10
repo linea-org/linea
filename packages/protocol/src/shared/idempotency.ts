@@ -1,30 +1,25 @@
 import { z } from "zod"
 
-/**
- * Name of the HTTP header that carries an idempotency key, `idempotency-key`.
- */
+/** Header that carries the {@link IdempotencyKey}, `idempotency-key`. */
 export const idempotencyHeaderName = "idempotency-key"
 /**
- * Zod schema for an idempotency key: 1 to 255 printable ASCII characters with
- * no spaces.
+ * Validates an {@link IdempotencyKey}: 1 to 255 printable ASCII characters, no
+ * spaces.
  */
 export const idempotencyKeySchema = z
   .string()
   .min(1)
   .max(255)
   .regex(/^[!-~]+$/)
-/**
- * Zod schema for the headers object holding the idempotency key on a mutating
- * request.
- */
+/** Validates the {@link IdempotencyHeaders} object. */
 export const idempotencyHeadersSchema = z.strictObject({
   [idempotencyHeaderName]: idempotencyKeySchema,
 })
 
 /**
- * Caller-chosen key that makes a retried mutation safe: repeating a request
- * with the same key returns the original result instead of acting twice.
+ * Caller-chosen string that makes a retried mutation take effect once. Reuse
+ * it for a retry; use a new one for a new action.
  */
 export type IdempotencyKey = z.infer<typeof idempotencyKeySchema>
-/** Headers object `{ "idempotency-key": string }` sent on mutating requests. */
+/** Request headers `{ "idempotency-key": string }` for a mutating call. */
 export type IdempotencyHeaders = z.infer<typeof idempotencyHeadersSchema>

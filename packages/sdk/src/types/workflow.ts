@@ -1,5 +1,6 @@
 /**
- * Kind of node in a Workflow graph, such as `"http"`, `"ai"` or `"approval"`.
+ * What a node in a Workflow graph does, such as `http`, `ai`, `approval` or
+ * `branch`.
  */
 export type WorkflowNodeType =
   | "start"
@@ -20,7 +21,10 @@ export type WorkflowNodeType =
   | "merge"
   | "variables"
 
-/** One step in a Workflow graph: an `id`, a `type` and that type's `config`. */
+/**
+ * One step in a {@link WorkflowGraph}: its `id`, its {@link WorkflowNodeType}
+ * and the `config` that type reads.
+ */
 export type WorkflowNode = {
   id: string
   type: WorkflowNodeType
@@ -29,8 +33,8 @@ export type WorkflowNode = {
 }
 
 /**
- * A directed link between two node ids in a Workflow graph, with an optional
- * `condition` for branches.
+ * A link between two node ids in a {@link WorkflowGraph}. `condition` picks
+ * the branch an edge belongs to.
  */
 export type WorkflowEdge = {
   from: string
@@ -39,7 +43,7 @@ export type WorkflowEdge = {
 }
 
 /**
- * What starts a Workflow: `manual`, a `schedule` (cron and timezone), a
+ * What starts a Workflow: `manual`, a `schedule` with cron and timezone, a
  * `webhook` or the `api`.
  */
 export type WorkflowTrigger =
@@ -49,7 +53,7 @@ export type WorkflowTrigger =
   | { type: "api" }
 
 /**
- * The executable definition of a Workflow: trigger, entry node, nodes and
+ * The runnable definition of a Workflow: its trigger, entry node, nodes and
  * edges.
  */
 export type WorkflowGraph = {
@@ -61,8 +65,8 @@ export type WorkflowGraph = {
 }
 
 /**
- * A Workflow's identity and draft state. Its published definition is a
- * `WorkflowVersion`.
+ * A Workflow's identity and its draft. What runs is the published {@link
+ * WorkflowVersion}, referenced by `publishedVersionId`.
  */
 export type Workflow = {
   id: string
@@ -97,8 +101,8 @@ export type WorkflowVersion = {
 }
 
 /**
- * Body for `workflows.create`: the owning application, name, slug and an
- * optional starting graph.
+ * What `workflows.create` needs: the owning application, a name and slug, and
+ * optionally a starting graph.
  */
 export type CreateWorkflow = {
   applicationId: string
@@ -108,7 +112,7 @@ export type CreateWorkflow = {
   graph?: WorkflowGraph
 }
 
-/** Body for `workflows.update`; set only the fields to change. */
+/** Fields `workflows.update` can change. Leave a field out to keep it. */
 export type UpdateWorkflow = {
   name?: string
   slug?: string
@@ -116,7 +120,7 @@ export type UpdateWorkflow = {
 }
 
 /**
- * Body for creating a Workflow version from a graph, with an optional message.
+ * A graph to save as a new {@link WorkflowVersion}, with an optional message.
  */
 export type CreateWorkflowVersion = {
   graph: WorkflowGraph
@@ -125,8 +129,8 @@ export type CreateWorkflowVersion = {
 }
 
 /**
- * Options for `executions.start` on the workspace client: `input`,
- * `environment` (default `"dev"`) and an optional External Subject.
+ * Options for `executions.start` on {@link Linea}. `environment` defaults to
+ * `dev`; a workspace key cannot start `production` runs.
  */
 export type StartWorkspaceExecution = {
   input?: Record<string, unknown>

@@ -73,9 +73,11 @@ export class LineaNetworkError extends LineaError {
 }
 
 /**
- * Thrown when a response arrives but does not match the protocol schema, for
- * example after a version mismatch. `cause` holds the validation failure; do
- * not retry blindly.
+ * A response arrived but did not match the protocol schema, as after a version
+ * mismatch.
+ *
+ * `cause` holds the validation failure. Retrying the same call will not help;
+ * update the SDK.
  */
 export class LineaProtocolError extends LineaError {
   readonly endpoint: string

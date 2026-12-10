@@ -4,7 +4,7 @@ import type { JsonValue } from "../shared/json-value"
 import { timestampSchema } from "../shared/timestamp"
 import { publicRuntimeIdSchema } from "./conversation"
 
-/** Largest serialised size accepted for an Execution input, 64 KiB. */
+/** Largest serialised Execution input: 64 KiB. */
 export const executionInputLimitBytes = 64 * 1024
 const executionInputDepth = 16
 const executionInputNodes = 2048
@@ -77,8 +77,8 @@ function isBoundedExecutionInput(
 }
 
 /**
- * Zod schema for Execution input: a JSON object within the size, depth,
- * node-count and collection limits.
+ * Validates Execution input: a JSON object within the size, depth, node and
+ * collection limits.
  */
 export const executionInputSchema = z.custom<Record<string, JsonValue>>(
   isBoundedExecutionInput,
@@ -86,8 +86,8 @@ export const executionInputSchema = z.custom<Record<string, JsonValue>>(
 )
 
 /**
- * Zod enum of Execution states: queued, running, paused, succeeded, failed,
- * cancelled.
+ * Validates an Execution state: `queued`, `running`, `paused`, `succeeded`,
+ * `failed` or `cancelled`.
  */
 export const executionStatusSchema = z.enum([
   "queued",
@@ -99,10 +99,7 @@ export const executionStatusSchema = z.enum([
 ])
 
 // The titles let the check for breaking changes compare the members of a union.
-/**
- * Zod schema for starting an Execution with an Environment key. Names a
- * Workflow (or an agent) and the External Subject it runs for.
- */
+/** Validates a {@link StartEnvironmentExecution}. */
 export const startEnvironmentExecutionSchema = z.union([
   z
     .strictObject({
@@ -121,10 +118,7 @@ export const startEnvironmentExecutionSchema = z.union([
     .meta({ title: "Start of an Agent" }),
 ])
 
-/**
- * Zod schema for starting an Execution as the signed-in end user: Workflow,
- * optional Conversation and input.
- */
+/** Validates a {@link StartEndUserExecution}. */
 export const startEndUserExecutionSchema = z.strictObject({
   workflowId: publicRuntimeIdSchema,
   conversationId: publicRuntimeIdSchema.optional(),
@@ -146,7 +140,7 @@ const executionFields = {
   completedAt: timestampSchema.nullable(),
 }
 
-/** Zod schema for an Execution as the public runtime API returns it. */
+/** Validates an {@link Execution}. */
 export const executionSchema = z.union([
   z
     .strictObject({
@@ -164,19 +158,19 @@ export const executionSchema = z.union([
 ])
 
 /**
- * Body for starting an Execution from a backend: which Workflow, for which
- * External Subject, with what input.
+ * Starts an Execution from your backend: which Workflow, for which External
+ * Subject, with what input.
  */
 export type StartEnvironmentExecution = z.infer<
   typeof startEnvironmentExecutionSchema
 >
 /**
- * Body for starting an Execution from the signed-in end user's session:
- * `workflowId`, optional `conversationId` and `input`.
+ * Starts an Execution as the signed-in end user: `workflowId`, an optional
+ * `conversationId` and the `input`.
  */
 export type StartEndUserExecution = z.infer<typeof startEndUserExecutionSchema>
 /**
- * One run of a Workflow, as the public runtime API reports it. Poll or wait
- * until `status` is `succeeded`, `failed` or `cancelled`.
+ * One run of a Workflow. Poll it until `status` is `succeeded`, `failed` or
+ * `cancelled`; `paused` means it is waiting.
  */
 export type Execution = z.infer<typeof executionSchema>

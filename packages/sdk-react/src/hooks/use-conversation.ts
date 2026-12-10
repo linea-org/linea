@@ -10,9 +10,9 @@ import type {
 import { useLineaUser } from "../provider/linea-user-provider.js"
 
 /**
- * Value returned by `useConversation`: the Conversation and its Messages,
- * loading and sending flags, the last `error`, `refresh()` and
- * `sendMessage()`.
+ * What {@link useConversation} returns: the Conversation and its Messages,
+ * `isLoading` and `isSending` flags, the last `error`, `refresh` and
+ * `sendMessage`.
  */
 export type ConversationState = {
   conversation: Conversation | undefined
@@ -40,8 +40,12 @@ async function listAllMessages(
 }
 
 /**
- * Loads a Conversation and all its Messages, and sends new ones. `const {
- * messages, sendMessage } = useConversation(id)`.
+ * Loads a Conversation with all its Messages and sends new ones. It loads
+ * once; call `refresh` to see later changes.
+ *
+ * @example
+ * const { messages, sendMessage } = useConversation(conversationId)
+ * await sendMessage({ content: "Ship it" })
  */
 export function useConversation(conversationId: string): ConversationState {
   const client = useLineaUser()

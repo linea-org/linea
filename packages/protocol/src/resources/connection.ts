@@ -7,26 +7,21 @@ import { cursorSchema } from "../shared/cursor"
 import { identifierSchema } from "../shared/identifier"
 import { timestampSchema } from "../shared/timestamp"
 
-/**
- * Zod schema for the external provider a Connection links to, such as GitHub.
- */
+/** Validates the external provider a Connection links to, such as GitHub. */
 export const connectionProviderSchema = z
   .string()
   .min(1)
   .max(64)
   .regex(/^[a-z][a-z0-9_-]*$/)
 
-/** Zod schema for one provider permission scope requested for a Connection. */
+/** Validates one provider permission scope requested for a Connection. */
 export const connectionScopeSchema = z
   .string()
   .min(1)
   .max(200)
   .regex(/^[A-Za-z0-9._:/-]+$/)
 
-/**
- * Zod schema for starting an authorization: a provider and the scopes to
- * request. Scopes are de-duplicated and sorted.
- */
+/** Validates a {@link StartConnectionAuthorization}. */
 export const startConnectionAuthorizationSchema = z.strictObject({
   provider: connectionProviderSchema,
   returnUri: z.url().max(2000),
@@ -40,16 +35,16 @@ export const startConnectionAuthorizationSchema = z.strictObject({
     .optional(),
 })
 
-/**
- * Zod schema for the response to starting an authorization: its id and the URL
- * to send the user to.
- */
+/** Validates a {@link ConnectionAuthorizationResponse}. */
 export const connectionAuthorizationResponseSchema = z.strictObject({
   authorizationId: identifierSchema,
   authorizationUrl: z.url(),
 })
 
-/** Zod enum of authorization states: pending, succeeded, failed, expired. */
+/**
+ * Validates how an authorization attempt stands: `pending`, `succeeded`,
+ * `failed` or `expired`.
+ */
 export const connectionAuthorizationStatusSchema = z.enum([
   "pending",
   "succeeded",
@@ -57,10 +52,7 @@ export const connectionAuthorizationStatusSchema = z.enum([
   "expired",
 ])
 
-/**
- * Zod schema for a Connection authorization attempt, including its status and,
- * once it succeeds, the resulting Connection id.
- */
+/** Validates a {@link ConnectionAuthorization}. */
 export const connectionAuthorizationSchema = z.strictObject({
   id: identifierSchema,
   provider: connectionProviderSchema,
@@ -72,10 +64,7 @@ export const connectionAuthorizationSchema = z.strictObject({
   completedAt: timestampSchema.nullable(),
 })
 
-/**
- * Zod schema for asking for more scopes on an existing Connection. Scopes are
- * de-duplicated and sorted.
- */
+/** Validates a {@link StartConnectionScopeUpgrade}. */
 export const startConnectionScopeUpgradeSchema = z.strictObject({
   returnUri: z.url().max(2000),
   scopes: z
@@ -89,10 +78,7 @@ export const startConnectionScopeUpgradeSchema = z.strictObject({
 
 const connectionOAuthCallbackStateSchema = z.string().min(1).max(2000)
 
-/**
- * Zod schema for the provider's OAuth redirect query: either a `code` and
- * `state`, or an `error` and `state`.
- */
+/** Validates a {@link ConnectionOAuthCallback}. */
 export const connectionOAuthCallbackSchema = z.union([
   z.strictObject({
     code: z.string().min(1).max(2000),
@@ -105,17 +91,17 @@ export const connectionOAuthCallbackSchema = z.union([
   }),
 ])
 
-/** Zod enum of Connection states: active, reauthorization_required, revoked. */
+/**
+ * Validates a Connection state: `active`, `reauthorization_required` or
+ * `revoked`.
+ */
 export const connectionStatusSchema = z.enum([
   "active",
   "reauthorization_required",
   "revoked",
 ])
 
-/**
- * Zod schema for a Connection, a stored link between an owner and an external
- * provider account, without any credential.
- */
+/** Validates a {@link Connection}. */
 export const connectionSchema = z.strictObject({
   ownership: z.enum(["personal", "environment"]).default("personal"),
   authorizationKind: z
@@ -133,25 +119,25 @@ export const connectionSchema = z.strictObject({
   revokedAt: timestampSchema.nullable(),
 })
 
-/**
- * Zod schema for listing Connections; standard pagination with an optional
- * limit.
- */
+/** Validates a {@link ListConnectionsQuery}. */
 export const listConnectionsQuerySchema = paginationQuerySchema.extend({
   limit: paginationLimitSchema.optional(),
 })
-/** Zod schema for a page of Connections, `{ data, nextCursor }`. */
+/** Validates a {@link ConnectionsResponse}. */
 export const connectionsResponseSchema = z.strictObject({
   data: z.array(connectionSchema),
   nextCursor: cursorSchema.nullable().optional(),
 })
 
-/** Zod enum separating a `read` from a `side_effect` use of a Connection. */
+/**
+ * Validates whether a use only read (`read`) or changed something
+ * (`side_effect`).
+ */
 export const connectionUseClassificationSchema = z.enum(["read", "side_effect"])
 
 /**
- * Zod enum of how one use of a Connection ended, such as succeeded, failed,
- * stale or outcome_unknown.
+ * Validates how a use ended, such as `succeeded`, `failed`, `stale` or
+ * `outcome_unknown`.
  */
 export const connectionUseOutcomeSchema = z.enum([
   "succeeded",
@@ -162,7 +148,7 @@ export const connectionUseOutcomeSchema = z.enum([
   "outcome_unknown",
 ])
 
-/** Zod schema for one recorded use of a Connection by an Execution. */
+/** Validates a {@link ConnectionUse}. */
 export const connectionUseSchema = z.strictObject({
   id: identifierSchema,
   connectionId: identifierSchema,
@@ -174,78 +160,79 @@ export const connectionUseSchema = z.strictObject({
   occurredAt: timestampSchema,
 })
 
-/**
- * Zod schema for listing uses of a Connection; accepts the standard pagination
- * query.
- */
+/** Validates a {@link ListConnectionUsesQuery}. */
 export const listConnectionUsesQuerySchema = paginationQuerySchema
 
 /**
- * Body for starting a Connection authorization: `provider` and the `scopes` to
- * request.
+ * Starts a provider sign-in: the `provider` and the `scopes` to request.
+ * Scopes are de-duplicated and sorted.
  */
 export type StartConnectionAuthorization = z.infer<
   typeof startConnectionAuthorizationSchema
 >
 /**
- * Result of starting an authorization: `authorizationId` and the
- * `authorizationUrl` to open for the user.
+ * The `authorizationId` to poll and the `authorizationUrl` to open for the
+ * user.
  */
 export type ConnectionAuthorizationResponse = z.infer<
   typeof connectionAuthorizationResponseSchema
 >
 /**
- * State of one authorization attempt. Poll it until `status` leaves `pending`.
+ * One provider sign-in attempt. Poll it until `status` leaves `pending`; on
+ * success `connectionId` names the new Connection.
  */
 export type ConnectionAuthorization = z.infer<
   typeof connectionAuthorizationSchema
 >
-/** Body for requesting additional scopes on an existing Connection. */
+/**
+ * Asks for more scopes on an existing Connection, or renews one that needs
+ * reauthorization.
+ */
 export type StartConnectionScopeUpgrade = z.infer<
   typeof startConnectionScopeUpgradeSchema
 >
 /**
- * Query a provider appends when redirecting back after consent: success
- * carries `code`, failure carries `error`.
+ * The query a provider appends when it redirects back: `code` and `state` on
+ * success, `error` and `state` on failure.
  */
 export type ConnectionOAuthCallback = z.infer<
   typeof connectionOAuthCallbackSchema
 >
 /**
  * A link between an owner and an external provider account. It never exposes
- * the credential; check `status` and `scopes`.
+ * the credential; check `status` and `scopes` before relying on it.
  */
 export type Connection = z.infer<typeof connectionSchema>
-/** One page of Connections with an optional `nextCursor`. */
+/** One page of Connections, with `nextCursor` when more follow. */
 export type ConnectionsResponse = z.infer<typeof connectionsResponseSchema>
-/** Pagination query for listing Connections. */
+/** Pagination parameters for listing Connections. */
 export type ListConnectionsQuery = z.infer<typeof listConnectionsQuerySchema>
 /**
- * One recorded use of a Connection by an Execution, with its classification
- * and outcome.
+ * One use of a Connection by an Execution, with its classification and
+ * outcome.
  */
 export type ConnectionUse = z.infer<typeof connectionUseSchema>
-/** Pagination query for listing the uses of a Connection. */
+/** Pagination parameters for listing the uses of a Connection. */
 export type ListConnectionUsesQuery = z.infer<
   typeof listConnectionUsesQuerySchema
 >
 
-/**
- * Zod schema for the browser launch step of an authorization: the OAuth
- * `state` and a browser challenge.
- */
+/** Validates a {@link LaunchConnectionAuthorization}. */
 export const launchConnectionAuthorizationSchema = z.strictObject({
   state: z.string().min(1).max(2000),
   browserChallenge: z.string().regex(/^[a-f0-9]{64}$/),
 })
-/** Body for the browser launch step of a Connection authorization. */
+/**
+ * Ties an authorization to the browser that opened it, with the OAuth `state`
+ * and a browser challenge.
+ */
 export type LaunchConnectionAuthorization = z.infer<
   typeof launchConnectionAuthorizationSchema
 >
 
 /**
- * Zod schema for the `postMessage` payload the authorization popup sends back
- * to the opener window.
+ * Validates the `postMessage` the authorization popup sends back to the window
+ * that opened it.
  */
 export const connectionBrowserMessageSchema =
   launchConnectionAuthorizationSchema.extend({

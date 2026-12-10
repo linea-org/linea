@@ -6,8 +6,8 @@ const cookieCharacters = /^[\x20-\x7e]+$/
 const credentialType: unique symbol = Symbol("linea.serverCredentialType")
 
 /**
- * Opaque, validated Environment key. Create it with `environmentKey()` so a
- * workspace key cannot be passed by mistake.
+ * An Environment key that {@link environmentKey} has checked. A workspace key
+ * cannot take its place by mistake.
  */
 export type EnvironmentKey = {
   readonly value: string
@@ -21,9 +21,11 @@ export type WorkspaceKey = {
 
 // Messages describe the expected format and never repeat the value that was rejected.
 /**
- * Wraps and validates an Environment key (`lin_env_...`) for
- * `LineaEnvironment`. Throws, without echoing the value, when the format is
- * wrong.
+ * Checks an Environment key (`lin_env_...`) and wraps it for {@link
+ * LineaEnvironment}.
+ *
+ * @throws {Error} The value is not shaped like an Environment key. The message
+ * never repeats the value.
  */
 export function environmentKey(value: string): EnvironmentKey {
   if (

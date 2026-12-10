@@ -1,9 +1,6 @@
 import { z } from "zod"
 
-/**
- * Every scope an Environment key can carry. A key grants only the scopes it
- * was created with.
- */
+/** Lists every {@link EnvironmentKeyScope} an Environment key can carry. */
 export const environmentKeyScopes = [
   "subjects:provision",
   "executions:read",
@@ -16,8 +13,11 @@ export const environmentKeyScopes = [
   "webhooks:read",
 ] as const
 
-/** Zod enum of Environment key scopes. */
+/** Validates an {@link EnvironmentKeyScope}. */
 export const environmentKeyScopeSchema = z.enum(environmentKeyScopes)
 
-/** One permission on an Environment key, for example `"executions:start"`. */
+/**
+ * One permission on an Environment key, such as `executions:start`. A key can
+ * do only what its scopes allow.
+ */
 export type EnvironmentKeyScope = z.infer<typeof environmentKeyScopeSchema>

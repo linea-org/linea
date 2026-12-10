@@ -1,69 +1,64 @@
 import { z } from "zod"
 
-/**
- * Zod schema for resource identifiers: 1 to 128 characters of letters, digits,
- * `_` and `-`.
- */
+/** Validates an {@link Identifier}. */
 export const identifierSchema = z
   .string()
   .min(1)
   .max(128)
   .regex(/^[A-Za-z0-9_-]+$/)
 
-/** Zod schema for the id of an Environment. */
+/** Validates an {@link EnvironmentId}. */
 export const environmentIdSchema = identifierSchema
-/** Zod schema for the id of a Workflow. */
+/** Validates a {@link WorkflowId}. */
 export const workflowIdSchema = identifierSchema
-/** Zod schema for the id of a Workflow Contract. */
+/** Validates a {@link WorkflowContractId}. */
 export const workflowContractIdSchema = identifierSchema
-/** Zod schema for the id of an External Subject. */
+/** Validates an {@link ExternalSubjectId}. */
 export const externalSubjectIdSchema = identifierSchema
-/** Zod schema for the id of a Conversation. */
+/** Validates a {@link ConversationId}. */
 export const conversationIdSchema = identifierSchema
-/** Zod schema for the id of an Execution. */
+/** Validates an {@link ExecutionId}. */
 export const executionIdSchema = identifierSchema
-/** Zod schema for the id of an Approval Request. */
+/** Validates an {@link ApprovalRequestId}. */
 export const approvalRequestIdSchema = identifierSchema
-/** Zod schema for the id of an Approval Decision. */
+/** Validates a {@link DecisionId}. */
 export const decisionIdSchema = identifierSchema
-/** Zod schema for the id of an Action Intent. */
+/** Validates an {@link ActionIntentId}. */
 export const actionIntentIdSchema = identifierSchema
-/** Zod schema for the id of a Connection. */
+/** Validates a {@link ConnectionId}. */
 export const connectionIdSchema = identifierSchema
-/** Zod schema for the id of an event. */
+/** Validates an {@link EventId}. */
 export const eventIdSchema = identifierSchema
 
-/** Opaque resource identifier. Compare for equality only. */
+/**
+ * Opaque resource id: 1 to 128 letters, digits, `_` or `-`. Compare for
+ * equality; never parse it.
+ */
 export type Identifier = z.infer<typeof identifierSchema>
-/** Identifier of an Environment, the deployment target a workflow runs in. */
+/** Id of an Environment, one deployment target of your workflows. */
 export type EnvironmentId = z.infer<typeof environmentIdSchema>
-/** Identifier of a Workflow. */
+/** Id of a Workflow. */
 export type WorkflowId = z.infer<typeof workflowIdSchema>
 /**
- * Identifier of a Workflow Contract, the declared input and output shape of a
- * Workflow.
+ * Id of a Workflow Contract, the input and output schema a Workflow promises.
  */
 export type WorkflowContractId = z.infer<typeof workflowContractIdSchema>
-/** Identifier of an External Subject, your own end user as known to Linea. */
+/** Id of an External Subject, Linea's record of one of your users. */
 export type ExternalSubjectId = z.infer<typeof externalSubjectIdSchema>
-/** Identifier of a Conversation. */
+/** Id of a Conversation. */
 export type ConversationId = z.infer<typeof conversationIdSchema>
-/** Identifier of an Execution, one run of a Workflow. */
+/** Id of an Execution, one run of a Workflow. */
 export type ExecutionId = z.infer<typeof executionIdSchema>
-/**
- * Identifier of an Approval Request, a pause that waits for a human decision.
- */
+/** Id of an Approval Request, a pause that waits for a person's decision. */
 export type ApprovalRequestId = z.infer<typeof approvalRequestIdSchema>
-/** Identifier of the Approval Decision that resolved an Approval Request. */
+/** Id of the decision that resolved an Approval Request. */
 export type DecisionId = z.infer<typeof decisionIdSchema>
-/**
- * Identifier of an Action Intent, a proposed side effect awaiting execution.
- */
+/** Id of an Action Intent, a side effect proposed but not yet carried out. */
 export type ActionIntentId = z.infer<typeof actionIntentIdSchema>
-/** Identifier of a Connection to an external provider such as GitHub. */
+/** Id of a Connection to an external provider such as GitHub. */
 export type ConnectionId = z.infer<typeof connectionIdSchema>
 /**
- * Identifier of an event; unique per event, so use it to deduplicate
+ * Id of an event. It is unique per event, so use it to drop duplicate
  * deliveries.
  */
 export type EventId = z.infer<typeof eventIdSchema>

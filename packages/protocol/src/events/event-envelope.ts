@@ -4,10 +4,7 @@ import { jsonValueSchema } from "../shared/json-value"
 import { timestampSchema } from "../shared/timestamp"
 import { eventTypeSchema } from "./event"
 
-/**
- * Zod schema for one event delivered over the end-user event stream: id, type,
- * creation time, Environment and a JSON `data` payload.
- */
+/** Validates an {@link EventEnvelope}. */
 export const eventEnvelopeSchema = z.strictObject({
   id: eventIdSchema,
   type: eventTypeSchema,
@@ -18,7 +15,7 @@ export const eventEnvelopeSchema = z.strictObject({
 })
 
 /**
- * One event from the end-user event stream. Switch on `type` before reading
+ * One event from the end-user event stream. Check `type` before you read
  * `data`.
  */
 export type EventEnvelope = z.infer<typeof eventEnvelopeSchema>

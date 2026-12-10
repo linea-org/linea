@@ -35,23 +35,25 @@ async function messagesFor(file: string): Promise<string[]> {
 }
 
 describe("linea/documented-public-exports", () => {
-  it("accepts a declaration with a comment that says something", async () => {
-    const messages = await messagesFor("entry.ts")
-    expect(messages.join("\n")).not.toContain("`seatLimit`")
-    expect(messages.join("\n")).not.toContain("`Seat`")
-    expect(messages.join("\n")).not.toContain("`describeSeat`")
+  it("accepts a comment that says something, however it is exported", async () => {
+    const text = (await messagesFor("entry.ts")).join("\n")
+    for (const name of [
+      "seatLimit", // re-exported by name
+      "Seat", // re-exported with export *
+      "describeSeat", // re-exported with export *
+      "teamLimit", // declared in the entry point itself
+    ]) {
+      expect(text).not.toContain(`\`${name}\``)
+    }
   })
 
-  it("reports an export with no comment, including through a re-export", async () => {
+  it("reports a missing comment on every kind of export", async () => {
     const messages = await messagesFor("entry.ts")
-    expect(messages).toContainEqual(
-      expect.stringMatching(
-        /`undocumented` is exported here without a doc comment/
+    for (const name of ["undocumented", "bare", "directlyUndocumented"]) {
+      expect(messages).toContainEqual(
+        expect.stringContaining(`\`${name}\` is exported here without a doc`)
       )
-    )
-    expect(messages).toContainEqual(
-      expect.stringMatching(/`bare` is exported here without a doc comment/)
-    )
+    }
   })
 
   it("reports a comment that is too short or only repeats the name", async () => {
@@ -60,6 +62,23 @@ describe("linea/documented-public-exports", () => {
     expect(messages).toContainEqual(
       expect.stringMatching(/comment on `Restated`/)
     )
+  })
+
+  it("reports a comment that opens with a banned phrase or its own name", async () => {
+    const messages = await messagesFor("entry.ts")
+    for (const name of ["seatSchema", "seatCount"]) {
+      expect(messages).toContainEqual(
+        expect.stringMatching(
+          new RegExp(`comment on \`${name}\`.*restates the declaration`)
+        )
+      )
+    }
+  })
+
+  it("skips declarations that live in node_modules", async () => {
+    const text = (await messagesFor("entry.ts")).join("\n")
+    expect(text).not.toContain("`Linter`")
+    expect(text).not.toContain("`Rule`")
   })
 
   it("names where to fix each problem", async () => {

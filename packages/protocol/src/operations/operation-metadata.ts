@@ -1,8 +1,8 @@
 import type { OperationDefinition } from "./operation"
 
 /**
- * Says how the SDK covers an operation: the import path, client and method, or
- * a `reason` it has no SDK method.
+ * Where the SDK exposes an operation (import path, client and method), or the
+ * `reason` it does not.
  */
 export type OperationSdkCoverage =
   | {
@@ -14,9 +14,8 @@ export type OperationSdkCoverage =
   | { readonly reason: string }
 
 /**
- * Documentation attached to an operation: purpose, intended caller,
- * idempotency, rate limit, pagination and event behaviour, plus its SDK
- * coverage.
+ * Prose about an operation: purpose, intended caller, idempotency, rate limit,
+ * pagination, events and SDK coverage.
  */
 export type OperationMetadata = {
   readonly purpose: string
@@ -29,15 +28,12 @@ export type OperationMetadata = {
 }
 
 /**
- * An `OperationDefinition` joined with its `OperationMetadata`, as stored in
- * the registry.
+ * An {@link OperationDefinition} together with its {@link OperationMetadata},
+ * as the registry stores it.
  */
 export type RegisteredOperation = OperationDefinition & OperationMetadata
 
-/**
- * Combines an operation definition with its documentation metadata into a
- * `RegisteredOperation`. Used to build the registry.
- */
+/** Attaches documentation metadata to an operation for the registry. */
 export function registerOperation(
   operation: OperationDefinition,
   metadata: OperationMetadata

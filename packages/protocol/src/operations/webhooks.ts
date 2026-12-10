@@ -15,10 +15,12 @@ const environmentHeadersSchema = z.strictObject({
 })
 
 /**
- * Route definition for `GET
- * /v1/environments/{environmentId}/webhook-deliveries`. List webhook delivery
- * attempts for an Environment. Authenticated with environment key
- * (webhooks:read).
+ * Lists the attempts to deliver webhooks for an Environment.
+ *
+ * `GET /v1/environments/{environmentId}/webhook-deliveries`
+ *
+ * Needs an Environment key with the `webhooks:read` scope. In the SDK:
+ * `webhookDeliveries.list` on `LineaEnvironment`.
  */
 export const listWebhookDeliveriesOperation = {
   operationId: "listWebhookDeliveries",

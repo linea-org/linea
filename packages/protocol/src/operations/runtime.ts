@@ -73,9 +73,13 @@ const endUserErrors = [
 ] as const
 
 /**
- * Route definition for `POST /v1/environments/{environmentId}/subjects`.
- * Provision or retrieve an External Subject in an Environment. Authenticated
- * with environment key (subjects:provision).
+ * Registers one of your users as an External Subject, or returns the existing
+ * one.
+ *
+ * `POST /v1/environments/{environmentId}/subjects`
+ *
+ * Needs an Environment key with the `subjects:provision` scope. In the SDK:
+ * `subjects.provision` on `LineaEnvironment`.
  */
 export const provisionEnvironmentSubjectOperation = {
   operationId: "provisionEnvironmentSubject",
@@ -94,9 +98,13 @@ export const provisionEnvironmentSubjectOperation = {
 } as const satisfies OperationDefinition
 
 /**
- * Route definition for `POST /v1/environments/{environmentId}/conversations`.
- * Create an isolated Conversation for a provisioned External Subject.
- * Authenticated with environment key (conversations:write).
+ * Opens a Conversation for an External Subject you provisioned.
+ *
+ * `POST /v1/environments/{environmentId}/conversations`
+ *
+ * Needs an Environment key with the `conversations:write` scope. Send an
+ * `Idempotency-Key`; replaying it returns the original response. In the SDK:
+ * `conversations.create` on `LineaEnvironment`.
  */
 export const createEnvironmentConversationOperation = {
   operationId: "createEnvironmentConversation",
@@ -119,9 +127,12 @@ export const createEnvironmentConversationOperation = {
 } as const satisfies OperationDefinition
 
 /**
- * Route definition for `GET /v1/environments/{environmentId}/conversations`.
- * List Conversations visible to an Environment. Authenticated with environment
- * key (conversations:read).
+ * Lists the Conversations in an Environment.
+ *
+ * `GET /v1/environments/{environmentId}/conversations`
+ *
+ * Needs an Environment key with the `conversations:read` scope. In the SDK:
+ * `conversations.list` on `LineaEnvironment`.
  */
 export const listEnvironmentConversationsOperation = {
   operationId: "listEnvironmentConversations",
@@ -143,10 +154,12 @@ export const listEnvironmentConversationsOperation = {
 } as const satisfies OperationDefinition
 
 /**
- * Route definition for `GET
- * /v1/environments/{environmentId}/conversations/{conversationId}`. Get one
- * Conversation visible to an Environment. Authenticated with environment key
- * (conversations:read).
+ * Returns one Conversation in an Environment.
+ *
+ * `GET /v1/environments/{environmentId}/conversations/{conversationId}`
+ *
+ * Needs an Environment key with the `conversations:read` scope. In the SDK:
+ * `conversations.get` on `LineaEnvironment`.
  */
 export const getEnvironmentConversationOperation = {
   operationId: "getEnvironmentConversation",
@@ -165,9 +178,13 @@ export const getEnvironmentConversationOperation = {
 } as const satisfies OperationDefinition
 
 /**
- * Route definition for `POST /v1/environments/{environmentId}/executions`.
- * Start an Execution through an Environment workflow binding. Authenticated
- * with environment key (executions:start).
+ * Starts an Execution of a bound Workflow for an External Subject.
+ *
+ * `POST /v1/environments/{environmentId}/executions`
+ *
+ * Needs an Environment key with the `executions:start` scope. Send an
+ * `Idempotency-Key`; replaying it returns the original response. In the SDK:
+ * `executions.start` on `LineaEnvironment`.
  */
 export const startEnvironmentExecutionOperation = {
   operationId: "startEnvironmentExecution",
@@ -186,9 +203,12 @@ export const startEnvironmentExecutionOperation = {
 } as const satisfies OperationDefinition
 
 /**
- * Route definition for `GET /v1/executions/{executionId}`. Get one Execution
- * visible to an Environment. Authenticated with environment key
- * (executions:read).
+ * Returns the current state of one Execution.
+ *
+ * `GET /v1/executions/{executionId}`
+ *
+ * Needs an Environment key with the `executions:read` scope. In the SDK:
+ * `executions.get` on `LineaEnvironment`.
  */
 export const getEnvironmentExecutionOperation = {
   operationId: "getEnvironmentExecution",
@@ -207,9 +227,13 @@ export const getEnvironmentExecutionOperation = {
 } as const satisfies OperationDefinition
 
 /**
- * Route definition for `POST /v1/executions/{executionId}/cancel`. Cancel a
- * cancellable Environment Execution. Authenticated with environment key
- * (executions:cancel).
+ * Stops an Execution that has not finished.
+ *
+ * `POST /v1/executions/{executionId}/cancel`
+ *
+ * Needs an Environment key with the `executions:cancel` scope. Send an
+ * `Idempotency-Key`; replaying it returns the original response. In the SDK:
+ * `executions.cancel` on `LineaEnvironment`.
  */
 export const cancelEnvironmentExecutionOperation = {
   operationId: "cancelEnvironmentExecution",
@@ -232,9 +256,12 @@ export const cancelEnvironmentExecutionOperation = {
 } as const satisfies OperationDefinition
 
 /**
- * Route definition for `POST /v1/user/conversations`. Create an isolated
- * Conversation for the authenticated End User. Authenticated with end user
- * session.
+ * Opens a Conversation for the signed-in end user.
+ *
+ * `POST /v1/user/conversations`
+ *
+ * Needs an end-user session. Send an `Idempotency-Key`; replaying it returns
+ * the original response. In the SDK: `conversations.create` on `LineaUser`.
  */
 export const createEndUserConversationOperation = {
   operationId: "createEndUserConversation",
@@ -257,8 +284,11 @@ export const createEndUserConversationOperation = {
 } as const satisfies OperationDefinition
 
 /**
- * Route definition for `GET /v1/user/conversations`. List Conversations owned
- * by the authenticated End User. Authenticated with end user session.
+ * Lists the signed-in end user's Conversations.
+ *
+ * `GET /v1/user/conversations`
+ *
+ * Needs an end-user session. In the SDK: `conversations.list` on `LineaUser`.
  */
 export const listEndUserConversationsOperation = {
   operationId: "listEndUserConversations",
@@ -280,9 +310,11 @@ export const listEndUserConversationsOperation = {
 } as const satisfies OperationDefinition
 
 /**
- * Route definition for `GET /v1/user/conversations/{conversationId}`. Get one
- * Conversation owned by the authenticated End User. Authenticated with end
- * user session.
+ * Returns one of the signed-in end user's Conversations.
+ *
+ * `GET /v1/user/conversations/{conversationId}`
+ *
+ * Needs an end-user session. In the SDK: `conversations.get` on `LineaUser`.
  */
 export const getEndUserConversationOperation = {
   operationId: "getEndUserConversation",
@@ -301,9 +333,12 @@ export const getEndUserConversationOperation = {
 } as const satisfies OperationDefinition
 
 /**
- * Route definition for `POST
- * /v1/user/conversations/{conversationId}/messages`. Append a message to an
- * End User's Conversation. Authenticated with end user session.
+ * Adds a Message to one of the end user's Conversations.
+ *
+ * `POST /v1/user/conversations/{conversationId}/messages`
+ *
+ * Needs an end-user session. Send an `Idempotency-Key`; replaying it returns
+ * the original response. In the SDK: `messages.create` on `LineaUser`.
  */
 export const createEndUserMessageOperation = {
   operationId: "createEndUserMessage",
@@ -322,9 +357,11 @@ export const createEndUserMessageOperation = {
 } as const satisfies OperationDefinition
 
 /**
- * Route definition for `GET /v1/user/conversations/{conversationId}/messages`.
- * List messages in an End User's Conversation. Authenticated with end user
- * session.
+ * Lists the Messages of one of the end user's Conversations.
+ *
+ * `GET /v1/user/conversations/{conversationId}/messages`
+ *
+ * Needs an end-user session. In the SDK: `messages.list` on `LineaUser`.
  */
 export const listEndUserMessagesOperation = {
   operationId: "listEndUserMessages",
@@ -343,8 +380,12 @@ export const listEndUserMessagesOperation = {
 } as const satisfies OperationDefinition
 
 /**
- * Route definition for `POST /v1/user/executions`. Start an Execution for the
- * authenticated End User. Authenticated with end user session.
+ * Starts an Execution of a Workflow as the signed-in end user.
+ *
+ * `POST /v1/user/executions`
+ *
+ * Needs an end-user session. Send an `Idempotency-Key`; replaying it returns
+ * the original response. In the SDK: `executions.start` on `LineaUser`.
  */
 export const startEndUserExecutionOperation = {
   operationId: "startEndUserExecution",
@@ -368,9 +409,11 @@ export const startEndUserExecutionOperation = {
 } as const satisfies OperationDefinition
 
 /**
- * Route definition for `GET /v1/user/executions/{executionId}`. Get one
- * Execution owned by the authenticated End User. Authenticated with end user
- * session.
+ * Returns one of the signed-in end user's Executions.
+ *
+ * `GET /v1/user/executions/{executionId}`
+ *
+ * Needs an end-user session. In the SDK: `executions.get` on `LineaUser`.
  */
 export const getEndUserExecutionOperation = {
   operationId: "getEndUserExecution",

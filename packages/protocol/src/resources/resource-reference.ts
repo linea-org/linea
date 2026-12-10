@@ -1,10 +1,7 @@
 import { z } from "zod"
 import { identifierSchema } from "../shared/identifier"
 
-/**
- * Zod enum of the resource kinds a `ResourceReference` can point at, such as
- * `execution` or `connection`.
- */
+/** Validates a {@link ResourceType}. */
 export const resourceTypeSchema = z.enum([
   "environment",
   "workflow_contract",
@@ -17,16 +14,19 @@ export const resourceTypeSchema = z.enum([
   "connection",
 ])
 
-/** Zod schema for a typed pointer to another resource, `{ id, type }`. */
+/** Validates a {@link ResourceReference}. */
 export const resourceReferenceSchema = z.strictObject({
   id: identifierSchema,
   type: resourceTypeSchema,
 })
 
-/** Kind of resource a reference points at, for example `"execution"`. */
+/**
+ * Kind of resource a {@link ResourceReference} points at, such as `execution`
+ * or `connection`.
+ */
 export type ResourceType = z.infer<typeof resourceTypeSchema>
 /**
- * Typed pointer to a resource by `id` and `type`, used where a payload names a
+ * Points at another resource by `id` and `type`, where a payload names a
  * resource without embedding it.
  */
 export type ResourceReference = z.infer<typeof resourceReferenceSchema>

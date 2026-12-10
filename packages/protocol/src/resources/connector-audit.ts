@@ -4,8 +4,8 @@ import { timestampSchema } from "../shared/timestamp"
 import { publicRuntimeIdSchema } from "./conversation"
 
 /**
- * Zod enum of every audit fact type visible to an operator, covering
- * Connection lifecycle and Action Intent steps.
+ * Validates a fact type an operator can see: Connection lifecycle steps and
+ * Action Intent steps.
  */
 export const connectorAuditFactTypeSchema = z.enum([
   "connection.created",
@@ -28,8 +28,8 @@ export const connectorAuditFactTypeSchema = z.enum([
 ])
 
 /**
- * Zod enum of the audit fact types an end user may see; a subset of the
- * operator's set.
+ * Validates a fact type an end user can see, a subset of what an operator
+ * sees.
  */
 export const endUserConnectorAuditFactTypeSchema = z.enum([
   "connection.created",
@@ -67,10 +67,7 @@ const sharedAuditFields = {
   occurredAt: timestampSchema,
 }
 
-/**
- * Zod schema for an audit event as an operator sees it, with Environment,
- * subject reference and failure class.
- */
+/** Validates an {@link OperatorConnectorAuditEvent}. */
 export const operatorConnectorAuditEventSchema = z.strictObject({
   ...sharedAuditFields,
   type: connectorAuditFactTypeSchema,
@@ -79,37 +76,34 @@ export const operatorConnectorAuditEventSchema = z.strictObject({
   failureClass: z.string().min(1).max(128).nullable(),
 })
 
-/**
- * Zod schema for an audit event as an end user sees it, limited to their own
- * activity.
- */
+/** Validates an {@link EndUserConnectorAuditEvent}. */
 export const endUserConnectorAuditEventSchema = z.strictObject({
   ...sharedAuditFields,
   type: endUserConnectorAuditFactTypeSchema,
 })
 
-/**
- * Zod schema for listing audit events across a workspace: pagination plus an
- * optional Environment filter.
- */
+/** Validates a {@link WorkspaceConnectorAuditQuery}. */
 export const workspaceConnectorAuditQuerySchema = paginationQuerySchema.extend({
   environmentId: z.uuid().optional(),
 })
 
-/** One Connection or Action Intent audit event as an operator sees it. */
+/**
+ * An audit event as an operator sees it: Environment, subject reference and
+ * failure class included.
+ */
 export type OperatorConnectorAuditEvent = z.infer<
   typeof operatorConnectorAuditEventSchema
 >
 /**
- * One Connection or Action Intent audit event as the affected end user sees
- * it.
+ * An audit event as the affected end user sees it, limited to their own
+ * activity.
  */
 export type EndUserConnectorAuditEvent = z.infer<
   typeof endUserConnectorAuditEventSchema
 >
 /**
- * Query for listing workspace audit events, optionally narrowed to one
- * Environment.
+ * Pagination plus an optional Environment filter for listing workspace audit
+ * events.
  */
 export type WorkspaceConnectorAuditQuery = z.infer<
   typeof workspaceConnectorAuditQuerySchema

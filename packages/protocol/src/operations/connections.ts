@@ -32,9 +32,12 @@ const errors = [
 ] as const
 
 /**
- * Route definition for `POST /v1/user/connections/authorizations`. Start
- * provider authorization for an End User's Connection. Authenticated with end
- * user session.
+ * Starts the provider sign-in that creates an end user's Connection.
+ *
+ * `POST /v1/user/connections/authorizations`
+ *
+ * Needs an end-user session. In the SDK: `connections.startAuthorization` on
+ * `LineaUser`.
  */
 export const startConnectionAuthorizationOperation = {
   operationId: "startConnectionAuthorization",
@@ -62,8 +65,11 @@ export const startConnectionAuthorizationOperation = {
 } as const satisfies OperationDefinition
 
 /**
- * Route definition for `GET /v1/user/connections`. List the End User's
- * Environment-scoped Connections. Authenticated with end user session.
+ * Lists the signed-in end user's Connections in this Environment.
+ *
+ * `GET /v1/user/connections`
+ *
+ * Needs an end-user session. In the SDK: `connections.list` on `LineaUser`.
  */
 export const listConnectionsOperation = {
   operationId: "listConnections",
@@ -82,9 +88,12 @@ export const listConnectionsOperation = {
 } as const satisfies OperationDefinition
 
 /**
- * Route definition for `GET
- * /v1/user/connections/authorizations/{authorizationId}`. Inspect the bounded
- * result of provider authorization. Authenticated with end user session.
+ * Reports how a Connection authorization attempt ended.
+ *
+ * `GET /v1/user/connections/authorizations/{authorizationId}`
+ *
+ * Needs an end-user session. In the SDK: `connections.getAuthorization` on
+ * `LineaUser`.
  */
 export const getConnectionAuthorizationOperation = {
   operationId: "getConnectionAuthorization",
@@ -103,9 +112,11 @@ export const getConnectionAuthorizationOperation = {
 } as const satisfies OperationDefinition
 
 /**
- * Route definition for `GET /v1/user/connections/{connectionId}`. Inspect one
- * End User Connection without provider credentials. Authenticated with end
- * user session.
+ * Returns one of the signed-in end user's Connections, without credentials.
+ *
+ * `GET /v1/user/connections/{connectionId}`
+ *
+ * Needs an end-user session. In the SDK: `connections.get` on `LineaUser`.
  */
 export const getConnectionOperation = {
   operationId: "getConnection",
@@ -124,10 +135,12 @@ export const getConnectionOperation = {
 } as const satisfies OperationDefinition
 
 /**
- * Route definition for `POST
- * /v1/user/connections/{connectionId}/authorizations`. Start explicit provider
- * authorization for a Connection scope upgrade or reauthorization.
- * Authenticated with end user session.
+ * Starts a new provider sign-in to add scopes to a Connection or renew it.
+ *
+ * `POST /v1/user/connections/{connectionId}/authorizations`
+ *
+ * Needs an end-user session. In the SDK: `connections.startScopeUpgrade` on
+ * `LineaUser`.
  */
 export const startConnectionScopeUpgradeOperation = {
   operationId: "startConnectionScopeUpgrade",
@@ -151,9 +164,12 @@ export const startConnectionScopeUpgradeOperation = {
 } as const satisfies OperationDefinition
 
 /**
- * Route definition for `GET /v1/user/connections/{connectionId}/uses`. List
- * recent redacted terminal uses of one Connection. Authenticated with end user
- * session.
+ * Lists recent finished uses of one Connection, with details redacted.
+ *
+ * `GET /v1/user/connections/{connectionId}/uses`
+ *
+ * Needs an end-user session. In the SDK: `connections.listUses` on
+ * `LineaUser`.
  */
 export const listConnectionUsesOperation = {
   operationId: "listConnectionUses",
@@ -172,9 +188,11 @@ export const listConnectionUsesOperation = {
 } as const satisfies OperationDefinition
 
 /**
- * Route definition for `DELETE /v1/user/connections/{connectionId}`. Revoke
- * one End User Connection and remove its active credential. Authenticated with
- * end user session.
+ * Revokes one of the end user's Connections and deletes its credential.
+ *
+ * `DELETE /v1/user/connections/{connectionId}`
+ *
+ * Needs an end-user session. In the SDK: `connections.revoke` on `LineaUser`.
  */
 export const revokeConnectionOperation = {
   operationId: "revokeConnection",
@@ -193,10 +211,12 @@ export const revokeConnectionOperation = {
 } as const satisfies OperationDefinition
 
 /**
- * Route definition for `POST
- * /v1/user/connections/authorizations/{authorizationId}/launch`. Bind provider
- * authorization to the initiating browser and session. Authenticated with end
- * user session.
+ * Ties a provider authorization to the browser and session that started it.
+ *
+ * `POST /v1/user/connections/authorizations/{authorizationId}/launch`
+ *
+ * Needs an end-user session. In the SDK: `connections.launchAuthorization` on
+ * `LineaUser`.
  */
 export const launchConnectionAuthorizationOperation = {
   operationId: "launchConnectionAuthorization",

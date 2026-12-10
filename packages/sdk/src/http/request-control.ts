@@ -19,9 +19,17 @@ export type RequestOptions = {
 }
 
 /**
- * The key that makes a write safe to repeat. Calls that start or change something send one on
- * every attempt; pass your own to replay a call whose response was lost, or one you submitted
- * twice, so the server applies it once.
+ * The key that makes a write safe to repeat. Calls that start or change
+ * something send one on every attempt.
+ *
+ * Without `idempotencyKey` the SDK makes a random one per call. That protects
+ * the retries inside one call, but not a call you repeat after a crash or
+ * restart; store your own key to survive those.
+ *
+ * @example
+ * await environment.executions.start(input, {
+ *   idempotencyKey: "order-1042-start",
+ * })
  */
 export type IdempotencyOptions = {
   idempotencyKey?: string

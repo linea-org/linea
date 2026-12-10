@@ -2,8 +2,8 @@ import { z } from "zod"
 import { connectionSchema } from "./connection"
 
 /**
- * Zod schema for the permissions requested for a GitHub App installation:
- * read-only `metadata` plus `issues` or `pull_requests` access.
+ * Validates the permissions requested for a GitHub App installation: read-only
+ * `metadata`, plus `issues` or `pull_requests`.
  */
 export const githubInstallationPermissionsSchema = z
   .strictObject({
@@ -18,10 +18,7 @@ export const githubInstallationPermissionsSchema = z
     "Select issue or pull request permissions"
   )
 
-/**
- * Zod schema for creating an Environment-owned Connection from a GitHub App
- * installation.
- */
+/** Validates a {@link CreateGithubInstallationConnection}. */
 export const createGithubInstallationConnectionSchema = z.strictObject({
   appClientId: z
     .string()
@@ -34,18 +31,12 @@ export const createGithubInstallationConnectionSchema = z.strictObject({
   permissions: githubInstallationPermissionsSchema,
 })
 
-/**
- * Zod schema for naming the External Subject that is granted access or
- * assigned as reviewer.
- */
+/** Validates the External Subject that is granted access or made a reviewer. */
 export const connectionSubjectAuthorizationSchema = z.strictObject({
   externalSubjectId: z.uuid(),
 })
 
-/**
- * Zod schema for one grant or reviewer assignment: its id, subject and when it
- * was created or revoked.
- */
+/** Validates a {@link ConnectionAuthorityRecord}. */
 export const connectionAuthorityRecordSchema = z.strictObject({
   id: z.uuid(),
   externalSubjectId: z.uuid(),
@@ -53,25 +44,23 @@ export const connectionAuthorityRecordSchema = z.strictObject({
   revokedAt: z.iso.datetime().nullable(),
 })
 
-/**
- * Zod schema for the grants and reviewer assignments on a shared Connection.
- */
+/** Validates a {@link ConnectionAuthorities} value. */
 export const connectionAuthoritiesSchema = z.strictObject({
   grants: z.array(connectionAuthorityRecordSchema),
   reviewers: z.array(connectionAuthorityRecordSchema),
 })
 
-/** Zod schema for the list of shared Connections in an Environment. */
+/** Validates the list of shared Connections in an Environment. */
 export const environmentConnectionsSchema = z.array(connectionSchema)
 
 /**
- * Body for creating a shared Connection from a GitHub App installation: App
+ * Creates an Environment-owned Connection from a GitHub App installation:
  * client id, installation id, private key and permissions.
  */
 export type CreateGithubInstallationConnection = z.infer<
   typeof createGithubInstallationConnectionSchema
 >
-/** Requester grants and reviewer assignments on a shared Connection. */
+/** The requester grants and the reviewer assignments of a shared Connection. */
 export type ConnectionAuthorities = z.infer<typeof connectionAuthoritiesSchema>
 /**
  * One grant or reviewer assignment on a shared Connection. `revokedAt` is null

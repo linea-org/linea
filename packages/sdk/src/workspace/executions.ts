@@ -95,6 +95,18 @@ export class Executions {
     })
   }
 
+  /**
+   * Polls until the Execution succeeds, fails or is cancelled, then returns
+   * its detail. A paused Execution keeps waiting.
+   *
+   * @throws {LineaTimeoutError} The Execution is still running after
+   * `timeoutMs`; the default is five minutes.
+   *
+   * @example
+   * const { execution, steps } = await linea.executions.wait(run.id, {
+   *   timeoutMs: 60_000,
+   * })
+   */
   wait(
     executionId: string,
     options: WaitOptions = {}

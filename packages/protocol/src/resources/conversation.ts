@@ -18,20 +18,18 @@ function utf8ByteLength(value: string): number {
   return length
 }
 
-/**
- * Zod enum for which runtime a Conversation belongs to: `dev` or `production`.
- */
+/** Validates which runtime a Conversation belongs to: `dev` or `production`. */
 export const conversationEnvironmentSchema = z.enum(["dev", "production"])
-/** Zod enum of Conversation states: `active` or `closed`. */
+/** Validates a Conversation state: `active` or `closed`. */
 export const conversationStatusSchema = z.enum(["active", "closed"])
 /**
- * Zod schema for ids of runtime resources such as Conversations and
- * Executions; they are UUID strings.
+ * Validates the id of a runtime resource. These ids are UUIDs; any other
+ * string fails with `validation_failed`.
  */
 export const publicRuntimeIdSchema = z.string().uuid()
 /**
- * Zod schema for caller-defined Conversation metadata: string keys of up to 64
- * characters mapped to JSON values, at most 8 KiB serialised.
+ * Validates caller-defined Conversation metadata: keys of up to 64 characters,
+ * JSON values, 8 KiB in total.
  */
 export const conversationMetadataSchema = z
   .record(z.string().trim().min(1).max(64), jsonValueSchema)
@@ -39,10 +37,7 @@ export const conversationMetadataSchema = z
     message: "Conversation metadata cannot exceed 8 KiB",
   })
 
-/**
- * Zod schema for creating a Conversation from a backend: Workflow, External
- * Subject, and optional thread key, title and metadata.
- */
+/** Validates a {@link CreateEnvironmentConversation}. */
 export const createEnvironmentConversationSchema = z.strictObject({
   workflowId: publicRuntimeIdSchema,
   externalSubjectId: publicRuntimeIdSchema,
@@ -51,20 +46,14 @@ export const createEnvironmentConversationSchema = z.strictObject({
   metadata: conversationMetadataSchema.default({}),
 })
 
-/**
- * Zod schema for creating a Conversation as the signed-in end user: a Workflow
- * plus optional title and metadata.
- */
+/** Validates a {@link CreateEndUserConversation}. */
 export const createEndUserConversationSchema = z.strictObject({
   workflowId: publicRuntimeIdSchema,
   title: z.string().trim().min(1).max(200).optional(),
   metadata: conversationMetadataSchema.default({}),
 })
 
-/**
- * Zod schema for a Conversation, a thread between one External Subject and one
- * Workflow.
- */
+/** Validates a {@link Conversation}. */
 export const conversationSchema = z.strictObject({
   id: publicRuntimeIdSchema,
   environmentId: publicRuntimeIdSchema,
@@ -80,7 +69,7 @@ export const conversationSchema = z.strictObject({
   updatedAt: timestampSchema,
 })
 
-/** Zod schema for a new Message: its text content, up to 16 KiB. */
+/** Validates a {@link CreateMessage}. */
 export const createMessageSchema = z.strictObject({
   content: z
     .string()
@@ -90,10 +79,7 @@ export const createMessageSchema = z.strictObject({
     }),
 })
 
-/**
- * Zod schema for a Message in a Conversation, with its sequence number and
- * role.
- */
+/** Validates a {@link Message}. */
 export const messageSchema = z.strictObject({
   id: z.string().uuid(),
   conversationId: publicRuntimeIdSchema,
@@ -107,28 +93,28 @@ export const messageSchema = z.strictObject({
 })
 
 /**
- * Body for creating a Conversation with an Environment key. Names the Workflow
- * and External Subject.
+ * Opens a Conversation from your backend. Names the Workflow and the External
+ * Subject, with an optional thread key, title and metadata.
  */
 export type CreateEnvironmentConversation = z.input<
   typeof createEnvironmentConversationSchema
 >
 /**
- * Body for creating a Conversation with an end-user session. Names only the
- * Workflow; the subject is the signed-in user.
+ * Opens a Conversation as the signed-in end user. Names only the Workflow; the
+ * subject is the user.
  */
 export type CreateEndUserConversation = z.input<
   typeof createEndUserConversationSchema
 >
 /**
- * A thread between one External Subject and one Workflow, holding Messages and
- * Executions.
+ * A thread between one External Subject and one Workflow that holds Messages
+ * and Executions. `externalThreadKey` links it to a thread in your own system.
  */
 export type Conversation = z.infer<typeof conversationSchema>
-/** Body for adding a Message to a Conversation. */
+/** The text of a new Message, up to 16 KiB. */
 export type CreateMessage = z.infer<typeof createMessageSchema>
 /**
- * One turn in a Conversation, from the `user` or the `assistant`. Order by
- * `sequence`.
+ * One turn in a Conversation, from the `user` or the `assistant`. Sort by
+ * `sequence`, not by time.
  */
 export type Message = z.infer<typeof messageSchema>

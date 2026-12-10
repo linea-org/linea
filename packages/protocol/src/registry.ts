@@ -84,8 +84,8 @@ function freezeOperation(operation: OperationDefinition): void {
 }
 
 /**
- * Validates and freezes a list of operations. Throws on a duplicate operation
- * id or duplicate method-and-path route.
+ * Freezes a list of operations, and throws on a repeated operation id or
+ * repeated method and path.
  */
 export function createOperationRegistry<
   const TOperations extends readonly OperationDefinition[],
@@ -110,8 +110,8 @@ export function createOperationRegistry<
 }
 
 /**
- * Every public API operation, frozen. The OpenAPI document and the route
- * reference are generated from it.
+ * Every public API operation. The OpenAPI file and the route reference are
+ * generated from it.
  */
 export const operationRegistry = createOperationRegistry([
   registerOperation(

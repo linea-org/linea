@@ -10,9 +10,12 @@ import {
 import type { OperationDefinition } from "./operation"
 const emptySchema = z.strictObject({})
 /**
- * Route definition for `GET /v1/environments/{environmentId}/connections`.
- * List shared Environment Connections. Authenticated with workspace key
- * (connections:admin).
+ * Lists the shared Connections of an Environment.
+ *
+ * `GET /v1/environments/{environmentId}/connections`
+ *
+ * Needs a workspace key with the `connections:admin` scope, or an Operator
+ * session. In the SDK: `connections.list` on `LineaOperator`.
  */
 export const listEnvironmentConnectionsOperation = {
   operationId: "listEnvironmentConnections",
@@ -37,10 +40,12 @@ export const listEnvironmentConnectionsOperation = {
 } as const satisfies OperationDefinition
 
 /**
- * Route definition for `POST
- * /v1/environments/{environmentId}/connections/github-installations`.
- * Administer shared Connection authority. Authenticated with workspace
- * session.
+ * Creates a shared Connection from a GitHub App installation.
+ *
+ * `POST /v1/environments/{environmentId}/connections/github-installations`
+ *
+ * Needs an Operator session. In the SDK:
+ * `connections.createGithubInstallation` on `LineaOperator`.
  */
 export const createGithubInstallationConnectionOperation = {
   operationId: "createGithubInstallationConnection",
@@ -64,10 +69,12 @@ export const createGithubInstallationConnectionOperation = {
 } as const satisfies OperationDefinition
 
 /**
- * Route definition for `GET
- * /v1/environments/{environmentId}/connections/{connectionId}/authorities`.
- * Inspect shared Connection requester grants and reviewer assignments.
- * Authenticated with workspace key (connections:admin).
+ * Shows who may use a shared Connection and who reviews its actions.
+ *
+ * `GET /v1/environments/{environmentId}/connections/{connectionId}/authorities`
+ *
+ * Needs a workspace key with the `connections:admin` scope, or an Operator
+ * session. In the SDK: `connections.getAuthorities` on `LineaOperator`.
  */
 export const getConnectionAuthoritiesOperation = {
   operationId: "getConnectionAuthorities",
@@ -92,10 +99,12 @@ export const getConnectionAuthoritiesOperation = {
 } as const satisfies OperationDefinition
 
 /**
- * Route definition for `POST
- * /v1/environments/{environmentId}/connections/{connectionId}/access-grants`.
- * Administer shared Connection authority. Authenticated with workspace key
- * (connections:admin).
+ * Lets an External Subject request actions through a shared Connection.
+ *
+ * `POST /v1/environments/{environmentId}/connections/{connectionId}/access-grants`
+ *
+ * Needs a workspace key with the `connections:admin` scope, or an Operator
+ * session. In the SDK: `connections.grantAccess` on `LineaOperator`.
  */
 export const grantConnectionAccessOperation = {
   operationId: "grantConnectionAccess",
@@ -120,10 +129,12 @@ export const grantConnectionAccessOperation = {
 } as const satisfies OperationDefinition
 
 /**
- * Route definition for `DELETE
- * /v1/environments/{environmentId}/connections/{connectionId}/access-grants/{authorizationId}`.
- * Administer shared Connection authority. Authenticated with workspace
- * session.
+ * Withdraws a requester grant on a shared Connection.
+ *
+ * `DELETE /v1/environments/{environmentId}/connections/{connectionId}/access-grants/{authorizationId}`
+ *
+ * Needs an Operator session. In the SDK: `connections.revokeAccess` on
+ * `LineaOperator`.
  */
 export const revokeConnectionAccessOperation = {
   operationId: "revokeConnectionAccess",
@@ -151,10 +162,12 @@ export const revokeConnectionAccessOperation = {
 } as const satisfies OperationDefinition
 
 /**
- * Route definition for `POST
- * /v1/environments/{environmentId}/connections/{connectionId}/reviewer-assignments`.
- * Administer shared Connection authority. Authenticated with workspace
- * session.
+ * Makes an External Subject a reviewer of actions on a shared Connection.
+ *
+ * `POST /v1/environments/{environmentId}/connections/{connectionId}/reviewer-assignments`
+ *
+ * Needs an Operator session. In the SDK: `connections.assignReviewer` on
+ * `LineaOperator`.
  */
 export const assignConnectionReviewerOperation = {
   operationId: "assignConnectionReviewer",
@@ -178,10 +191,12 @@ export const assignConnectionReviewerOperation = {
 } as const satisfies OperationDefinition
 
 /**
- * Route definition for `DELETE
- * /v1/environments/{environmentId}/connections/{connectionId}/reviewer-assignments/{authorizationId}`.
- * Administer shared Connection authority. Authenticated with workspace
- * session.
+ * Removes a reviewer assignment from a shared Connection.
+ *
+ * `DELETE /v1/environments/{environmentId}/connections/{connectionId}/reviewer-assignments/{authorizationId}`
+ *
+ * Needs an Operator session. In the SDK: `connections.revokeReviewer` on
+ * `LineaOperator`.
  */
 export const revokeConnectionReviewerOperation = {
   operationId: "revokeConnectionReviewer",
@@ -209,9 +224,12 @@ export const revokeConnectionReviewerOperation = {
 } as const satisfies OperationDefinition
 
 /**
- * Route definition for `DELETE
- * /v1/environments/{environmentId}/connections/{connectionId}`. Administer
- * shared Connection authority. Authenticated with workspace session.
+ * Revokes a shared Connection so no Execution can use it again.
+ *
+ * `DELETE /v1/environments/{environmentId}/connections/{connectionId}`
+ *
+ * Needs an Operator session. In the SDK: `connections.revoke` on
+ * `LineaOperator`.
  */
 export const revokeSharedConnectionOperation = {
   operationId: "revokeSharedConnection",

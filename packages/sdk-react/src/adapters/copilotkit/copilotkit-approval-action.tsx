@@ -17,7 +17,7 @@ import {
 import { useState, type ReactNode } from "react"
 
 /**
- * Name of the CopilotKit action that `CopilotKitApprovalAction` registers,
+ * Name of the CopilotKit action {@link CopilotKitApprovalAction} registers:
  * `linea_approval_request`.
  */
 export const LINEA_APPROVAL_ACTION_NAME = "linea_approval_request"
@@ -27,8 +27,8 @@ const approvalActionParameters = z.object({
 })
 
 /**
- * An `ApprovalRequestPresentation` plus `approve()` and `reject()` that submit
- * the decision.
+ * An {@link ApprovalRequestPresentation} plus `approve` and `reject`, which
+ * submit the decision.
  */
 export type CopilotKitApprovalPresentation = ApprovalRequestPresentation & {
   approve: (comment?: string) => Promise<ApprovalDecision>
@@ -36,8 +36,8 @@ export type CopilotKitApprovalPresentation = ApprovalRequestPresentation & {
 }
 
 /**
- * Props for `CopilotKitApprovalAction`: the `useApprovalRequests` options and
- * an optional `render` for the approval UI.
+ * The {@link ApprovalRequestsOptions} and an optional `render` for the
+ * approval UI.
  */
 export type CopilotKitApprovalActionProps = ApprovalRequestsOptions & {
   render?: (presentation: CopilotKitApprovalPresentation) => ReactNode
@@ -93,9 +93,15 @@ function CopilotKitApprovalRequest({
 }
 
 /**
- * Registers a CopilotKit action that shows a Linea Approval Request in the
- * chat and submits the user's decision. Render it once inside
- * `LineaUserProvider` and CopilotKit.
+ * Shows a Linea Approval Request in a CopilotKit chat and submits the user's
+ * decision. Mount it once inside {@link LineaUserProvider} and CopilotKit.
+ *
+ * @example
+ * <CopilotKit runtimeUrl="/api/copilotkit">
+ *   <LineaUserProvider client={client}>
+ *     <CopilotKitApprovalAction />
+ *   </LineaUserProvider>
+ * </CopilotKit>
  */
 export function CopilotKitApprovalAction({
   conversationId,

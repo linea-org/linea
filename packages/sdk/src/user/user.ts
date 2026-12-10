@@ -124,8 +124,9 @@ function shouldRetryStatus(
 }
 
 /**
- * Options for `LineaUser`: the `environmentId` plus optional `baseUrl`,
- * `fetch`, `crypto`, and durable `storage` and `proofKeys` for sessions.
+ * The `environmentId` of a {@link LineaUser}, plus optional `baseUrl`,
+ * `fetch`, `crypto` and durable `storage` and `proofKeys` for runtimes without
+ * browser defaults.
  */
 export type LineaUserOptions = {
   environmentId: string
@@ -137,18 +138,18 @@ export type LineaUserOptions = {
 }
 
 /**
- * Input to `session.startAuthorization`: the `redirectUri` the provider
- * returns the user to.
+ * The `redirectUri` that sign-in returns the user to. It must match the one
+ * you complete with.
  */
 export type StartSessionAuthorization = { redirectUri: string }
 /**
- * Input to `session.completeAuthorization`: the `code` and `state` from the
- * redirect.
+ * The `code` and `state` from the sign-in redirect, as
+ * `session.completeAuthorization` needs them.
  */
 export type CompleteSessionAuthorization = { code: string; state: string }
 /**
- * The current end-user session: Environment, External Subject and when it
- * expires.
+ * The current end-user session: the Environment, the External Subject and when
+ * it `expiresAt`.
  */
 export type LineaUserSession = {
   environmentId: string
@@ -156,17 +157,16 @@ export type LineaUserSession = {
   expiresAt: string
 }
 /**
- * Options for `events.stream`: event filters, an abort `signal` and the delay
- * before reconnecting.
+ * Event filters for `events.stream`, plus an abort `signal` and
+ * `reconnectDelayMs`.
  */
 export type StreamEventsOptions = EventStreamQuery & {
   signal?: AbortSignal
   reconnectDelayMs?: number
 }
 /**
- * One item from `events.stream`: connection state (`connected`,
- * `reconnecting`), an `event`, or a `reconciled` list of Approval Requests
- * after a reconnect.
+ * One item from `events.stream`. Events are hints, not state: after
+ * `reconciled`, replace your local Approval Requests with its list.
  */
 export type UserEventUpdate =
   | { kind: "connected" }
@@ -234,10 +234,18 @@ class Events {
 }
 
 /**
- * Client for code that runs as the signed-in end user, such as a browser or
- * app. It signs in with DPoP-bound sessions and offers Conversations,
- * Messages, Executions, Approval Requests, Connections and an event stream.
- * Holds no long-lived secret.
+ * Client for code that runs as the signed-in end user, in a browser or an app.
+ * It holds a DPoP-bound session, never a long-lived secret.
+ *
+ * Needs Web Crypto and storage; in a Server Component create it in a Client
+ * Component instead.
+ *
+ * @example
+ * const user = new LineaUser({ environmentId: "8f1d6a52-3c1e-4d1b-b6a5-0d9a7f2c4e31" })
+ * const { authorizationUrl } = await user.session.startAuthorization({
+ *   redirectUri: `${location.origin}/oidc/callback`,
+ * })
+ * location.assign(authorizationUrl)
  */
 export class LineaUser {
   readonly session: Session

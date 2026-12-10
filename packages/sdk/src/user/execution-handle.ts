@@ -2,8 +2,8 @@ import type { Execution } from "@linealabs/protocol/resources"
 import type { RequestOptions } from "../http/request-control.js"
 
 /**
- * Returned when an end user starts an Execution. `current` is the last read;
- * `refresh()` reads it again.
+ * What starting an Execution as the end user returns. `current` is the last
+ * read Execution; `refresh()` reads it again.
  */
 export class ExecutionHandle {
   readonly id: string

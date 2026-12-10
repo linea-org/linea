@@ -8,13 +8,10 @@ import {
 import { jsonValueSchema } from "../shared/json-value"
 import { timestampSchema } from "../shared/timestamp"
 
-/** Zod schema for a JSON Schema document, stored as a plain JSON object. */
+/** Validates a {@link JsonSchemaDocument}. */
 export const jsonSchemaDocumentSchema = z.record(z.string(), jsonValueSchema)
 
-/**
- * Zod schema for one revision of a Workflow Contract, the input and output
- * JSON Schemas a Workflow promises to honour.
- */
+/** Validates a {@link WorkflowContractRevision}. */
 export const workflowContractRevisionSchema = z.strictObject({
   id: workflowContractIdSchema,
   workflowId: workflowIdSchema,
@@ -24,10 +21,7 @@ export const workflowContractRevisionSchema = z.strictObject({
   createdAt: timestampSchema,
 })
 
-/**
- * Zod schema for the binding that attaches a Workflow version and contract
- * revision to an Environment, with start permissions.
- */
+/** Validates an {@link EnvironmentWorkflowBinding}. */
 export const environmentWorkflowBindingSchema = z.strictObject({
   id: identifierSchema,
   environmentId: environmentIdSchema,
@@ -42,18 +36,18 @@ export const environmentWorkflowBindingSchema = z.strictObject({
   updatedAt: timestampSchema,
 })
 
-/** A JSON Schema document represented as a JSON object. */
+/** A JSON Schema document, held as a plain JSON object. */
 export type JsonSchemaDocument = z.infer<typeof jsonSchemaDocumentSchema>
 /**
- * One revision of a Workflow's input and output contract. Revisions only
- * increase.
+ * One revision of the input and output JSON Schemas a Workflow promises to
+ * honour.
  */
 export type WorkflowContractRevision = z.infer<
   typeof workflowContractRevisionSchema
 >
 /**
- * Attaches a Workflow version to an Environment and says whether backends and
- * end users may start it.
+ * Makes a Workflow version, with a contract revision, available in an
+ * Environment and sets whether backends and end users may start it.
  */
 export type EnvironmentWorkflowBinding = z.infer<
   typeof environmentWorkflowBindingSchema

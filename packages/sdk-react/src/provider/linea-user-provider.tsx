@@ -6,8 +6,8 @@ import type { LineaUser } from "@linealabs/sdk/user"
 const LineaUserContext = createContext<LineaUser | undefined>(undefined)
 
 /**
- * Props for `LineaUserProvider`: the `LineaUser` client to share and the
- * `children` that use the hooks.
+ * The {@link LineaUser} `client` to share and the `children` that use the
+ * Linea hooks.
  */
 export type LineaUserProviderProps = {
   client: LineaUser
@@ -15,8 +15,19 @@ export type LineaUserProviderProps = {
 }
 
 /**
- * Makes a `LineaUser` client available to the Linea hooks and components below
- * it. Mount it once near the root; the hooks throw outside it.
+ * Shares one {@link LineaUser} with every Linea hook and component below it.
+ * Mount it once, near the root of a Client Component.
+ *
+ * @example
+ * const client = new LineaUser({ environmentId: "8f1d6a52-3c1e-4d1b-b6a5-0d9a7f2c4e31" })
+ *
+ * function App() {
+ *   return (
+ *     <LineaUserProvider client={client}>
+ *       <Approvals />
+ *     </LineaUserProvider>
+ *   )
+ * }
  */
 export function LineaUserProvider({
   client,
@@ -30,8 +41,10 @@ export function LineaUserProvider({
 }
 
 /**
- * Returns the `LineaUser` client from the nearest `LineaUserProvider`. Throws
- * when used outside one. Use it for calls the other hooks do not cover.
+ * Returns the {@link LineaUser} from the nearest provider, for calls the other
+ * hooks do not cover.
+ *
+ * @throws {Error} It is used outside a {@link LineaUserProvider}.
  */
 export function useLineaUser(): LineaUser {
   const client = useContext(LineaUserContext)

@@ -36,8 +36,8 @@ const connectionDataSchema = z.strictObject({
 })
 
 /**
- * Zod discriminated union, keyed on `type`, for the JSON body Linea POSTs to a
- * webhook endpoint. Each member fixes the shape of `data` for one event type.
+ * Validates a {@link WebhookEnvelope}; each event type has its own `data`
+ * shape.
  */
 export const webhookEnvelopeSchema = z.discriminatedUnion("type", [
   z
@@ -99,8 +99,8 @@ export const webhookEnvelopeSchema = z.discriminatedUnion("type", [
 ])
 
 /**
- * Zod enum of delivery states: `pending`, `delivering`, `retrying`,
- * `succeeded` and `failed`.
+ * Validates a delivery status: `pending`, `delivering`, `retrying`,
+ * `succeeded` or `failed`.
  */
 export const webhookDeliveryStatusSchema = z.enum([
   "pending",
@@ -110,10 +110,7 @@ export const webhookDeliveryStatusSchema = z.enum([
   "failed",
 ])
 
-/**
- * Zod schema for one webhook delivery record: the envelope sent, attempt
- * count, last response, and retry timing.
- */
+/** Validates a {@link WebhookDelivery}. */
 export const webhookDeliverySchema = z.strictObject({
   id: publicRuntimeIdSchema,
   webhookId: publicRuntimeIdSchema,
@@ -132,13 +129,10 @@ export const webhookDeliverySchema = z.strictObject({
   createdAt: timestampSchema,
 })
 
-/**
- * Body of a webhook request. Narrow on `type` to read the typed `data`
- * payload.
- */
+/** Body of a webhook request. Check `type`, then read the typed `data`. */
 export type WebhookEnvelope = z.infer<typeof webhookEnvelopeSchema>
 /**
- * Record of an attempt to deliver one event to a webhook endpoint, including
- * the last HTTP status and error.
+ * Record of delivering one event to a webhook endpoint, with the attempts made
+ * and the last response.
  */
 export type WebhookDelivery = z.infer<typeof webhookDeliverySchema>

@@ -1,9 +1,6 @@
 import { z } from "zod"
 
-/**
- * Every scope a workspace key can carry. A key grants only the scopes it was
- * created with.
- */
+/** Lists every {@link WorkspaceKeyScope} a workspace key can carry. */
 export const workspaceKeyScopes = [
   "workflows:read",
   "workflows:write",
@@ -19,11 +16,11 @@ export const workspaceKeyScopes = [
   "connections:admin",
 ] as const
 
-/** Zod enum of workspace key scopes. */
+/** Validates a {@link WorkspaceKeyScope}. */
 export const workspaceKeyScopeSchema = z.enum(workspaceKeyScopes)
 
 /**
- * One permission on a workspace key, for example `"workflows:read"` or
- * `"connections:admin"`.
+ * One permission on a workspace key, such as `workflows:read` or
+ * `connections:admin`. A key can do only what its scopes allow.
  */
 export type WorkspaceKeyScope = z.infer<typeof workspaceKeyScopeSchema>

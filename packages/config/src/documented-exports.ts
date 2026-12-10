@@ -5,6 +5,28 @@ import ts from "typescript"
 // the two cheap ways to fail: a one-or-two word comment, and a comment that is the name again.
 const minimumWords = 4
 
+// Openers that restate the declaration instead of saying what the thing is for.
+const bannedOpeners = [
+  /^route definition for\b/i,
+  /^zod (schema|enum|object)\b/i,
+  /^(the )?type (of|for)\b/i,
+]
+
+function nameWords(name: string): string[] {
+  return name
+    .replace(/([a-z0-9])([A-Z])/g, "$1 $2")
+    .replace(/([A-Z]+)([A-Z][a-z])/g, "$1 $2")
+    .toLowerCase()
+    .split(/[^a-z0-9]+/)
+    .filter(Boolean)
+}
+
+function opensWithBannedPhrase(text: string, name: string): boolean {
+  if (bannedOpeners.some((opener) => opener.test(text))) return true
+  const opening = nameWords(text).slice(0, nameWords(name).length).join(" ")
+  return opening === nameWords(name).join(" ")
+}
+
 function words(text: string): string[] {
   return text.split(/\s+/).filter((word) => /[a-z]/i.test(word))
 }
@@ -68,6 +90,8 @@ export const documentedPublicExports: Rule.RuleModule = {
     messages: {
       missing:
         "`{{name}}` is exported here without a doc comment (declared at {{where}}). Say what it is and when to use it.",
+      opener:
+        "The doc comment on `{{name}}` (declared at {{where}}) opens with a phrase that restates the declaration. Start with what it is for, in plain words.",
       thin: "The doc comment on `{{name}}` (declared at {{where}}) only repeats its name or is too short to help. Say what it is and when to use it.",
     },
   },
@@ -92,6 +116,8 @@ export const documentedPublicExports: Rule.RuleModule = {
           const comment = describe(exported, checker).trim()
           if (!comment) {
             context.report({ node, messageId: "missing", data })
+          } else if (opensWithBannedPhrase(comment, exported.name)) {
+            context.report({ node, messageId: "opener", data })
           } else if (
             words(comment).length < minimumWords ||
             squash(comment) === squash(exported.name)

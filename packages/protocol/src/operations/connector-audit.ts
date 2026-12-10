@@ -15,9 +15,12 @@ const emptySchema = z.strictObject({})
 const environmentPathSchema = z.strictObject({ environmentId: z.uuid() })
 
 /**
- * Route definition for `GET /v1/environments/{environmentId}/audit-events`.
- * List redacted connector audit events for one Environment. Authenticated with
- * environment key (audit:read).
+ * Lists redacted Connection audit events for one Environment.
+ *
+ * `GET /v1/environments/{environmentId}/audit-events`
+ *
+ * Needs an Environment key with the `audit:read` scope. In the SDK:
+ * `auditEvents.list` on `LineaEnvironment`.
  */
 export const listEnvironmentConnectorAuditEventsOperation = {
   operationId: "listEnvironmentConnectorAuditEvents",
@@ -45,8 +48,12 @@ export const listEnvironmentConnectorAuditEventsOperation = {
 } as const satisfies OperationDefinition
 
 /**
- * Route definition for `GET /v1/audit-events`. List redacted connector audit
- * events for one workspace. Authenticated with workspace key (audit:read).
+ * Lists redacted Connection audit events across the whole workspace.
+ *
+ * `GET /v1/audit-events`
+ *
+ * Needs a workspace key with the `audit:read` scope. In the SDK:
+ * `auditEvents.list` on `Linea`.
  */
 export const listWorkspaceConnectorAuditEventsOperation = {
   operationId: "listWorkspaceConnectorAuditEvents",
@@ -68,9 +75,11 @@ export const listWorkspaceConnectorAuditEventsOperation = {
 } as const satisfies OperationDefinition
 
 /**
- * Route definition for `GET /v1/user/audit-events`. List connector audit
- * events owned by the authenticated End User. Authenticated with end user
- * session.
+ * Lists the Connection audit events that concern the signed-in end user.
+ *
+ * `GET /v1/user/audit-events`
+ *
+ * Needs an end-user session. In the SDK: `auditEvents.list` on `LineaUser`.
  */
 export const listEndUserConnectorAuditEventsOperation = {
   operationId: "listEndUserConnectorAuditEvents",

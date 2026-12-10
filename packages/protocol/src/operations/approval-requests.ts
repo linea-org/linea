@@ -29,9 +29,12 @@ const errors = [
 ] as const
 
 /**
- * Route definition for `GET /v1/user/approval-requests`. List Approval
- * Requests assigned to the authenticated End User. Authenticated with end user
- * session.
+ * Lists the Approval Requests waiting on the signed-in end user.
+ *
+ * `GET /v1/user/approval-requests`
+ *
+ * Needs an end-user session. In the SDK: `approvalRequests.list` on
+ * `LineaUser`.
  */
 export const listEndUserApprovalRequestsOperation = {
   operationId: "listEndUserApprovalRequests",
@@ -53,9 +56,12 @@ export const listEndUserApprovalRequestsOperation = {
 } as const satisfies OperationDefinition
 
 /**
- * Route definition for `GET /v1/user/approval-requests/{approvalRequestId}`.
- * Get one Approval Request assigned to the authenticated End User.
- * Authenticated with end user session.
+ * Returns one Approval Request assigned to the signed-in end user.
+ *
+ * `GET /v1/user/approval-requests/{approvalRequestId}`
+ *
+ * Needs an end-user session. In the SDK: `approvalRequests.get` on
+ * `LineaUser`.
  */
 export const getEndUserApprovalRequestOperation = {
   operationId: "getEndUserApprovalRequest",
@@ -74,10 +80,12 @@ export const getEndUserApprovalRequestOperation = {
 } as const satisfies OperationDefinition
 
 /**
- * Route definition for `POST
- * /v1/user/approval-requests/{approvalRequestId}/decisions`. Record an
- * immutable decision for an End User's Approval Request. Authenticated with
- * end user session.
+ * Approves or rejects an Approval Request; a decision cannot be changed.
+ *
+ * `POST /v1/user/approval-requests/{approvalRequestId}/decisions`
+ *
+ * Needs an end-user session. Send an `Idempotency-Key`; replaying it returns
+ * the original response. In the SDK: `approvalRequests.decide` on `LineaUser`.
  */
 export const decideEndUserApprovalRequestOperation = {
   operationId: "decideEndUserApprovalRequest",

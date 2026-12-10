@@ -3,10 +3,7 @@ import type { PublicErrorCode } from "../errors/error-code"
 import type { EnvironmentKeyScope } from "../resources/environment-key"
 import type { WorkspaceKeyScope } from "../resources/workspace-key"
 
-/**
- * Zod enum of the HTTP methods an operation can use: GET, POST, PUT, PATCH,
- * DELETE.
- */
+/** Validates an {@link HttpMethod}. */
 export const httpMethodSchema = z.enum([
   "GET",
   "POST",
@@ -14,15 +11,9 @@ export const httpMethodSchema = z.enum([
   "PATCH",
   "DELETE",
 ])
-/**
- * Zod enum of the two API planes: `control` for workspace and Environment
- * administration, `end_user` for requests made on behalf of an end user.
- */
+/** Validates an {@link OperationPlane}. */
 export const operationPlaneSchema = z.enum(["control", "end_user"])
-/**
- * Zod enum of the credential kinds an operation can require, from `none` to
- * `end_user_session`.
- */
+/** Validates an {@link OperationAuthKind}. */
 export const operationAuthKindSchema = z.enum([
   "none",
   "workspace_session",
@@ -31,19 +22,21 @@ export const operationAuthKindSchema = z.enum([
   "end_user_session",
 ])
 
-/** HTTP method of an operation, such as `"GET"`. */
+/** Verb of an operation's route: `GET`, `POST`, `PUT`, `PATCH` or `DELETE`. */
 export type HttpMethod = z.infer<typeof httpMethodSchema>
-/** Which API plane an operation belongs to: `control` or `end_user`. */
+/**
+ * Which API an operation belongs to: `control` for administration, `end_user`
+ * for requests made as a signed-in user.
+ */
 export type OperationPlane = z.infer<typeof operationPlaneSchema>
 /**
- * Kind of credential an operation requires: none, workspace session, workspace
- * key, Environment key or end-user session.
+ * Credential an operation needs: none, an Operator session, a workspace key,
+ * an Environment key or an end-user session.
  */
 export type OperationAuthKind = z.infer<typeof operationAuthKindSchema>
 
 /**
- * Zod schemas for the four parts of a request: path parameters, query, headers
- * and body.
+ * Schemas for the four inputs of an operation: path, query, headers and body.
  */
 export type OperationRequestSchemas = {
   readonly path: z.ZodType
@@ -53,8 +46,8 @@ export type OperationRequestSchemas = {
 }
 
 /**
- * Zod schema for a successful response: its HTTP status, body and, for
- * streams, the `text/event-stream` content type.
+ * Success status, body schema and, for streams, the `text/event-stream`
+ * content type of an operation.
  */
 export type OperationResponseSchema = {
   readonly status: number
@@ -63,9 +56,9 @@ export type OperationResponseSchema = {
 }
 
 /**
- * Complete description of one API route: id, method, path, plane, required
- * auth and scopes, request and response schemas, and the error codes it can
- * return. The OpenAPI document is generated from these.
+ * Everything that defines one API route: id, method, path, credential, request
+ * and response schemas, and the error codes it can return. The OpenAPI file is
+ * generated from these.
  */
 export type OperationDefinition = {
   readonly operationId: string

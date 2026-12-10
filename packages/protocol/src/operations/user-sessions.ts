@@ -15,8 +15,12 @@ const emptySchema = z.strictObject({})
 const originHeadersSchema = z.strictObject({ origin: z.url().optional() })
 
 /**
- * Route definition for `POST /v1/user-sessions/authorization`. Start an OIDC
- * authorization with PKCE for an End User. Authenticated with none.
+ * Begins the OIDC sign-in, with PKCE, that leads to an end-user session.
+ *
+ * `POST /v1/user-sessions/authorization`
+ *
+ * Needs no credential. In the SDK: `session.startAuthorization` on
+ * `LineaUser`.
  */
 export const startEndUserAuthorizationOperation = {
   operationId: "startEndUserAuthorization",
@@ -40,9 +44,12 @@ export const startEndUserAuthorizationOperation = {
 } as const satisfies OperationDefinition
 
 /**
- * Route definition for `POST /v1/user-sessions/exchange`. Exchange an
- * authorization code and PKCE verifier for a one-time identity exchange.
- * Authenticated with none.
+ * Trades the sign-in code and PKCE verifier for a one-time exchange token.
+ *
+ * `POST /v1/user-sessions/exchange`
+ *
+ * Needs no credential. In the SDK: `session.completeAuthorization` on
+ * `LineaUser`.
  */
 export const exchangeEndUserAuthorizationOperation = {
   operationId: "exchangeEndUserAuthorization",
@@ -66,8 +73,12 @@ export const exchangeEndUserAuthorizationOperation = {
 } as const satisfies OperationDefinition
 
 /**
- * Route definition for `POST /v1/user-sessions`. Create a proof-bound End-User
- * Session from an identity exchange. Authenticated with none.
+ * Turns an exchange token into a session bound to the client's DPoP key.
+ *
+ * `POST /v1/user-sessions`
+ *
+ * Needs no credential. In the SDK: `session.completeAuthorization` on
+ * `LineaUser`.
  */
 export const createEndUserSessionOperation = {
   operationId: "createEndUserSession",
@@ -91,8 +102,11 @@ export const createEndUserSessionOperation = {
 } as const satisfies OperationDefinition
 
 /**
- * Route definition for `DELETE /v1/user-sessions/current`. Revoke the current
- * End-User Session. Authenticated with end user session.
+ * Signs the end user out by revoking the current session.
+ *
+ * `DELETE /v1/user-sessions/current`
+ *
+ * Needs an end-user session. In the SDK: `session.revoke` on `LineaUser`.
  */
 export const revokeEndUserSessionOperation = {
   operationId: "revokeEndUserSession",

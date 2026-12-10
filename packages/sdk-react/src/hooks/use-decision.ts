@@ -8,8 +8,8 @@ import type {
 import { useLineaUser } from "../provider/linea-user-provider.js"
 
 /**
- * Value returned by `useDecision`: `decide()`, which approval ids are in
- * flight, the last `error` and `reset()`.
+ * What {@link useDecision} returns: `decide`, the ids of requests with a call
+ * in flight, the last `error` and `reset`.
  */
 export type DecisionState = {
   decide: (
@@ -23,9 +23,13 @@ export type DecisionState = {
 }
 
 /**
- * Approves or rejects Approval Requests. A repeated call for the same request
- * and outcome while one is in flight reuses the first call instead of failing
- * as already decided.
+ * Approves or rejects Approval Requests. A double click reuses the first
+ * call's idempotency key, so it does not fail with
+ * `approval_request_already_decided`.
+ *
+ * @example
+ * const { decide } = useDecision()
+ * await decide(request.id, { decision: "approved", comment: "Looks right" })
  */
 export function useDecision(): DecisionState {
   const client = useLineaUser()
