@@ -82,8 +82,10 @@ class UnavailableProofKeyStore implements LineaUserProofKeyStore {
     throw new Error(noDurableStorage)
   }
 
-  // Nothing was ever stored, so cleanup paths have nothing to remove.
-  async remove(): Promise<void> {}
+  remove(): Promise<void> {
+    // Nothing was ever stored, so cleanup paths have nothing to remove.
+    return Promise.resolve()
+  }
 }
 
 class IndexedDbProofKeyStore extends WebCryptoProofKeyStore {

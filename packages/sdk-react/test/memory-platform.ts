@@ -14,14 +14,16 @@ export function memoryPlatform(): {
   let sequence = 0
   return {
     storage: {
-      async getItem(key) {
-        return values.get(key) ?? null
+      getItem(key) {
+        return Promise.resolve(values.get(key) ?? null)
       },
-      async setItem(key, value) {
+      setItem(key, value) {
         values.set(key, value)
+        return Promise.resolve()
       },
-      async removeItem(key) {
+      removeItem(key) {
         values.delete(key)
+        return Promise.resolve()
       },
     },
     proofKeys: {
@@ -47,8 +49,9 @@ export function memoryPlatform(): {
           data
         )
       },
-      async remove(id) {
+      remove(id) {
         keys.delete(id)
+        return Promise.resolve()
       },
     },
   }

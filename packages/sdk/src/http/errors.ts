@@ -39,8 +39,8 @@ export class LineaApiError extends Error {
 
 /** The cause stays on `cause`; its text is left out of the message because messages are logged. */
 export function networkErrorMessage(endpoint: string, cause: unknown): string {
-  const name = cause instanceof Error ? cause.name : ""
-  return `Network error calling ${endpoint}${name ? ` (${name})` : ""}`
+  const suffix = cause instanceof Error && cause.name ? ` (${cause.name})` : ""
+  return `Network error calling ${endpoint}${suffix}`
 }
 
 /** Thrown when a request never reached the server (DNS failure, connection refused, the

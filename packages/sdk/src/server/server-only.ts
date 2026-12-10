@@ -8,7 +8,7 @@ export type ServerOnlyOptions = {
 function isBrowser(): boolean {
   return (
     typeof window !== "undefined" &&
-    typeof window.document !== "undefined" &&
+    window.document !== undefined &&
     typeof navigator !== "undefined"
   )
 }
