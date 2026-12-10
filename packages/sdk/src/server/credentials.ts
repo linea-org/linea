@@ -1,8 +1,6 @@
 const environmentKeyPrefix = "lin_env_"
 const workspaceKeyPrefix = "lin_"
 const keyCharacters = /^[A-Za-z0-9_-]+$/
-// Anything below space, DEL, and anything outside ASCII cannot appear in a header value.
-const cookieCharacters = /^[\x20-\x7e]+$/
 const credentialType: unique symbol = Symbol("linea.serverCredentialType")
 
 /**
@@ -66,18 +64,4 @@ export function workspaceKey(value: string): WorkspaceKey {
   }
   const credential: WorkspaceKey = { value, [credentialType]: "workspace" }
   return Object.freeze(credential)
-}
-
-/** Checks that a session cookie can be sent as a `Cookie` header, without repeating it in the error. */
-export function sessionCookieValue(value: string): string {
-  if (
-    typeof value !== "string" ||
-    value.trim().length === 0 ||
-    !cookieCharacters.test(value)
-  ) {
-    throw new Error(
-      "A session cookie must be a non-empty string of printable ASCII characters"
-    )
-  }
-  return value
 }

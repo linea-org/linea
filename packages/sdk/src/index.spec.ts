@@ -50,7 +50,7 @@ describe("public SDK surface", () => {
       ]
     )
     expectResources(
-      new sdk.LineaOperator({ environmentId: "env", sessionCookie: "cookie" }),
+      new sdk.LineaOperator({ environmentId: "env", apiKey: "lin_secret" }),
       ["auditEvents", "connections"]
     )
     expectResources(new user.LineaUser({ environmentId: "env" }), [

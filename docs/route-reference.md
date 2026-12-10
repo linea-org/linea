@@ -202,7 +202,7 @@ Administer shared Connection authority.
 - Rate limits: No operation-specific limit; platform protections apply.
 - Pagination or event resumption: None.
 - Emitted events/webhooks: None.
-- SDK method: `LineaOperator.connections.createGithubInstallation` from `@linealabs/sdk/server`
+- SDK method: No SDK method: Needs a dashboard session, which the SDK never holds; a workspace API key cannot call it. Do it in the dashboard.
 
 ### Request
 
@@ -401,11 +401,7 @@ Status: `201`
 
 ### TypeScript
 
-```ts
-import { LineaOperator } from "@linealabs/sdk/server"
-
-await client.connections.createGithubInstallation(/* typed arguments */)
-```
+No example: Needs a dashboard session, which the SDK never holds; a workspace API key cannot call it. Do it in the dashboard.
 
 ### cURL
 
@@ -745,7 +741,7 @@ Administer shared Connection authority.
 - Rate limits: No operation-specific limit; platform protections apply.
 - Pagination or event resumption: None.
 - Emitted events/webhooks: None.
-- SDK method: `LineaOperator.connections.revokeAccess` from `@linealabs/sdk/server`
+- SDK method: No SDK method: Needs a dashboard session, which the SDK never holds; a workspace API key cannot call it. Do it in the dashboard.
 
 ### Request
 
@@ -852,11 +848,7 @@ Status: `200`
 
 ### TypeScript
 
-```ts
-import { LineaOperator } from "@linealabs/sdk/server"
-
-await client.connections.revokeAccess(/* typed arguments */)
-```
+No example: Needs a dashboard session, which the SDK never holds; a workspace API key cannot call it. Do it in the dashboard.
 
 ### cURL
 
@@ -876,7 +868,7 @@ Administer shared Connection authority.
 - Rate limits: No operation-specific limit; platform protections apply.
 - Pagination or event resumption: None.
 - Emitted events/webhooks: None.
-- SDK method: `LineaOperator.connections.assignReviewer` from `@linealabs/sdk/server`
+- SDK method: No SDK method: Needs a dashboard session, which the SDK never holds; a workspace API key cannot call it. Do it in the dashboard.
 
 ### Request
 
@@ -991,11 +983,7 @@ Status: `201`
 
 ### TypeScript
 
-```ts
-import { LineaOperator } from "@linealabs/sdk/server"
-
-await client.connections.assignReviewer(/* typed arguments */)
-```
+No example: Needs a dashboard session, which the SDK never holds; a workspace API key cannot call it. Do it in the dashboard.
 
 ### cURL
 
@@ -1015,7 +1003,7 @@ Administer shared Connection authority.
 - Rate limits: No operation-specific limit; platform protections apply.
 - Pagination or event resumption: None.
 - Emitted events/webhooks: None.
-- SDK method: `LineaOperator.connections.revokeReviewer` from `@linealabs/sdk/server`
+- SDK method: No SDK method: Needs a dashboard session, which the SDK never holds; a workspace API key cannot call it. Do it in the dashboard.
 
 ### Request
 
@@ -1122,11 +1110,7 @@ Status: `200`
 
 ### TypeScript
 
-```ts
-import { LineaOperator } from "@linealabs/sdk/server"
-
-await client.connections.revokeReviewer(/* typed arguments */)
-```
+No example: Needs a dashboard session, which the SDK never holds; a workspace API key cannot call it. Do it in the dashboard.
 
 ### cURL
 
@@ -1146,7 +1130,7 @@ Administer shared Connection authority.
 - Rate limits: No operation-specific limit; platform protections apply.
 - Pagination or event resumption: None.
 - Emitted events/webhooks: None.
-- SDK method: `LineaOperator.connections.revoke` from `@linealabs/sdk/server`
+- SDK method: No SDK method: Needs a dashboard session, which the SDK never holds; a workspace API key cannot call it. Do it in the dashboard.
 
 ### Request
 
@@ -1307,11 +1291,7 @@ Status: `200`
 
 ### TypeScript
 
-```ts
-import { LineaOperator } from "@linealabs/sdk/server"
-
-await client.connections.revoke(/* typed arguments */)
-```
+No example: Needs a dashboard session, which the SDK never holds; a workspace API key cannot call it. Do it in the dashboard.
 
 ### cURL
 

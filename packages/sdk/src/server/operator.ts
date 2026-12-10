@@ -1,19 +1,13 @@
 import {
   listEnvironmentConnectionsOperation,
-  createGithubInstallationConnectionOperation,
   getConnectionAuthoritiesOperation,
   grantConnectionAccessOperation,
-  revokeConnectionAccessOperation,
-  assignConnectionReviewerOperation,
-  revokeConnectionReviewerOperation,
-  revokeSharedConnectionOperation,
   listWorkspaceConnectorAuditEventsOperation,
 } from "@linealabs/protocol/operations"
 import type {
   Connection,
   ConnectionAuthorities,
   ConnectionAuthorityRecord,
-  CreateGithubInstallationConnection,
   OperatorConnectorAuditEvent,
 } from "@linealabs/protocol/resources"
 import type {
@@ -22,17 +16,20 @@ import type {
 } from "@linealabs/protocol/shared"
 import { resolveBaseUrl } from "../http/base-url.js"
 import type { RequestOptions } from "../http/request-control.js"
-import { sessionCookieValue } from "./credentials.js"
+import { workspaceKey } from "./credentials.js"
 import { assertServerRuntime, type ServerOnlyOptions } from "./server-only.js"
 import { ServerTransport } from "./transport.js"
 
-/**
- * The `environmentId`, the Operator `sessionCookie` and an optional `baseUrl`
- * for a {@link LineaOperator}.
- */
+/** The Environment to administer, the workspace `apiKey` and an optional `baseUrl`. */
 export type LineaOperatorOptions = ServerOnlyOptions & {
+  /** The Environment whose Connections and audit events the client reads. */
   environmentId: string
-  sessionCookie: string
+  /**
+   * A workspace API key (`lin_...`) with the `connections:admin` scope. Add
+   * `audit:read` to use `auditEvents.list`.
+   */
+  apiKey: string
+  /** API origin without `/v1`. Defaults to `https://api.getlinea.app`. */
   baseUrl?: string
 }
 
@@ -42,6 +39,13 @@ class Connections {
     private readonly transport: ServerTransport
   ) {}
 
+  /**
+   * Lists the shared Connections of the Environment.
+   *
+   * @throws {LineaApiError} The key lacks the `connections:admin` scope (403)
+   * or the Environment does not exist (404).
+   * @see {@link listEnvironmentConnectionsOperation}
+   */
   list(options: RequestOptions = {}): Promise<Connection[]> {
     return this.transport.execute(listEnvironmentConnectionsOperation, {
       path: { environmentId: this.environmentId },
@@ -49,17 +53,13 @@ class Connections {
     })
   }
 
-  createGithubInstallation(
-    input: CreateGithubInstallationConnection,
-    options: RequestOptions = {}
-  ): Promise<Connection> {
-    return this.transport.execute(createGithubInstallationConnectionOperation, {
-      path: { environmentId: this.environmentId },
-      body: input,
-      ...options,
-    })
-  }
-
+  /**
+   * Shows who may use a shared Connection and who reviews its actions.
+   *
+   * @throws {LineaApiError} The key lacks the `connections:admin` scope (403)
+   * or the Connection is not in this Environment (404).
+   * @see {@link getConnectionAuthoritiesOperation}
+   */
   getAuthorities(
     connectionId: string,
     options: RequestOptions = {}
@@ -70,6 +70,21 @@ class Connections {
     })
   }
 
+  /**
+   * Lets an External Subject request actions through a shared Connection.
+   *
+   * Takes effect immediately. Withdrawing the grant later is dashboard-only.
+   *
+   * @example
+   * await operator.connections.grantAccess(
+   *   "3b9f5c2e-6d1a-4e57-8c0b-2f7a9d4e1b63",
+   *   "c4a1e0f2-7b3d-4a8e-9f56-1d2e3c4b5a69"
+   * )
+   *
+   * @throws {LineaApiError} The key lacks the `connections:admin` scope (403)
+   * or the Connection is not in this Environment (404).
+   * @see {@link grantConnectionAccessOperation}
+   */
   grantAccess(
     connectionId: string,
     externalSubjectId: string,
@@ -81,58 +96,6 @@ class Connections {
       ...options,
     })
   }
-
-  assignReviewer(
-    connectionId: string,
-    externalSubjectId: string,
-    options: RequestOptions = {}
-  ): Promise<ConnectionAuthorityRecord> {
-    return this.transport.execute(assignConnectionReviewerOperation, {
-      path: { environmentId: this.environmentId, connectionId },
-      body: { externalSubjectId },
-      ...options,
-    })
-  }
-
-  revokeAccess(
-    connectionId: string,
-    authorizationId: string,
-    options: RequestOptions = {}
-  ): Promise<ConnectionAuthorityRecord> {
-    return this.transport.execute(revokeConnectionAccessOperation, {
-      path: {
-        environmentId: this.environmentId,
-        connectionId,
-        authorizationId,
-      },
-      ...options,
-    })
-  }
-
-  revokeReviewer(
-    connectionId: string,
-    authorizationId: string,
-    options: RequestOptions = {}
-  ): Promise<ConnectionAuthorityRecord> {
-    return this.transport.execute(revokeConnectionReviewerOperation, {
-      path: {
-        environmentId: this.environmentId,
-        connectionId,
-        authorizationId,
-      },
-      ...options,
-    })
-  }
-
-  revoke(
-    connectionId: string,
-    options: RequestOptions = {}
-  ): Promise<Connection> {
-    return this.transport.execute(revokeSharedConnectionOperation, {
-      path: { environmentId: this.environmentId, connectionId },
-      ...options,
-    })
-  }
 }
 
 class AuditEvents {
@@ -141,6 +104,14 @@ class AuditEvents {
     private readonly transport: ServerTransport
   ) {}
 
+  /**
+   * Lists redacted Connection audit events for the Environment.
+   *
+   * Needs the `audit:read` scope, which is separate from `connections:admin`.
+   *
+   * @throws {LineaApiError} The key lacks the `audit:read` scope (403).
+   * @see {@link listWorkspaceConnectorAuditEventsOperation}
+   */
   list(
     query: Partial<PaginationQuery> = {},
     options: RequestOptions = {}
@@ -153,18 +124,21 @@ class AuditEvents {
 }
 
 /**
- * Backend client for administering shared Connections and reading audit events
- * in one Environment, with an Operator session.
+ * Backend client for listing shared Connections, granting access to them and
+ * reading audit events in one Environment, with a workspace API key.
  *
- * The session cookie comes from a signed-in workspace administrator; it is not
- * an API key and is only valid for as long as that session.
+ * Revoking access, assigning or removing reviewers, revoking a shared
+ * Connection and creating one from a GitHub installation are dashboard-only:
+ * the SDK never holds a dashboard session.
  *
  * @example
  * const operator = new LineaOperator({
  *   environmentId: "8f1d6a52-3c1e-4d1b-b6a5-0d9a7f2c4e31",
- *   sessionCookie,
+ *   apiKey: process.env.LINEA_API_KEY!, // needs `connections:admin`
  * })
- * const page = await operator.connections.list()
+ * const connections = await operator.connections.list()
+ *
+ * @throws {Error} `apiKey` is missing, malformed or an Environment key.
  */
 export class LineaOperator {
   readonly connections: Connections
@@ -172,9 +146,11 @@ export class LineaOperator {
 
   constructor(options: LineaOperatorOptions) {
     assertServerRuntime("LineaOperator", options)
-    const transport = new ServerTransport(resolveBaseUrl(options.baseUrl), {
-      sessionCookie: sessionCookieValue(options.sessionCookie),
-    })
+    const apiKey = workspaceKey(options.apiKey).value
+    const transport = new ServerTransport(
+      resolveBaseUrl(options.baseUrl),
+      apiKey
+    )
     this.connections = new Connections(options.environmentId, transport)
     this.auditEvents = new AuditEvents(options.environmentId, transport)
   }

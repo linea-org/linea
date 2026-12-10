@@ -180,15 +180,12 @@ export class ServerTransport {
   private readonly credentialHeaders: Record<string, string>
   constructor(
     private readonly baseUrl: string,
-    credential: string | { sessionCookie: string },
+    credential: string,
     // Looked up per call so a fetch installed or replaced after construction is still honoured.
     private readonly fetchImplementation: typeof fetch = (input, init) =>
       fetch(input, init)
   ) {
-    this.credentialHeaders =
-      typeof credential === "string"
-        ? { Authorization: `Bearer ${credential}` }
-        : { Cookie: credential.sessionCookie }
+    this.credentialHeaders = { Authorization: `Bearer ${credential}` }
   }
 
   execute<TResponse>(

@@ -44,8 +44,8 @@ export const listEnvironmentConnectionsOperation = {
  *
  * `POST /v1/environments/{environmentId}/connections/github-installations`
  *
- * Needs an Operator session. In the SDK:
- * `connections.createGithubInstallation` on `LineaOperator`.
+ * Needs an Operator session; a workspace key cannot call it, so the SDK has no
+ * method for it.
  */
 export const createGithubInstallationConnectionOperation = {
   operationId: "createGithubInstallationConnection",
@@ -133,8 +133,8 @@ export const grantConnectionAccessOperation = {
  *
  * `DELETE /v1/environments/{environmentId}/connections/{connectionId}/access-grants/{authorizationId}`
  *
- * Needs an Operator session. In the SDK: `connections.revokeAccess` on
- * `LineaOperator`.
+ * Needs an Operator session; a workspace key cannot call it, so the SDK has no
+ * method for it.
  */
 export const revokeConnectionAccessOperation = {
   operationId: "revokeConnectionAccess",
@@ -166,8 +166,8 @@ export const revokeConnectionAccessOperation = {
  *
  * `POST /v1/environments/{environmentId}/connections/{connectionId}/reviewer-assignments`
  *
- * Needs an Operator session. In the SDK: `connections.assignReviewer` on
- * `LineaOperator`.
+ * Needs an Operator session; a workspace key cannot call it, so the SDK has no
+ * method for it.
  */
 export const assignConnectionReviewerOperation = {
   operationId: "assignConnectionReviewer",
@@ -195,8 +195,8 @@ export const assignConnectionReviewerOperation = {
  *
  * `DELETE /v1/environments/{environmentId}/connections/{connectionId}/reviewer-assignments/{authorizationId}`
  *
- * Needs an Operator session. In the SDK: `connections.revokeReviewer` on
- * `LineaOperator`.
+ * Needs an Operator session; a workspace key cannot call it, so the SDK has no
+ * method for it.
  */
 export const revokeConnectionReviewerOperation = {
   operationId: "revokeConnectionReviewer",
@@ -228,8 +228,8 @@ export const revokeConnectionReviewerOperation = {
  *
  * `DELETE /v1/environments/{environmentId}/connections/{connectionId}`
  *
- * Needs an Operator session. In the SDK: `connections.revoke` on
- * `LineaOperator`.
+ * Needs an Operator session; a workspace key cannot call it, so the SDK has no
+ * method for it.
  */
 export const revokeSharedConnectionOperation = {
   operationId: "revokeSharedConnection",
