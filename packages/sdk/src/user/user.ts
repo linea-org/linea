@@ -462,37 +462,57 @@ export class LineaUser {
       conversationId: options.conversationId,
       eventType: options.eventType,
     })
-    let cursor: string | undefined
+    // One connection at a time, in order: the next one resumes from where this one stopped.
+    const resume: { cursor: string | undefined } = { cursor: undefined }
     while (!options.signal?.aborted) {
-      const connection = await this.openEventConnection(query, cursor, options)
-      if (connection.outcome === "reconcile") {
-        yield {
-          kind: "reconciled",
-          approvalRequests: await this.listAllApprovalRequests(
-            options.conversationId
-          ),
-        }
-        cursor = undefined
-        continue
+      yield* this.streamOneConnection(query, resume, options)
+    }
+  }
+
+  private async *streamOneConnection(
+    query: Record<string, QueryValue>,
+    resume: { cursor: string | undefined },
+    options: StreamEventsOptions
+  ): AsyncGenerator<UserEventUpdate> {
+    const connection = await this.openEventConnection(
+      query,
+      resume.cursor,
+      options
+    )
+    if (connection.outcome === "reconcile") {
+      yield {
+        kind: "reconciled",
+        approvalRequests: await this.listAllApprovalRequests(
+          options.conversationId
+        ),
       }
-      if (connection.outcome === "retry") {
-        yield { kind: "reconnecting" }
-        await waitForReconnect(
-          options.reconnectDelayMs ?? DEFAULT_RECONNECT_DELAY_MS,
-          options.signal
-        )
-        continue
-      }
-      yield { kind: "connected" }
-      for await (const event of this.readEventConnection(connection.response)) {
-        cursor = event.id
-        if (isKnownEvent(event)) yield { kind: "event", event }
-      }
+      resume.cursor = undefined
+      return
+    }
+    if (connection.outcome === "retry") {
       yield { kind: "reconnecting" }
       await waitForReconnect(
         options.reconnectDelayMs ?? DEFAULT_RECONNECT_DELAY_MS,
         options.signal
       )
+      return
+    }
+    yield { kind: "connected" }
+    yield* this.streamEventsOf(connection.response, resume)
+    yield { kind: "reconnecting" }
+    await waitForReconnect(
+      options.reconnectDelayMs ?? DEFAULT_RECONNECT_DELAY_MS,
+      options.signal
+    )
+  }
+
+  private async *streamEventsOf(
+    response: Response,
+    resume: { cursor: string | undefined }
+  ): AsyncGenerator<UserEventUpdate> {
+    for await (const event of this.readEventConnection(response)) {
+      resume.cursor = event.id
+      if (isKnownEvent(event)) yield { kind: "event", event }
     }
   }
 
@@ -710,20 +730,21 @@ export class LineaUser {
   }
 
   private async listAllApprovalRequests(
-    conversationId: string | undefined
+    conversationId: string | undefined,
+    cursor?: string
   ): Promise<ApprovalRequest[]> {
-    const approvalRequests: ApprovalRequest[] = []
-    let cursor: string | undefined
-    do {
-      const page = await this.approvalRequests.list({
-        conversationId,
-        cursor,
-        limit: 100,
-      })
-      approvalRequests.push(...page.data)
-      cursor = page.nextCursor ?? undefined
-    } while (cursor)
-    return approvalRequests
+    // Each page names the next, so the pages are fetched one after another.
+    const page = await this.approvalRequests.list({
+      conversationId,
+      cursor,
+      limit: 100,
+    })
+    if (!page.nextCursor) return page.data
+    const rest = await this.listAllApprovalRequests(
+      conversationId,
+      page.nextCursor
+    )
+    return [...page.data, ...rest]
   }
 
   private async requireSession(): Promise<StoredUserSession> {

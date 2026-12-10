@@ -81,7 +81,7 @@ export function ApprovalRequestCard({
   onApprove,
   onReject,
   render,
-}: ApprovalRequestCardProps): ReactNode {
+}: Readonly<ApprovalRequestCardProps>): ReactNode {
   const [comment, setComment] = useState("")
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [submissionError, setSubmissionError] = useState<unknown>()
@@ -121,7 +121,7 @@ export function ApprovalRequestCard({
     >
       <header>
         <h2 id={`${request.id}-title`}>{request.display.title}</h2>
-        <p role="status">{metadata.label}</p>
+        <output>{metadata.label}</output>
       </header>
       {request.display.description ? (
         <p>{request.display.description}</p>
@@ -140,7 +140,7 @@ export function ApprovalRequestCard({
       (onApprove !== undefined || onReject !== undefined) ? (
         <footer>
           <label>
-            Comment
+            Comment{" "}
             <textarea
               value={comment}
               onChange={(event) => setComment(event.currentTarget.value)}

@@ -1,7 +1,12 @@
 "use client"
 
 import { useCallback, useEffect, useRef, useState } from "react"
-import type { Conversation, CreateMessage, Message } from "@linealabs/sdk/user"
+import type {
+  Conversation,
+  CreateMessage,
+  LineaUser,
+  Message,
+} from "@linealabs/sdk/user"
 import { useLineaUser } from "../provider/linea-user-provider.js"
 
 export type ConversationState = {
@@ -12,6 +17,21 @@ export type ConversationState = {
   error: unknown
   refresh: () => Promise<void>
   sendMessage: (input: CreateMessage) => Promise<Message>
+}
+
+// Each page names the next, so the pages are fetched one after another.
+async function listAllMessages(
+  client: LineaUser,
+  conversationId: string,
+  cursor?: string
+): Promise<Message[]> {
+  const page = await client.messages.list(conversationId, {
+    cursor,
+    limit: 100,
+  })
+  if (!page.nextCursor) return page.data
+  const rest = await listAllMessages(client, conversationId, page.nextCursor)
+  return [...page.data, ...rest]
 }
 
 export function useConversation(conversationId: string): ConversationState {
@@ -30,16 +50,7 @@ export function useConversation(conversationId: string): ConversationState {
     setError(undefined)
     try {
       const nextConversation = await client.conversations.get(conversationId)
-      const nextMessages: Message[] = []
-      let cursor: string | undefined
-      do {
-        const page = await client.messages.list(conversationId, {
-          cursor,
-          limit: 100,
-        })
-        nextMessages.push(...page.data)
-        cursor = page.nextCursor ?? undefined
-      } while (cursor)
+      const nextMessages = await listAllMessages(client, conversationId)
       if (generation.current !== currentGeneration) return
       setConversation(nextConversation)
       setMessages(nextMessages)
