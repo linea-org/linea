@@ -9,6 +9,10 @@ import {
 import { useLineaUser } from "../provider/linea-user-provider.js"
 import { pollIntervalMs } from "./follow-timing.js"
 
+/**
+ * What {@link useExecution} returns: the Execution (undefined until loaded),
+ * `isLoading`, the last `error` and `refresh`.
+ */
 export type ExecutionState = {
   execution: Execution | undefined
   isLoading: boolean
@@ -57,6 +61,15 @@ function pause(durationMs: number, signal: AbortSignal): Promise<void> {
   })
 }
 
+/**
+ * Follows one Execution by id until it succeeds, fails or is cancelled. It
+ * reloads when a finish event for it arrives.
+ *
+ * @example
+ * const { execution, isLoading } = useExecution("5f0c8c4e-8b1a-4f3b-9d55-2a6c1c0e7a10")
+ * if (isLoading) return <p>Loading</p>
+ * return <p>{execution?.status}</p>
+ */
 export function useExecution(executionId: string): ExecutionState {
   const client = useLineaUser()
   const generation = useRef(0)

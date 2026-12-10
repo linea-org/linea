@@ -14,6 +14,14 @@ import type { OperationDefinition } from "./operation"
 const emptySchema = z.strictObject({})
 const originHeadersSchema = z.strictObject({ origin: z.url().optional() })
 
+/**
+ * Begins the OIDC sign-in, with PKCE, that leads to an end-user session.
+ *
+ * `POST /v1/user-sessions/authorization`
+ *
+ * Needs no credential. In the SDK: `session.startAuthorization` on
+ * `LineaUser`.
+ */
 export const startEndUserAuthorizationOperation = {
   operationId: "startEndUserAuthorization",
   method: "POST",
@@ -35,6 +43,14 @@ export const startEndUserAuthorizationOperation = {
   ],
 } as const satisfies OperationDefinition
 
+/**
+ * Trades the sign-in code and PKCE verifier for a one-time exchange token.
+ *
+ * `POST /v1/user-sessions/exchange`
+ *
+ * Needs no credential. In the SDK: `session.completeAuthorization` on
+ * `LineaUser`.
+ */
 export const exchangeEndUserAuthorizationOperation = {
   operationId: "exchangeEndUserAuthorization",
   method: "POST",
@@ -56,6 +72,14 @@ export const exchangeEndUserAuthorizationOperation = {
   ],
 } as const satisfies OperationDefinition
 
+/**
+ * Turns an exchange token into a session bound to the client's DPoP key.
+ *
+ * `POST /v1/user-sessions`
+ *
+ * Needs no credential. In the SDK: `session.completeAuthorization` on
+ * `LineaUser`.
+ */
 export const createEndUserSessionOperation = {
   operationId: "createEndUserSession",
   method: "POST",
@@ -77,6 +101,13 @@ export const createEndUserSessionOperation = {
   ],
 } as const satisfies OperationDefinition
 
+/**
+ * Signs the end user out by revoking the current session.
+ *
+ * `DELETE /v1/user-sessions/current`
+ *
+ * Needs an end-user session. In the SDK: `session.revoke` on `LineaUser`.
+ */
 export const revokeEndUserSessionOperation = {
   operationId: "revokeEndUserSession",
   method: "DELETE",

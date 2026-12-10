@@ -28,6 +28,14 @@ const errors = [
   "rate_limited",
 ] as const
 
+/**
+ * Lists the Approval Requests waiting on the signed-in end user.
+ *
+ * `GET /v1/user/approval-requests`
+ *
+ * Needs an end-user session. In the SDK: `approvalRequests.list` on
+ * `LineaUser`.
+ */
 export const listEndUserApprovalRequestsOperation = {
   operationId: "listEndUserApprovalRequests",
   method: "GET",
@@ -47,6 +55,14 @@ export const listEndUserApprovalRequestsOperation = {
   errors,
 } as const satisfies OperationDefinition
 
+/**
+ * Returns one Approval Request assigned to the signed-in end user.
+ *
+ * `GET /v1/user/approval-requests/{approvalRequestId}`
+ *
+ * Needs an end-user session. In the SDK: `approvalRequests.get` on
+ * `LineaUser`.
+ */
 export const getEndUserApprovalRequestOperation = {
   operationId: "getEndUserApprovalRequest",
   method: "GET",
@@ -63,6 +79,14 @@ export const getEndUserApprovalRequestOperation = {
   errors,
 } as const satisfies OperationDefinition
 
+/**
+ * Approves or rejects an Approval Request; a decision cannot be changed.
+ *
+ * `POST /v1/user/approval-requests/{approvalRequestId}/decisions`
+ *
+ * Needs an end-user session. Send an `Idempotency-Key`; replaying it returns
+ * the original response. In the SDK: `approvalRequests.decide` on `LineaUser`.
+ */
 export const decideEndUserApprovalRequestOperation = {
   operationId: "decideEndUserApprovalRequest",
   method: "POST",

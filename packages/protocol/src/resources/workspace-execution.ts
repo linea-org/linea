@@ -1,5 +1,6 @@
 import { z } from "zod"
 
+/** Validates an {@link ExecutionStatus}. */
 export const workspaceExecutionStatusSchema = z.enum([
   "queued",
   "running",
@@ -8,19 +9,23 @@ export const workspaceExecutionStatusSchema = z.enum([
   "failed",
   "cancelled",
 ])
+/** Validates an {@link ExecutionOrigin}. */
 export const workspaceExecutionOriginSchema = z.enum(["native", "ingested"])
+/** Validates an {@link ExecutionTrigger}. */
 export const workspaceExecutionTriggerSchema = z.enum([
   "manual",
   "schedule",
   "webhook",
   "api",
 ])
+/** Validates an {@link ExecutionEnvironment}. */
 export const workspaceExecutionEnvironmentSchema = z.enum([
   "draft",
   "dev",
   "production",
 ])
 
+/** Validates a {@link WorkspaceExecution}. */
 export const workspaceExecutionSchema = z.object({
   id: z.string(),
   workspaceId: z.string(),
@@ -51,12 +56,14 @@ export const workspaceExecutionSchema = z.object({
   createdAt: z.string(),
 })
 
+/** Validates a {@link WorkspaceExecutionWithWorkflow}. */
 export const workspaceExecutionWithWorkflowSchema =
   workspaceExecutionSchema.extend({
     workflowName: z.string(),
     workflowSlug: z.string(),
   })
 
+/** Validates a {@link WorkspaceExecutionStep}. */
 export const workspaceExecutionStepSchema = z.object({
   id: z.string(),
   executionId: z.string(),
@@ -99,6 +106,7 @@ export const workspaceNestedAgentSchema = z.object({
   status: workspaceExecutionStatusSchema,
 })
 
+/** Validates a {@link WorkspaceExecutionDetail}. */
 export const workspaceExecutionDetailSchema = z.object({
   execution: workspaceExecutionSchema,
   steps: z.array(workspaceExecutionStepSchema),
@@ -113,6 +121,7 @@ export const workspaceExecutionDetailSchema = z.object({
   traceContentRestricted: z.boolean(),
 })
 
+/** Validates a {@link WorkspaceExecutionPage}. */
 export const workspaceExecutionPageSchema = z.object({
   executions: z.array(workspaceExecutionWithWorkflowSchema),
   hasMore: z.boolean(),
@@ -122,6 +131,7 @@ export const workspaceExecutionPageSchema = z.object({
   total: z.number().int().nonnegative(),
 })
 
+/** Validates a {@link WorkspaceExecutionSort}. */
 export const workspaceExecutionSortSchema = z.templateLiteral([
   z.enum(["workflow", "status", "trigger", "duration", "cost", "when"]),
   ".",
@@ -133,6 +143,7 @@ const workspaceExecutionFiltersSchema = z.object({
   trigger: workspaceExecutionTriggerSchema.optional(),
 })
 
+/** Validates a {@link ListWorkspaceExecutionsQuery}. */
 export const listWorkspaceExecutionsQuerySchema =
   workspaceExecutionFiltersSchema.extend({
     sort: workspaceExecutionSortSchema.optional(),
@@ -140,40 +151,83 @@ export const listWorkspaceExecutionsQuerySchema =
     cursor: z.string().optional(),
   })
 
+/** Validates a {@link CountWorkspaceExecutionsQuery}. */
 export const countWorkspaceExecutionsQuerySchema =
   workspaceExecutionFiltersSchema.extend({
     since: z.string(),
   })
 
+/**
+ * State of an Execution: `queued`, `running`, `paused`, `succeeded`, `failed`
+ * or `cancelled`.
+ */
 export type ExecutionStatus = z.infer<typeof workspaceExecutionStatusSchema>
+/** Where an Execution record came from: `native` runs or `ingested` traces. */
 export type ExecutionOrigin = z.infer<typeof workspaceExecutionOriginSchema>
+/** What started an Execution: `manual`, `schedule`, `webhook` or `api`. */
 export type ExecutionTrigger = z.infer<typeof workspaceExecutionTriggerSchema>
+/** Where an Execution ran: `draft`, `dev` or `production`. */
 export type ExecutionEnvironment = z.infer<
   typeof workspaceExecutionEnvironmentSchema
 >
+/**
+ * An Execution as workspace members see it, with cost, token counts, lease and
+ * error details.
+ */
 export type WorkspaceExecution = z.infer<typeof workspaceExecutionSchema>
+/** State of one trace step: `running`, `succeeded`, `failed` or `skipped`. */
 export type WorkspaceExecutionStepStatus = z.infer<
   typeof workspaceExecutionStepSchema.shape.status
 >
+/**
+ * A {@link WorkspaceExecution} that also carries its Workflow's `workflowName`
+ * and `workflowSlug`, as list rows do.
+ */
 export type WorkspaceExecutionWithWorkflow = z.infer<
   typeof workspaceExecutionWithWorkflowSchema
 >
+/**
+ * One step in an Execution's trace, with its input, output, cost, tokens and
+ * retry attempt.
+ */
 export type WorkspaceExecutionStep = z.infer<
   typeof workspaceExecutionStepSchema
 >
+/** An agent Execution started by a node of the parent Execution. */
 export type WorkspaceNestedAgent = z.infer<typeof workspaceNestedAgentSchema>
+/**
+ * An Execution with its trace steps and waiting nodes.
+ * `traceContentRestricted` is true when step content was removed for the
+ * caller.
+ */
 export type WorkspaceExecutionDetail = z.infer<
   typeof workspaceExecutionDetailSchema
 >
+/**
+ * One page of Executions. When `changed` is true, runs changed after the first
+ * page, so a sorted list may skip or repeat rows.
+ */
 export type WorkspaceExecutionPage = z.infer<
   typeof workspaceExecutionPageSchema
 >
+/**
+ * Sort key written `<column>.<direction>`, such as `cost.desc`. Columns:
+ * workflow, status, trigger, duration, cost, when.
+ */
 export type WorkspaceExecutionSort = z.infer<
   typeof workspaceExecutionSortSchema
 >
+/**
+ * Filters, `sort` and `cursor` for listing Executions. A `cursor` only works
+ * with the sort that issued it.
+ */
 export type ListWorkspaceExecutionsQuery = z.infer<
   typeof listWorkspaceExecutionsQuerySchema
 >
+/**
+ * The shared filters plus `since`, for counting Executions that are new after
+ * a time.
+ */
 export type CountWorkspaceExecutionsQuery = z.infer<
   typeof countWorkspaceExecutionsQuerySchema
 >

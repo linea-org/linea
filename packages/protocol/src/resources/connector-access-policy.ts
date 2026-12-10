@@ -1,5 +1,6 @@
 import { z } from "zod"
 import { connectionProviderSchema, connectionScopeSchema } from "./connection"
+/** Validates a GitHub repository given as `owner` and `repository`. */
 export const githubRepositoryTargetSchema = z.object({
   owner: z
     .string()
@@ -17,6 +18,10 @@ export const githubRepositoryTargetSchema = z.object({
     .transform((value) => value.toLowerCase()),
 })
 
+/**
+ * Tells whether `target` is in the allow-list. Case is ignored; an undefined
+ * list or a malformed target allows nothing.
+ */
 export function githubRepositoryAllowed(
   allowedRepositories:
     readonly z.infer<typeof githubRepositoryTargetSchema>[] | undefined,
@@ -33,6 +38,7 @@ export function githubRepositoryAllowed(
   )
 }
 
+/** Validates a {@link ConnectorAccessPolicy}. */
 export const connectorAccessPolicySchema = z.strictObject({
   providers: z
     .array(
@@ -71,4 +77,9 @@ export const connectorAccessPolicySchema = z.strictObject({
     ),
 })
 
+/**
+ * Limits what Executions may do through each provider's Connection: action
+ * families, allowed repositories and a maximum scope set. One entry per
+ * provider.
+ */
 export type ConnectorAccessPolicy = z.infer<typeof connectorAccessPolicySchema>

@@ -25,6 +25,11 @@ export interface UserStateStore {
   save(state: StoredUserState): Promise<void>
 }
 
+/**
+ * The small async key-value store {@link LineaUser} saves its session in.
+ * Implement `getItem`, `setItem` and `removeItem` over your platform's
+ * storage.
+ */
 export interface LineaUserStorage {
   getItem(key: string): Promise<string | null>
   setItem(key: string, value: string): Promise<void>

@@ -35,6 +35,10 @@ const connectionDataSchema = z.strictObject({
   connectionId: publicRuntimeIdSchema,
 })
 
+/**
+ * Validates a {@link WebhookEnvelope}; each event type has its own `data`
+ * shape.
+ */
 export const webhookEnvelopeSchema = z.discriminatedUnion("type", [
   z
     .strictObject({
@@ -94,6 +98,10 @@ export const webhookEnvelopeSchema = z.discriminatedUnion("type", [
     .meta({ title: "connection.revoked" }),
 ])
 
+/**
+ * Validates a delivery status: `pending`, `delivering`, `retrying`,
+ * `succeeded` or `failed`.
+ */
 export const webhookDeliveryStatusSchema = z.enum([
   "pending",
   "delivering",
@@ -102,6 +110,7 @@ export const webhookDeliveryStatusSchema = z.enum([
   "failed",
 ])
 
+/** Validates a {@link WebhookDelivery}. */
 export const webhookDeliverySchema = z.strictObject({
   id: publicRuntimeIdSchema,
   webhookId: publicRuntimeIdSchema,
@@ -120,5 +129,10 @@ export const webhookDeliverySchema = z.strictObject({
   createdAt: timestampSchema,
 })
 
+/** Body of a webhook request. Check `type`, then read the typed `data`. */
 export type WebhookEnvelope = z.infer<typeof webhookEnvelopeSchema>
+/**
+ * Record of delivering one event to a webhook endpoint, with the attempts made
+ * and the last response.
+ */
 export type WebhookDelivery = z.infer<typeof webhookDeliverySchema>

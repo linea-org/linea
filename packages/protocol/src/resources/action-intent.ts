@@ -3,6 +3,7 @@ import { paginationQuerySchema } from "../shared/pagination"
 import { timestampSchema } from "../shared/timestamp"
 import { publicRuntimeIdSchema } from "./conversation"
 
+/** Validates a {@link PendingActionIntent}. */
 export const pendingActionIntentSchema = z.strictObject({
   id: publicRuntimeIdSchema,
   executionId: publicRuntimeIdSchema,
@@ -20,9 +21,15 @@ export const pendingActionIntentSchema = z.strictObject({
   createdAt: timestampSchema,
 })
 
+/** Validates a {@link ListPendingActionIntentsQuery}. */
 export const listPendingActionIntentsQuerySchema = paginationQuerySchema
 
+/**
+ * A side effect an Execution proposed, such as a write through a Connection,
+ * held until its Approval Request is decided.
+ */
 export type PendingActionIntent = z.infer<typeof pendingActionIntentSchema>
+/** Pagination parameters for listing pending Action Intents. */
 export type ListPendingActionIntentsQuery = z.infer<
   typeof listPendingActionIntentsQuerySchema
 >

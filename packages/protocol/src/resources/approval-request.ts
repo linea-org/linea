@@ -19,6 +19,7 @@ function utf8ByteLength(value: string): number {
   return length
 }
 
+/** Validates an {@link ApprovalDecision}. */
 export const approvalDecisionSchema = z.strictObject({
   id: publicRuntimeIdSchema,
   outcome: z.enum(["approved", "rejected"]),
@@ -27,6 +28,7 @@ export const approvalDecisionSchema = z.strictObject({
   decidedAt: timestampSchema,
 })
 
+/** Validates an {@link ApprovalRequest}. */
 export const approvalRequestSchema = z.strictObject({
   id: publicRuntimeIdSchema,
   executionId: publicRuntimeIdSchema,
@@ -44,11 +46,13 @@ export const approvalRequestSchema = z.strictObject({
   decision: approvalDecisionSchema.nullable(),
 })
 
+/** Validates a {@link ListApprovalRequestsQuery}. */
 export const listApprovalRequestsQuerySchema = paginationQuerySchema.extend({
   status: z.literal("pending").default("pending"),
   conversationId: publicRuntimeIdSchema.optional(),
 })
 
+/** Validates a {@link DecideApprovalRequest}. */
 export const decideApprovalRequestSchema = z.strictObject({
   decision: z.enum(["approved", "rejected"]),
   comment: z
@@ -57,9 +61,25 @@ export const decideApprovalRequestSchema = z.strictObject({
     .optional(),
 })
 
+/**
+ * How an Approval Request was resolved: `approved` or `rejected`, by a `human`
+ * or by `timeout`, with the optional comment.
+ */
 export type ApprovalDecision = z.infer<typeof approvalDecisionSchema>
+/**
+ * A pause in an Execution until a person approves or rejects. Render `display`
+ * to the approver; `decision` is null until it is decided.
+ */
 export type ApprovalRequest = z.infer<typeof approvalRequestSchema>
+/**
+ * Pagination plus an optional `conversationId` for listing Approval Requests.
+ * Only `pending` can be listed.
+ */
 export type ListApprovalRequestsQuery = z.infer<
   typeof listApprovalRequestsQuerySchema
 >
+/**
+ * The `decision` (`approved` or `rejected`) and an optional `comment` of up to
+ * 2 KiB. A decision cannot be changed.
+ */
 export type DecideApprovalRequest = z.infer<typeof decideApprovalRequestSchema>

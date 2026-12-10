@@ -72,6 +72,13 @@ export class LineaNetworkError extends LineaError {
   }
 }
 
+/**
+ * A response arrived but did not match the protocol schema, as after a version
+ * mismatch.
+ *
+ * `cause` holds the validation failure. Retrying the same call will not help;
+ * update the SDK.
+ */
 export class LineaProtocolError extends LineaError {
   readonly endpoint: string
   override readonly cause: unknown

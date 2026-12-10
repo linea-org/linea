@@ -2,11 +2,19 @@ import { noDurableStorage } from "./no-durable-storage.js"
 import { LineaUserProtocolError } from "./errors.js"
 import { randomId } from "./proof.js"
 
+/**
+ * A non-extractable DPoP signing key pair, identified by `id` and exposed as a
+ * public JWK.
+ */
 export type LineaUserProofKey = {
   id: string
   publicJwk: JsonWebKey
 }
 
+/**
+ * Where {@link LineaUser} keeps its DPoP signing keys. Implement it to use a
+ * platform keystore; the default uses IndexedDB in browsers.
+ */
 export interface LineaUserProofKeyStore {
   create(): Promise<LineaUserProofKey>
   sign(id: string, data: Uint8Array<ArrayBuffer>): Promise<ArrayBuffer>

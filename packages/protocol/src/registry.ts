@@ -83,6 +83,10 @@ function freezeOperation(operation: OperationDefinition): void {
   Object.freeze(operation)
 }
 
+/**
+ * Freezes a list of operations, and throws on a repeated operation id or
+ * repeated method and path.
+ */
 export function createOperationRegistry<
   const TOperations extends readonly OperationDefinition[],
 >(operations: TOperations): Readonly<TOperations> {
@@ -105,6 +109,10 @@ export function createOperationRegistry<
   return Object.freeze(operations)
 }
 
+/**
+ * Every public API operation. The OpenAPI file and the route reference are
+ * generated from it.
+ */
 export const operationRegistry = createOperationRegistry([
   registerOperation(
     listEnvironmentConnectionsOperation,

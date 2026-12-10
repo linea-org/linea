@@ -25,6 +25,14 @@ const workspaceErrors = [
   "rate_limited",
 ] as const
 
+/**
+ * Lists the saved Regression Cases of a Workflow.
+ *
+ * `GET /v1/workflows/{workflowId}/regression-cases`
+ *
+ * Needs a workspace key with the `regressions:read` scope. In the SDK:
+ * `regressions.listCases` on `Linea`.
+ */
 export const listRegressionCasesOperation = {
   operationId: "listRegressionCases",
   method: "GET",
@@ -43,6 +51,13 @@ export const listRegressionCasesOperation = {
   errors: workspaceErrors,
 } as const satisfies OperationDefinition
 
+/**
+ * Saves one step of an Execution as a Regression Case.
+ *
+ * `POST /v1/workflows/{workflowId}/regression-cases/from-step`
+ *
+ * Needs an Operator session.
+ */
 export const createRegressionCaseFromStepOperation = {
   operationId: "createRegressionCaseFromStep",
   method: "POST",
@@ -59,6 +74,13 @@ export const createRegressionCaseFromStepOperation = {
   errors: workspaceErrors,
 } as const satisfies OperationDefinition
 
+/**
+ * Saves a flagged Execution as a Regression Case.
+ *
+ * `POST /v1/workflows/{workflowId}/regression-cases/from-flag`
+ *
+ * Needs an Operator session.
+ */
 export const createRegressionCaseFromFlagOperation = {
   operationId: "createRegressionCaseFromFlag",
   method: "POST",
@@ -75,6 +97,13 @@ export const createRegressionCaseFromFlagOperation = {
   errors: workspaceErrors,
 } as const satisfies OperationDefinition
 
+/**
+ * Archives a Regression Case so later runs skip it.
+ *
+ * `POST /v1/workflows/{workflowId}/regression-cases/{id}/archive`
+ *
+ * Needs an Operator session.
+ */
 export const archiveRegressionCaseOperation = {
   operationId: "archiveRegressionCase",
   method: "POST",
@@ -91,6 +120,14 @@ export const archiveRegressionCaseOperation = {
   errors: workspaceErrors,
 } as const satisfies OperationDefinition
 
+/**
+ * Lists the most recent Regression Runs of a Workflow.
+ *
+ * `GET /v1/workflows/{workflowId}/regression-runs`
+ *
+ * Needs a workspace key with the `regressions:read` scope. In the SDK:
+ * `regressions.listRuns` on `Linea`.
+ */
 export const listRegressionRunsOperation = {
   operationId: "listRegressionRuns",
   method: "GET",
@@ -109,6 +146,13 @@ export const listRegressionRunsOperation = {
   errors: workspaceErrors,
 } as const satisfies OperationDefinition
 
+/**
+ * Queues a Regression Run for a Workflow.
+ *
+ * `POST /v1/workflows/{workflowId}/regression-runs`
+ *
+ * Needs an Operator session.
+ */
 export const triggerRegressionRunOperation = {
   operationId: "triggerRegressionRun",
   method: "POST",
@@ -125,6 +169,14 @@ export const triggerRegressionRunOperation = {
   errors: workspaceErrors,
 } as const satisfies OperationDefinition
 
+/**
+ * Returns a Regression Run with the result of every case.
+ *
+ * `GET /v1/workflows/{workflowId}/regression-runs/{id}`
+ *
+ * Needs a workspace key with the `regressions:read` scope. In the SDK:
+ * `regressions.getRun` on `Linea`.
+ */
 export const getRegressionRunOperation = {
   operationId: "getRegressionRun",
   method: "GET",

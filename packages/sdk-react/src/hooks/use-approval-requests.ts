@@ -6,13 +6,25 @@ import type { ListApprovalRequestsQuery } from "@linealabs/protocol/resources"
 import type { ApprovalRequest } from "@linealabs/sdk/user"
 import { useLineaUser } from "../provider/linea-user-provider.js"
 
+/**
+ * How the live Approval Request feed is doing: `loading`, `ready`,
+ * `reconnecting` or `error`.
+ */
 export type ApprovalRequestsConnection =
   "loading" | "ready" | "reconnecting" | "error"
 
+/**
+ * Narrows {@link useApprovalRequests} to one Conversation with
+ * `conversationId`.
+ */
 export type ApprovalRequestsOptions = {
   conversationId?: string
 }
 
+/**
+ * What {@link useApprovalRequests} returns: every request, the `pending` ones,
+ * the feed's `connection` state, the last `error` and `refresh`.
+ */
 export type ApprovalRequestsState = {
   requests: ApprovalRequest[]
   pending: ApprovalRequest[]
@@ -36,6 +48,27 @@ function mergeRequests(
   return ordered([...byId.values()])
 }
 
+/**
+ * Keeps an ordered, live list of the end user's Approval Requests from the
+ * event stream, with a poll every 15 seconds as a backstop. Render `pending`
+ * to ask for a decision.
+ *
+ * @example
+ * const { pending } = useApprovalRequests()
+ * const { decide } = useDecision()
+ * return pending.map((request) => (
+ *   <ApprovalRequestCard
+ *     key={request.id}
+ *     request={request}
+ *     onApprove={(comment) =>
+ *       decide(request.id, { decision: "approved", comment })
+ *     }
+ *     onReject={(comment) =>
+ *       decide(request.id, { decision: "rejected", comment })
+ *     }
+ *   />
+ * ))
+ */
 export function useApprovalRequests(
   options: ApprovalRequestsOptions = {}
 ): ApprovalRequestsState {

@@ -6,6 +6,11 @@ import {
   type ReceivedWebhook,
 } from "./events/received-webhook.js"
 
+/**
+ * The raw `body` bytes, the event id, timestamp and signature from the
+ * request, the current and previous secrets, and the clock and tolerance to
+ * check them against.
+ */
 export type VerifyWebhookOptions = {
   body: Uint8Array
   eventId: string
@@ -18,9 +23,14 @@ export type VerifyWebhookOptions = {
   timestampToleranceSeconds: number
 }
 
+/** Whether a webhook signature checked out, and which secret matched. */
 export type WebhookSignatureVerification =
   { valid: true; secret: "current" | "previous" } | { valid: false }
 
+/**
+ * A webhook that passed verification. `envelope` is null for an event type
+ * this SDK version does not know; accept it and do nothing.
+ */
 export type VerifiedWebhook = {
   valid: true
   secret: "current" | "previous"
@@ -28,6 +38,10 @@ export type VerifiedWebhook = {
   envelope: WebhookEnvelope | null
 }
 
+/**
+ * The result of {@link verifyWebhook}: a {@link VerifiedWebhook}, or invalid
+ * with a `reason` such as `signature_invalid` or `body_invalid`.
+ */
 export type WebhookVerification =
   | VerifiedWebhook
   | {
@@ -65,6 +79,12 @@ function matches(
   return timingSafeEqual(received, expected)
 }
 
+/**
+ * Checks a webhook's HMAC-SHA256 signature and timestamp, trying the previous
+ * secret while a rotation is in progress.
+ *
+ * @throws {Error} `timestampToleranceSeconds` is not an integer from 1 to 300.
+ */
 export function verifyWebhookSignature(
   input: VerifyWebhookOptions
 ): WebhookSignatureVerification {
@@ -107,6 +127,27 @@ export function verifyWebhookSignature(
   return { valid: false }
 }
 
+/**
+ * Verifies a webhook and parses its body, in one call, for use in a webhook
+ * endpoint.
+ *
+ * Pass the raw bytes: a re-serialised body no longer matches the signature.
+ *
+ * @throws {Error} `timestampToleranceSeconds` is not an integer from 1 to 300.
+ *
+ * @example
+ * const webhook = verifyWebhook({
+ *   body: new Uint8Array(await request.arrayBuffer()),
+ *   eventId, timestamp, signature, // from the request headers
+ *   currentSecret: process.env.LINEA_WEBHOOK_SECRET!,
+ *   previousSecret: null,
+ *   previousSecretExpiresAt: null,
+ *   now: new Date(),
+ *   timestampToleranceSeconds: 300,
+ * })
+ * if (!webhook.valid) return new Response(null, { status: 400 })
+ * if (webhook.envelope) await handle(webhook.envelope)
+ */
 export function verifyWebhook(
   input: VerifyWebhookOptions
 ): WebhookVerification {

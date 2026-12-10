@@ -4,6 +4,7 @@ import { createSharedEslintConfig, globals } from "@linealabs/config/eslint"
 
 export default createSharedEslintConfig({
   ignores: ["eslint.config.js", "dist/**", "test/*.mjs"],
+  publicEntryPoints: ["src/index.ts", "src/copilotkit.ts"],
   globals: { ...globals.node, ...globals.browser },
   rules: {
     "import/no-cycle": "off",

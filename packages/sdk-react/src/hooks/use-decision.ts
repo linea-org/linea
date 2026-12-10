@@ -7,6 +7,10 @@ import type {
 } from "@linealabs/sdk/user"
 import { useLineaUser } from "../provider/linea-user-provider.js"
 
+/**
+ * What {@link useDecision} returns: `decide`, the ids of requests with a call
+ * in flight, the last `error` and `reset`.
+ */
 export type DecisionState = {
   decide: (
     approvalRequestId: string,
@@ -18,6 +22,15 @@ export type DecisionState = {
   reset: () => void
 }
 
+/**
+ * Approves or rejects Approval Requests. A double click reuses the first
+ * call's idempotency key, so it does not fail with
+ * `approval_request_already_decided`.
+ *
+ * @example
+ * const { decide } = useDecision()
+ * await decide(request.id, { decision: "approved", comment: "Looks right" })
+ */
 export function useDecision(): DecisionState {
   const client = useLineaUser()
   const pendingCounts = useRef(new Map<string, number>())

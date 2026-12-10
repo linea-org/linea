@@ -1,5 +1,6 @@
 import { z } from "zod"
 
+/** Every {@link PublicErrorCode}, in documentation order. */
 export const publicErrorCodes = [
   "validation_failed",
   "service_unavailable",
@@ -31,10 +32,18 @@ export const publicErrorCodes = [
   "rate_limited",
 ] as const
 
+/** Validates a {@link PublicErrorCode}. */
 export const publicErrorCodeSchema = z.enum(publicErrorCodes)
 
+/**
+ * Machine-readable reason a call failed, such as `rate_limited`. Branch on it,
+ * never on the message text.
+ */
 export type PublicErrorCode = z.infer<typeof publicErrorCodeSchema>
 
+/**
+ * Maps each {@link PublicErrorCode} to its HTTP status; `rate_limited` is 429.
+ */
 export const publicErrorStatuses = {
   validation_failed: 400,
   service_unavailable: 503,

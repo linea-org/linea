@@ -123,6 +123,11 @@ function shouldRetryStatus(
   )
 }
 
+/**
+ * The `environmentId` of a {@link LineaUser}, plus optional `baseUrl`,
+ * `fetch`, `crypto` and durable `storage` and `proofKeys` for runtimes without
+ * browser defaults.
+ */
 export type LineaUserOptions = {
   environmentId: string
   baseUrl?: string
@@ -132,17 +137,37 @@ export type LineaUserOptions = {
   proofKeys?: LineaUserProofKeyStore
 }
 
+/**
+ * The `redirectUri` that sign-in returns the user to. It must match the one
+ * you complete with.
+ */
 export type StartSessionAuthorization = { redirectUri: string }
+/**
+ * The `code` and `state` from the sign-in redirect, as
+ * `session.completeAuthorization` needs them.
+ */
 export type CompleteSessionAuthorization = { code: string; state: string }
+/**
+ * The current end-user session: the Environment, the External Subject and when
+ * it `expiresAt`.
+ */
 export type LineaUserSession = {
   environmentId: string
   externalSubjectId: string
   expiresAt: string
 }
+/**
+ * Event filters for `events.stream`, plus an abort `signal` and
+ * `reconnectDelayMs`.
+ */
 export type StreamEventsOptions = EventStreamQuery & {
   signal?: AbortSignal
   reconnectDelayMs?: number
 }
+/**
+ * One item from `events.stream`. Events are hints, not state: after
+ * `reconciled`, replace your local Approval Requests with its list.
+ */
 export type UserEventUpdate =
   | { kind: "connected" }
   | { kind: "reconnecting" }
@@ -208,6 +233,20 @@ class Events {
   }
 }
 
+/**
+ * Client for code that runs as the signed-in end user, in a browser or an app.
+ * It holds a DPoP-bound session, never a long-lived secret.
+ *
+ * Needs Web Crypto and storage; in a Server Component create it in a Client
+ * Component instead.
+ *
+ * @example
+ * const user = new LineaUser({ environmentId: "8f1d6a52-3c1e-4d1b-b6a5-0d9a7f2c4e31" })
+ * const { authorizationUrl } = await user.session.startAuthorization({
+ *   redirectUri: `${location.origin}/oidc/callback`,
+ * })
+ * location.assign(authorizationUrl)
+ */
 export class LineaUser {
   readonly session: Session
   readonly conversations: Conversations

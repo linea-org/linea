@@ -3,6 +3,10 @@
 import { useState, type ReactNode } from "react"
 import type { ApprovalRequest } from "@linealabs/sdk/user"
 
+/**
+ * The display state of an Approval Request card: `pending`, `approved`,
+ * `rejected`, `timeout-decided`, `cancelled`, `reconnecting` or `error`.
+ */
 export type ApprovalRequestPresentationState =
   | "pending"
   | "approved"
@@ -12,6 +16,11 @@ export type ApprovalRequestPresentationState =
   | "reconnecting"
   | "error"
 
+/**
+ * Everything a custom `render` needs to draw one Approval Request: the
+ * request, its `state`, a `label`, a `tone`, whether it is actionable and any
+ * error.
+ */
 export type ApprovalRequestPresentation = {
   request: ApprovalRequest
   state: ApprovalRequestPresentationState
@@ -21,6 +30,10 @@ export type ApprovalRequestPresentation = {
   error: unknown
 }
 
+/**
+ * The `request` to show, the optional `connection` state and `error`, the
+ * `onApprove` and `onReject` handlers, and a `render` override.
+ */
 export type ApprovalRequestCardProps = {
   request: ApprovalRequest
   connection?: "ready" | "reconnecting" | "error"
@@ -74,6 +87,19 @@ function errorMessage(error: unknown): string | undefined {
   return undefined
 }
 
+/**
+ * Shows one Approval Request with approve and reject controls and an optional
+ * comment. It is unstyled; pass `render` to draw your own.
+ *
+ * @example
+ * const { decide } = useDecision()
+ *
+ * <ApprovalRequestCard
+ *   request={request}
+ *   onApprove={(comment) => decide(request.id, { decision: "approved", comment })}
+ *   onReject={(comment) => decide(request.id, { decision: "rejected", comment })}
+ * />
+ */
 export function ApprovalRequestCard({
   request,
   connection = "ready",

@@ -12,6 +12,7 @@ import { Signals } from "./workspace/signals.js"
 import { Workflows } from "./workspace/workflows.js"
 import { workspaceRequest } from "./workspace/workspace-request.js"
 
+/** The workspace `apiKey` and optional `baseUrl` for a {@link Linea} client. */
 export type LineaOptions = ServerOnlyOptions & {
   /** A workspace API key (`lin_...`) from Settings → API keys. */
   apiKey: string
@@ -19,8 +20,20 @@ export type LineaOptions = ServerOnlyOptions & {
   baseUrl?: string
 }
 
-/** Server-only: the API key grants its scopes across the whole workspace, so never ship it to a
- * browser or device. */
+/**
+ * Client for managing Workflows, Executions, Signals and Regression Cases with
+ * a workspace API key.
+ *
+ * Server-only: the key grants its scopes across the whole workspace, so never
+ * ship it to a browser or device. Create keys in Settings, API keys.
+ *
+ * @example
+ * const linea = new Linea({ apiKey: process.env.LINEA_API_KEY! })
+ * const run = await linea.executions.start("5f0c8c4e-8b1a-4f3b-9d55-2a6c1c0e7a10", {
+ *   input: { ticketId: "T-123" },
+ * })
+ * const { execution } = await linea.executions.wait(run.id)
+ */
 export class Linea {
   readonly workflows: Workflows
   readonly executions: Executions

@@ -72,6 +72,15 @@ const endUserErrors = [
   "proof_invalid",
 ] as const
 
+/**
+ * Registers one of your users as an External Subject, or returns the existing
+ * one.
+ *
+ * `POST /v1/environments/{environmentId}/subjects`
+ *
+ * Needs an Environment key with the `subjects:provision` scope. In the SDK:
+ * `subjects.provision` on `LineaEnvironment`.
+ */
 export const provisionEnvironmentSubjectOperation = {
   operationId: "provisionEnvironmentSubject",
   method: "POST",
@@ -88,6 +97,15 @@ export const provisionEnvironmentSubjectOperation = {
   errors: [...runtimeErrors, "external_subject_disabled", "scope_denied"],
 } as const satisfies OperationDefinition
 
+/**
+ * Opens a Conversation for an External Subject you provisioned.
+ *
+ * `POST /v1/environments/{environmentId}/conversations`
+ *
+ * Needs an Environment key with the `conversations:write` scope. Send an
+ * `Idempotency-Key`; replaying it returns the original response. In the SDK:
+ * `conversations.create` on `LineaEnvironment`.
+ */
 export const createEnvironmentConversationOperation = {
   operationId: "createEnvironmentConversation",
   method: "POST",
@@ -108,6 +126,14 @@ export const createEnvironmentConversationOperation = {
   ],
 } as const satisfies OperationDefinition
 
+/**
+ * Lists the Conversations in an Environment.
+ *
+ * `GET /v1/environments/{environmentId}/conversations`
+ *
+ * Needs an Environment key with the `conversations:read` scope. In the SDK:
+ * `conversations.list` on `LineaEnvironment`.
+ */
 export const listEnvironmentConversationsOperation = {
   operationId: "listEnvironmentConversations",
   method: "GET",
@@ -127,6 +153,14 @@ export const listEnvironmentConversationsOperation = {
   errors: runtimeErrors,
 } as const satisfies OperationDefinition
 
+/**
+ * Returns one Conversation in an Environment.
+ *
+ * `GET /v1/environments/{environmentId}/conversations/{conversationId}`
+ *
+ * Needs an Environment key with the `conversations:read` scope. In the SDK:
+ * `conversations.get` on `LineaEnvironment`.
+ */
 export const getEnvironmentConversationOperation = {
   operationId: "getEnvironmentConversation",
   method: "GET",
@@ -143,6 +177,15 @@ export const getEnvironmentConversationOperation = {
   errors: runtimeErrors,
 } as const satisfies OperationDefinition
 
+/**
+ * Starts an Execution of a bound Workflow for an External Subject.
+ *
+ * `POST /v1/environments/{environmentId}/executions`
+ *
+ * Needs an Environment key with the `executions:start` scope. Send an
+ * `Idempotency-Key`; replaying it returns the original response. In the SDK:
+ * `executions.start` on `LineaEnvironment`.
+ */
 export const startEnvironmentExecutionOperation = {
   operationId: "startEnvironmentExecution",
   method: "POST",
@@ -159,6 +202,14 @@ export const startEnvironmentExecutionOperation = {
   errors: startErrors,
 } as const satisfies OperationDefinition
 
+/**
+ * Returns the current state of one Execution.
+ *
+ * `GET /v1/executions/{executionId}`
+ *
+ * Needs an Environment key with the `executions:read` scope. In the SDK:
+ * `executions.get` on `LineaEnvironment`.
+ */
 export const getEnvironmentExecutionOperation = {
   operationId: "getEnvironmentExecution",
   method: "GET",
@@ -175,6 +226,15 @@ export const getEnvironmentExecutionOperation = {
   errors: runtimeErrors,
 } as const satisfies OperationDefinition
 
+/**
+ * Stops an Execution that has not finished.
+ *
+ * `POST /v1/executions/{executionId}/cancel`
+ *
+ * Needs an Environment key with the `executions:cancel` scope. Send an
+ * `Idempotency-Key`; replaying it returns the original response. In the SDK:
+ * `executions.cancel` on `LineaEnvironment`.
+ */
 export const cancelEnvironmentExecutionOperation = {
   operationId: "cancelEnvironmentExecution",
   method: "POST",
@@ -195,6 +255,14 @@ export const cancelEnvironmentExecutionOperation = {
   ],
 } as const satisfies OperationDefinition
 
+/**
+ * Opens a Conversation for the signed-in end user.
+ *
+ * `POST /v1/user/conversations`
+ *
+ * Needs an end-user session. Send an `Idempotency-Key`; replaying it returns
+ * the original response. In the SDK: `conversations.create` on `LineaUser`.
+ */
 export const createEndUserConversationOperation = {
   operationId: "createEndUserConversation",
   method: "POST",
@@ -215,6 +283,13 @@ export const createEndUserConversationOperation = {
   ],
 } as const satisfies OperationDefinition
 
+/**
+ * Lists the signed-in end user's Conversations.
+ *
+ * `GET /v1/user/conversations`
+ *
+ * Needs an end-user session. In the SDK: `conversations.list` on `LineaUser`.
+ */
 export const listEndUserConversationsOperation = {
   operationId: "listEndUserConversations",
   method: "GET",
@@ -234,6 +309,13 @@ export const listEndUserConversationsOperation = {
   errors: endUserErrors,
 } as const satisfies OperationDefinition
 
+/**
+ * Returns one of the signed-in end user's Conversations.
+ *
+ * `GET /v1/user/conversations/{conversationId}`
+ *
+ * Needs an end-user session. In the SDK: `conversations.get` on `LineaUser`.
+ */
 export const getEndUserConversationOperation = {
   operationId: "getEndUserConversation",
   method: "GET",
@@ -250,6 +332,14 @@ export const getEndUserConversationOperation = {
   errors: endUserErrors,
 } as const satisfies OperationDefinition
 
+/**
+ * Adds a Message to one of the end user's Conversations.
+ *
+ * `POST /v1/user/conversations/{conversationId}/messages`
+ *
+ * Needs an end-user session. Send an `Idempotency-Key`; replaying it returns
+ * the original response. In the SDK: `messages.create` on `LineaUser`.
+ */
 export const createEndUserMessageOperation = {
   operationId: "createEndUserMessage",
   method: "POST",
@@ -266,6 +356,13 @@ export const createEndUserMessageOperation = {
   errors: [...endUserErrors, "idempotency_conflict"],
 } as const satisfies OperationDefinition
 
+/**
+ * Lists the Messages of one of the end user's Conversations.
+ *
+ * `GET /v1/user/conversations/{conversationId}/messages`
+ *
+ * Needs an end-user session. In the SDK: `messages.list` on `LineaUser`.
+ */
 export const listEndUserMessagesOperation = {
   operationId: "listEndUserMessages",
   method: "GET",
@@ -282,6 +379,14 @@ export const listEndUserMessagesOperation = {
   errors: endUserErrors,
 } as const satisfies OperationDefinition
 
+/**
+ * Starts an Execution of a Workflow as the signed-in end user.
+ *
+ * `POST /v1/user/executions`
+ *
+ * Needs an end-user session. Send an `Idempotency-Key`; replaying it returns
+ * the original response. In the SDK: `executions.start` on `LineaUser`.
+ */
 export const startEndUserExecutionOperation = {
   operationId: "startEndUserExecution",
   method: "POST",
@@ -303,6 +408,13 @@ export const startEndUserExecutionOperation = {
   ],
 } as const satisfies OperationDefinition
 
+/**
+ * Returns one of the signed-in end user's Executions.
+ *
+ * `GET /v1/user/executions/{executionId}`
+ *
+ * Needs an end-user session. In the SDK: `executions.get` on `LineaUser`.
+ */
 export const getEndUserExecutionOperation = {
   operationId: "getEndUserExecution",
   method: "GET",

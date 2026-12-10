@@ -45,6 +45,10 @@ const listReceivedDeliveries = {
   },
 }
 
+/**
+ * The `environmentId`, an {@link environmentKey} and an optional `baseUrl` for
+ * a {@link LineaEnvironment}.
+ */
 export type LineaEnvironmentOptions = ServerOnlyOptions & {
   environmentId: string
   environmentKey: EnvironmentKey
@@ -119,6 +123,18 @@ class Executions {
     private readonly transport: ServerTransport
   ) {}
 
+  /**
+   * Starts an Execution for an External Subject. It returns at once; use
+   * `wait` or webhooks to learn the result.
+   *
+   * Ids must be UUIDs, and the Workflow must be bound to this Environment. A
+   * random `idempotencyKey` is used if you pass none.
+   *
+   * @throws {LineaApiError} The call was rejected, for example
+   * `validation_failed` or `workflow_binding_not_found`.
+   *
+   * @see {@link StartEnvironmentExecution}
+   */
   start(
     input: StartEnvironmentExecution,
     options: IdempotencyOptions & RequestOptions = {}
@@ -138,6 +154,16 @@ class Executions {
     })
   }
 
+  /**
+   * Polls until the Execution succeeds, fails or is cancelled. A paused
+   * Execution keeps waiting.
+   *
+   * @throws {LineaTimeoutError} The Execution is still unfinished after
+   * `timeoutMs`; the default is five minutes.
+   *
+   * @example
+   * const finished = await environment.executions.wait(run.id, { timeoutMs: 60_000 })
+   */
   wait(executionId: string, options: WaitOptions = {}): Promise<Execution> {
     return waitUntilFinished(
       executionId,
@@ -194,6 +220,25 @@ class AuditEvents {
   }
 }
 
+/**
+ * Backend client for one Environment, using an Environment key. Provision your
+ * users, open Conversations, start Executions and read webhook deliveries and
+ * audit events.
+ *
+ * Server-only: never ship the key to a browser or device.
+ *
+ * @example
+ * const environment = new LineaEnvironment({
+ *   environmentId: "8f1d6a52-3c1e-4d1b-b6a5-0d9a7f2c4e31",
+ *   environmentKey: environmentKey(process.env.LINEA_ENVIRONMENT_KEY!),
+ * })
+ * const subject = await environment.subjects.provision({ issuerSubject: "user_123" })
+ * const run = await environment.executions.start({
+ *   workflowId: "5f0c8c4e-8b1a-4f3b-9d55-2a6c1c0e7a10",
+ *   externalSubjectId: subject.id,
+ *   input: { ticketId: "T-123" },
+ * })
+ */
 export class LineaEnvironment {
   readonly subjects: Subjects
   readonly conversations: Conversations

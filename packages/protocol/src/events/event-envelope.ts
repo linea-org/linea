@@ -4,6 +4,7 @@ import { jsonValueSchema } from "../shared/json-value"
 import { timestampSchema } from "../shared/timestamp"
 import { eventTypeSchema } from "./event"
 
+/** Validates an {@link EventEnvelope}. */
 export const eventEnvelopeSchema = z.strictObject({
   id: eventIdSchema,
   type: eventTypeSchema,
@@ -13,4 +14,8 @@ export const eventEnvelopeSchema = z.strictObject({
   data: z.record(z.string(), jsonValueSchema),
 })
 
+/**
+ * One event from the end-user event stream. Check `type` before you read
+ * `data`.
+ */
 export type EventEnvelope = z.infer<typeof eventEnvelopeSchema>

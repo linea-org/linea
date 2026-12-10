@@ -3,6 +3,7 @@ import eslint from "@eslint/js"
 import eslintPluginPrettierRecommended from "eslint-plugin-prettier/recommended"
 import globals from "globals"
 import tseslint from "typescript-eslint"
+import { documentedPublicExports } from "./documented-exports.js"
 
 const sharedRules = {
   "@typescript-eslint/no-explicit-any": "error",
@@ -24,6 +25,8 @@ type SharedEslintConfigOptions = {
   globals?: Record<string, boolean>
   rules?: Partial<Record<string, Linter.RuleEntry>>
   parserOptions?: Record<string, unknown>
+  /** Source files that `package.json` `exports` publishes; each export needs a doc comment. */
+  publicEntryPoints?: string[]
 }
 
 // tsup's transient config bundle — build and lint can run concurrently, so eslint can catch it mid-delete.
@@ -36,6 +39,7 @@ export function createSharedEslintConfig({
   globals: customGlobals = {},
   rules = {},
   parserOptions = {},
+  publicEntryPoints = [],
 }: SharedEslintConfigOptions = {}) {
   return tseslint.config(
     { ignores: [...alwaysIgnored, ...ignores] },
@@ -59,6 +63,19 @@ export function createSharedEslintConfig({
         ...rules,
       },
     },
+    ...(publicEntryPoints.length > 0
+      ? [
+          {
+            files: publicEntryPoints,
+            plugins: {
+              linea: {
+                rules: { "documented-public-exports": documentedPublicExports },
+              },
+            },
+            rules: { "linea/documented-public-exports": "error" as const },
+          },
+        ]
+      : []),
     {
       files: ["**/*.{spec,test,e2e-spec}.{ts,tsx}"],
       rules: { "max-lines-per-function": "off", "max-params": "off" },

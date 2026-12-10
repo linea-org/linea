@@ -3,6 +3,7 @@ import type { PublicErrorCode } from "../errors/error-code"
 import type { EnvironmentKeyScope } from "../resources/environment-key"
 import type { WorkspaceKeyScope } from "../resources/workspace-key"
 
+/** Validates an {@link HttpMethod}. */
 export const httpMethodSchema = z.enum([
   "GET",
   "POST",
@@ -10,7 +11,9 @@ export const httpMethodSchema = z.enum([
   "PATCH",
   "DELETE",
 ])
+/** Validates an {@link OperationPlane}. */
 export const operationPlaneSchema = z.enum(["control", "end_user"])
+/** Validates an {@link OperationAuthKind}. */
 export const operationAuthKindSchema = z.enum([
   "none",
   "workspace_session",
@@ -19,10 +22,22 @@ export const operationAuthKindSchema = z.enum([
   "end_user_session",
 ])
 
+/** Verb of an operation's route: `GET`, `POST`, `PUT`, `PATCH` or `DELETE`. */
 export type HttpMethod = z.infer<typeof httpMethodSchema>
+/**
+ * Which API an operation belongs to: `control` for administration, `end_user`
+ * for requests made as a signed-in user.
+ */
 export type OperationPlane = z.infer<typeof operationPlaneSchema>
+/**
+ * Credential an operation needs: none, an Operator session, a workspace key,
+ * an Environment key or an end-user session.
+ */
 export type OperationAuthKind = z.infer<typeof operationAuthKindSchema>
 
+/**
+ * Schemas for the four inputs of an operation: path, query, headers and body.
+ */
 export type OperationRequestSchemas = {
   readonly path: z.ZodType
   readonly query: z.ZodType
@@ -30,12 +45,21 @@ export type OperationRequestSchemas = {
   readonly body: z.ZodType
 }
 
+/**
+ * Success status, body schema and, for streams, the `text/event-stream`
+ * content type of an operation.
+ */
 export type OperationResponseSchema = {
   readonly status: number
   readonly contentType?: "text/event-stream"
   readonly body: z.ZodType
 }
 
+/**
+ * Everything that defines one API route: id, method, path, credential, request
+ * and response schemas, and the error codes it can return. The OpenAPI file is
+ * generated from these.
+ */
 export type OperationDefinition = {
   readonly operationId: string
   readonly method: HttpMethod

@@ -26,6 +26,10 @@ import { sessionCookieValue } from "./credentials.js"
 import { assertServerRuntime, type ServerOnlyOptions } from "./server-only.js"
 import { ServerTransport } from "./transport.js"
 
+/**
+ * The `environmentId`, the Operator `sessionCookie` and an optional `baseUrl`
+ * for a {@link LineaOperator}.
+ */
 export type LineaOperatorOptions = ServerOnlyOptions & {
   environmentId: string
   sessionCookie: string
@@ -148,6 +152,20 @@ class AuditEvents {
   }
 }
 
+/**
+ * Backend client for administering shared Connections and reading audit events
+ * in one Environment, with an Operator session.
+ *
+ * The session cookie comes from a signed-in workspace administrator; it is not
+ * an API key and is only valid for as long as that session.
+ *
+ * @example
+ * const operator = new LineaOperator({
+ *   environmentId: "8f1d6a52-3c1e-4d1b-b6a5-0d9a7f2c4e31",
+ *   sessionCookie,
+ * })
+ * const page = await operator.connections.list()
+ */
 export class LineaOperator {
   readonly connections: Connections
   readonly auditEvents: AuditEvents
