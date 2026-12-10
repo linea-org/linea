@@ -82,7 +82,7 @@ function path(template: string, name: string, value: string): string {
 export class Conversations {
   constructor(private readonly requests: UserRequests) {}
 
-  create(
+  async create(
     input: CreateEndUserConversation,
     options: IdempotencyOptions & RequestOptions = {}
   ): Promise<Conversation> {
@@ -97,7 +97,7 @@ export class Conversations {
     })
   }
 
-  list(
+  async list(
     query: Partial<PaginationQuery> = {},
     options: RequestOptions = {}
   ): Promise<PaginatedResponse<Conversation>> {
@@ -111,7 +111,7 @@ export class Conversations {
     })
   }
 
-  get(
+  async get(
     conversationId: string,
     options: RequestOptions = {}
   ): Promise<Conversation> {
@@ -131,7 +131,7 @@ export class Conversations {
 export class Messages {
   constructor(private readonly requests: UserRequests) {}
 
-  create(
+  async create(
     conversationId: string,
     input: CreateMessage,
     options: IdempotencyOptions & RequestOptions = {}
@@ -151,7 +151,7 @@ export class Messages {
     })
   }
 
-  list(
+  async list(
     conversationId: string,
     query: Partial<PaginationQuery> = {},
     options: RequestOptions = {}
@@ -219,7 +219,7 @@ export class Executions {
 export class ApprovalRequests {
   constructor(private readonly requests: UserRequests) {}
 
-  list(
+  async list(
     query: Partial<ListApprovalRequestsQuery> = {},
     options: RequestOptions = {}
   ): Promise<PaginatedResponse<ApprovalRequest>> {
@@ -234,7 +234,7 @@ export class ApprovalRequests {
     })
   }
 
-  get(
+  async get(
     approvalRequestId: string,
     options: RequestOptions = {}
   ): Promise<ApprovalRequest> {
@@ -250,7 +250,7 @@ export class ApprovalRequests {
     })
   }
 
-  decide(
+  async decide(
     approvalRequestId: string,
     input: DecideApprovalRequest,
     options: IdempotencyOptions & RequestOptions = {}
@@ -274,7 +274,7 @@ export class ApprovalRequests {
 export class PendingActionIntents {
   constructor(private readonly requests: UserRequests) {}
 
-  list(
+  async list(
     query: Partial<ListPendingActionIntentsQuery> = {},
     options: RequestOptions = {}
   ): Promise<PaginatedResponse<PendingActionIntent>> {
@@ -292,7 +292,7 @@ export class PendingActionIntents {
 export class AuditEvents {
   constructor(private readonly requests: UserRequests) {}
 
-  list(
+  async list(
     query: Partial<PaginationQuery> = {},
     options: RequestOptions = {}
   ): Promise<PaginatedResponse<EndUserConnectorAuditEvent>> {
@@ -311,7 +311,7 @@ export class AuditEvents {
 export class Connections {
   constructor(private readonly requests: UserRequests) {}
 
-  startAuthorization(
+  async startAuthorization(
     input: StartConnectionAuthorization,
     options: RequestOptions = {}
   ): Promise<ConnectionAuthorizationResponse> {
@@ -325,7 +325,7 @@ export class Connections {
     })
   }
 
-  launchAuthorization(
+  async launchAuthorization(
     authorizationId: string,
     input: LaunchConnectionAuthorization,
     options: RequestOptions = {}
@@ -346,7 +346,7 @@ export class Connections {
   }
 
   /** Requires a user-opened popup, a same-origin returnUri, and an opener policy allowing cross-origin popups. */
-  openAuthorization(
+  async openAuthorization(
     authorization: ConnectionAuthorizationResponse,
     popup: Window
   ): Promise<void> {
@@ -355,7 +355,7 @@ export class Connections {
     )
   }
 
-  getAuthorization(
+  async getAuthorization(
     authorizationId: string,
     options: RequestOptions = {}
   ): Promise<ConnectionAuthorization> {
@@ -371,7 +371,7 @@ export class Connections {
     })
   }
 
-  list(
+  async list(
     query: Partial<ListConnectionsQuery> = {},
     options: RequestOptions = {}
   ): Promise<ConnectionsResponse> {
@@ -385,7 +385,10 @@ export class Connections {
     })
   }
 
-  get(connectionId: string, options: RequestOptions = {}): Promise<Connection> {
+  async get(
+    connectionId: string,
+    options: RequestOptions = {}
+  ): Promise<Connection> {
     return this.requests.json({
       method: getConnectionOperation.method,
       path: path(getConnectionOperation.path, "connectionId", connectionId),
@@ -394,7 +397,7 @@ export class Connections {
     })
   }
 
-  startScopeUpgrade(
+  async startScopeUpgrade(
     connectionId: string,
     input: StartConnectionScopeUpgrade,
     options: RequestOptions = {}
@@ -413,7 +416,7 @@ export class Connections {
     })
   }
 
-  listUses(
+  async listUses(
     connectionId: string,
     query: Partial<ListConnectionUsesQuery> = {},
     options: RequestOptions = {}
@@ -432,7 +435,7 @@ export class Connections {
     })
   }
 
-  revoke(
+  async revoke(
     connectionId: string,
     options: RequestOptions = {}
   ): Promise<Connection> {

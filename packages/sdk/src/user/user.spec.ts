@@ -296,6 +296,18 @@ describe("browser end-user client", () => {
     })
     expect(runtime).not.toHaveBeenCalled()
   })
+  it("rejects invalid input through the returned promise instead of throwing", async () => {
+    const runtime: (path: string, init: RequestInit) => Response = vi.fn(() =>
+      conversationPage()
+    )
+    const { client } = await authenticatedClient(runtime)
+    const result = client.conversations.create({
+      workflowId: "50000000-0000-4000-8000-000000000005",
+      title: "",
+    })
+    await expect(result).rejects.toBeInstanceOf(Error)
+    expect(runtime).not.toHaveBeenCalled()
+  })
   it("surfaces terminal conflicts as stable API errors", async () => {
     const { client } = await authenticatedClient(() =>
       apiError("approval_request_already_decided", 409)
