@@ -1,13 +1,13 @@
 import { createRoot } from "react-dom/client"
-import { LineaUserClient } from "@linealabs/sdk/user"
+import { LineaUser } from "@linealabs/sdk/user"
 import {
-  ApprovalRequest,
+  ApprovalRequestCard,
   LineaUserProvider,
   useApprovalRequests,
   useDecision,
 } from "@linealabs/sdk-react"
 
-const client = new LineaUserClient({
+const client = new LineaUser({
   environmentId: LINEA_ENVIRONMENT_ID,
   baseUrl: LINEA_API_URL || undefined,
 })
@@ -20,7 +20,7 @@ function Approvals() {
   if (approvals.error) return <p>Approvals are unavailable</p>
   if (approvals.pending.length === 0) return <p>No pending approvals</p>
   return approvals.pending.map((request) => (
-    <ApprovalRequest
+    <ApprovalRequestCard
       key={request.id}
       request={request}
       connection={connection}

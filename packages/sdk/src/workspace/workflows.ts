@@ -1,9 +1,7 @@
-import type { Execution } from "../types/execution.js"
 import type {
-  CreateWorkflowInput,
-  CreateWorkflowVersionInput,
-  RunWorkflowInput,
-  UpdateWorkflowInput,
+  CreateWorkflow,
+  CreateWorkflowVersion,
+  UpdateWorkflow,
   Workflow,
   WorkflowVersion,
 } from "../types/workflow.js"
@@ -26,7 +24,7 @@ export class Workflows {
   }
 
   create(
-    input: CreateWorkflowInput,
+    input: CreateWorkflow,
     options: RequestOptions = {}
   ): Promise<Workflow> {
     return this.send({
@@ -39,7 +37,7 @@ export class Workflows {
 
   update(
     workflowId: string,
-    input: UpdateWorkflowInput,
+    input: UpdateWorkflow,
     options: RequestOptions = {}
   ): Promise<Workflow> {
     return this.send({
@@ -61,7 +59,7 @@ export class Workflows {
 
   /** Saves the unpublished working copy the builder opens, which may be incomplete; runs keep
    * using the published version. */
-  saveDraft(
+  replaceDraft(
     workflowId: string,
     graph: Record<string, unknown>,
     options: RequestOptions = {}
@@ -76,7 +74,7 @@ export class Workflows {
 
   createVersion(
     workflowId: string,
-    input: CreateWorkflowVersionInput,
+    input: CreateWorkflowVersion,
     options: RequestOptions = {}
   ): Promise<WorkflowVersion> {
     return this.send({
@@ -107,26 +105,6 @@ export class Workflows {
       method: "GET",
       path: path`/workflows/${workflowId}/versions/${versionId}`,
       ...options,
-    })
-  }
-
-  /** Starts the version published to the dev Environment unless `environment` says otherwise.
-   * Production starts need an Environment key and `LineaEnvironmentClient`. */
-  run(
-    workflowId: string,
-    options: RunWorkflowInput = {},
-    requestOptions: RequestOptions = {}
-  ): Promise<Execution> {
-    return this.send({
-      method: "POST",
-      path: path`/workflows/${workflowId}/executions`,
-      idempotencyKey: options.idempotencyKey,
-      body: {
-        triggerPayload: options.input,
-        environment: options.environment ?? "dev",
-        externalSubjectId: options.externalSubjectId,
-      },
-      ...requestOptions,
     })
   }
 }

@@ -1,11 +1,15 @@
 import type {
-  CountNewExecutionsParams,
-  Execution,
-  ExecutionDetail,
-  ListExecutionsParams,
+  CountWorkspaceExecutionsQuery,
+  WorkspaceExecution,
+  WorkspaceExecutionDetail,
+  ListWorkspaceExecutionsQuery,
+  StartWorkspaceExecution,
   WorkspaceExecutionPage,
 } from "../types/index.js"
-import type { RequestOptions } from "../http/request-control.js"
+import type {
+  IdempotencyOptions,
+  RequestOptions,
+} from "../http/request-control.js"
 import { waitUntilFinished, type WaitOptions } from "../wait-until-finished.js"
 import { path, type WorkspaceRequest } from "./workspace-request.js"
 
@@ -15,7 +19,7 @@ export class Executions {
   get(
     executionId: string,
     options: RequestOptions = {}
-  ): Promise<ExecutionDetail> {
+  ): Promise<WorkspaceExecutionDetail> {
     return this.send({
       method: "GET",
       path: path`/workspace/executions/${executionId}`,
@@ -26,7 +30,7 @@ export class Executions {
   /** Newest first unless `sort` is given. The next `cursor` is the page's `nextCursor`, valid only
    * with the same `sort`; restart from the first page when a page reports `changed`. */
   list(
-    params: ListExecutionsParams = {},
+    params: ListWorkspaceExecutionsQuery = {},
     options: RequestOptions = {}
   ): Promise<WorkspaceExecutionPage> {
     return this.send({
@@ -42,11 +46,32 @@ export class Executions {
     })
   }
 
+  /** Starts the version published to the dev Environment unless `environment` says otherwise.
+   * Production starts need an Environment key and `LineaEnvironment`. */
+  start(
+    workflowId: string,
+    input: StartWorkspaceExecution = {},
+    options: IdempotencyOptions & RequestOptions = {}
+  ): Promise<WorkspaceExecution> {
+    const { idempotencyKey, ...requestOptions } = options
+    return this.send({
+      method: "POST",
+      path: path`/workflows/${workflowId}/executions`,
+      idempotencyKey,
+      body: {
+        triggerPayload: input.input,
+        environment: input.environment ?? "dev",
+        externalSubjectId: input.externalSubjectId,
+      },
+      ...requestOptions,
+    })
+  }
+
   /** The workflow's 50 newest executions; the server does not paginate further. */
   listForWorkflow(
     workflowId: string,
     options: RequestOptions = {}
-  ): Promise<Execution[]> {
+  ): Promise<WorkspaceExecution[]> {
     return this.send({
       method: "GET",
       path: path`/workflows/${workflowId}/executions`,
@@ -54,8 +79,8 @@ export class Executions {
     })
   }
 
-  countNew(
-    params: CountNewExecutionsParams,
+  count(
+    params: CountWorkspaceExecutionsQuery,
     options: RequestOptions = {}
   ): Promise<number> {
     return this.send({
@@ -73,7 +98,7 @@ export class Executions {
   wait(
     executionId: string,
     options: WaitOptions = {}
-  ): Promise<ExecutionDetail> {
+  ): Promise<WorkspaceExecutionDetail> {
     return waitUntilFinished(
       executionId,
       (signal) => this.get(executionId, { signal }),

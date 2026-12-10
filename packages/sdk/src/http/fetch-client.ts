@@ -61,7 +61,7 @@ function extractErrorMessage(body: unknown, statusText: string): string {
 
 /**
  * The one place every `Linea` resource method routes through. Deliberately has no retry/backoff —
- * retrying a non-idempotent call like `workflows.run` (`POST /v1/workflows/:id/executions`) on a
+ * retrying a non-idempotent call like `executions.start` (`POST /v1/workflows/:id/executions`) on a
  * transient 5xx or 429 risks a duplicate execution, which is a bigger decision than a v0 client
  * should make silently. The API does rate-limit (`Retry-After`); `ServerTransport` retries
  * idempotent calls. Callers who want retries here should add their own, scoped to the calls that

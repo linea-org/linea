@@ -3,14 +3,14 @@
 import { useCallback, useEffect, useRef, useState } from "react"
 import {
   LineaUserApiError,
-  type PublicExecution,
+  type Execution,
   type UserEventUpdate,
 } from "@linealabs/sdk/user"
-import { useLineaUserClient } from "../provider/linea-user-provider.js"
+import { useLineaUser } from "../provider/linea-user-provider.js"
 import { pollIntervalMs } from "./follow-timing.js"
 
 export type ExecutionState = {
-  execution: PublicExecution | undefined
+  execution: Execution | undefined
   isLoading: boolean
   error: unknown
   refresh: () => Promise<void>
@@ -21,11 +21,11 @@ const finishedStatuses = new Set(["succeeded", "failed", "cancelled"])
 const retryDelaysMs = [250, 500, 1_000]
 
 type LoadResult =
-  | { outcome: "loaded"; execution: PublicExecution }
+  | { outcome: "loaded"; execution: Execution }
   | { outcome: "failed" }
   | { outcome: "superseded" }
 
-function isFinished(execution: PublicExecution | undefined): boolean {
+function isFinished(execution: Execution | undefined): boolean {
   return execution !== undefined && finishedStatuses.has(execution.status)
 }
 
@@ -58,10 +58,10 @@ function pause(durationMs: number, signal: AbortSignal): Promise<void> {
 }
 
 export function useExecution(executionId: string): ExecutionState {
-  const client = useLineaUserClient()
+  const client = useLineaUser()
   const generation = useRef(0)
   const following = useRef<AbortController>(undefined)
-  const [execution, setExecution] = useState<PublicExecution>()
+  const [execution, setExecution] = useState<Execution>()
   const [isLoading, setIsLoading] = useState(true)
   const [error, setError] = useState<unknown>()
   const load = useCallback(
@@ -70,7 +70,7 @@ export function useExecution(executionId: string): ExecutionState {
       if (showLoading) setIsLoading(true)
       setError(undefined)
       try {
-        const handle = await client.getExecution(executionId)
+        const handle = await client.executions.get(executionId)
         if (generation.current !== currentGeneration) {
           return { outcome: "superseded" }
         }
@@ -107,7 +107,7 @@ export function useExecution(executionId: string): ExecutionState {
       }
     }
     async function followEvents(): Promise<void> {
-      for await (const update of client.streamEvents({
+      for await (const update of client.events.stream({
         eventType: ["execution.completed", "execution.failed"],
         signal: controller.signal,
       })) {

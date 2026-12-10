@@ -1,4 +1,4 @@
-import { LineaConnectionAdminClient } from "./connection-admin-client.js"
+import { LineaOperator } from "./operator.js"
 import {
   createServer,
   type IncomingMessage,
@@ -6,7 +6,7 @@ import {
 } from "node:http"
 import { afterEach, describe, expect, it } from "vitest"
 import { LineaApiError } from "../http/errors.js"
-import { LineaEnvironmentClient } from "./environment-client.js"
+import { LineaEnvironment } from "./environment.js"
 import { environmentKey } from "./credentials.js"
 import { Linea } from "../linea.js"
 
@@ -101,12 +101,12 @@ describe("server SDK public HTTP contract", () => {
       expect(request.headers.authorization).toBeUndefined()
       json(response, [])
     })
-    const client = new LineaConnectionAdminClient({
+    const client = new LineaOperator({
       baseUrl: server.baseUrl,
       environmentId: envId,
       sessionCookie: "session=operator-test",
     })
-    expect(await client.listConnections()).toEqual([])
+    expect(await client.connections.list()).toEqual([])
     expect(server.requests[0]?.url).toBe(
       `/v1/environments/${envId}/connections`
     )
@@ -115,13 +115,13 @@ describe("server SDK public HTTP contract", () => {
     const server = await testServer((_request, response) =>
       json(response, { message: "Provider unavailable" }, 503)
     )
-    const client = new LineaConnectionAdminClient({
+    const client = new LineaOperator({
       baseUrl: server.baseUrl,
       environmentId: "00000000-0000-4000-8000-000000000002",
       sessionCookie: "session=operator-test",
     })
     await expect(
-      client.createGithubInstallation({
+      client.connections.createGithubInstallation({
         appClientId: "123",
         installationId: 42,
         privateKey: "test PEM",
@@ -135,12 +135,12 @@ describe("server SDK public HTTP contract", () => {
     const server = await testServer((_request, response) =>
       json(response, fixture, 202)
     )
-    const client = new LineaEnvironmentClient({
+    const client = new LineaEnvironment({
       environmentId: fixture.environmentId,
       environmentKey: environmentKey("lin_env_secret"),
       baseUrl: server.baseUrl,
     })
-    const result = await client.startExecution(
+    const result = await client.executions.start(
       {
         workflowId: fixture.workflowId,
         externalSubjectId: fixture.externalSubjectId,
@@ -176,12 +176,12 @@ describe("server SDK public HTTP contract", () => {
         )
       else json(response, fixture)
     })
-    const client = new LineaEnvironmentClient({
+    const client = new LineaEnvironment({
       environmentId: fixture.environmentId,
       environmentKey: environmentKey("lin_env_secret"),
       baseUrl: server.baseUrl,
     })
-    await expect(client.getExecution(fixture.id)).resolves.toEqual(fixture)
+    await expect(client.executions.get(fixture.id)).resolves.toEqual(fixture)
     expect(attempts).toBe(2)
   })
   it("surfaces terminal conflicts without retrying", async () => {
@@ -194,14 +194,14 @@ describe("server SDK public HTTP contract", () => {
         409
       )
     })
-    const client = new LineaEnvironmentClient({
+    const client = new LineaEnvironment({
       environmentId: "00000000-0000-4000-8000-000000000002",
       environmentKey: environmentKey("lin_env_secret"),
       baseUrl: server.baseUrl,
     })
     let error: unknown
     try {
-      await client.cancelExecution("00000000-0000-4000-8000-000000000001", {
+      await client.executions.cancel("00000000-0000-4000-8000-000000000001", {
         idempotencyKey: "cancel-1",
       })
     } catch (caught) {
@@ -229,16 +229,16 @@ describe("server SDK public HTTP contract", () => {
             status
           )
     )
-    const client = new LineaEnvironmentClient({
+    const client = new LineaEnvironment({
       environmentId: "00000000-0000-4000-8000-000000000002",
       environmentKey: environmentKey("lin_env_secret"),
       baseUrl: server.baseUrl,
     })
-    await expect(client.getExecution(execution().id)).resolves.toEqual(
+    await expect(client.executions.get(execution().id)).resolves.toEqual(
       execution()
     )
     status = 404
-    await expect(client.getExecution(execution().id)).rejects.toMatchObject({
+    await expect(client.executions.get(execution().id)).rejects.toMatchObject({
       status: 404,
       code: "resource_not_found",
       message: "Execution not found",
@@ -281,12 +281,12 @@ describe("server SDK public HTTP contract", () => {
     const server = await testServer((_request, response) =>
       json(response, { data, nextCursor: null })
     )
-    const client = new LineaEnvironmentClient({
+    const client = new LineaEnvironment({
       environmentId: "00000000-0000-4000-8000-000000000002",
       environmentKey: environmentKey("lin_env_secret"),
       baseUrl: server.baseUrl,
     })
-    await expect(client.listWebhookDeliveries()).resolves.toEqual({
+    await expect(client.webhookDeliveries.list()).resolves.toEqual({
       data: [
         delivery,
         { ...delivery, eventType: "execution.archived", envelope: null },
@@ -294,7 +294,7 @@ describe("server SDK public HTTP contract", () => {
       nextCursor: null,
     })
     data = [{ ...delivery, envelope: { ...envelope, data: {} } }]
-    await expect(client.listWebhookDeliveries()).rejects.toThrow(
+    await expect(client.webhookDeliveries.list()).rejects.toThrow(
       "Invalid protocol response"
     )
   })
@@ -335,7 +335,7 @@ describe("server SDK public HTTP contract", () => {
     const server = await testServer((_request, response) =>
       json(response, { data: [auditEvent], nextCursor: null })
     )
-    const environment = new LineaEnvironmentClient({
+    const environment = new LineaEnvironment({
       environmentId,
       environmentKey: environmentKey("lin_env_secret"),
       baseUrl: server.baseUrl,
@@ -344,7 +344,7 @@ describe("server SDK public HTTP contract", () => {
       apiKey: "lin_workspace_secret",
       baseUrl: server.baseUrl,
     })
-    await expect(environment.listAuditEvents({ limit: 10 })).resolves.toEqual({
+    await expect(environment.auditEvents.list({ limit: 10 })).resolves.toEqual({
       data: [auditEvent],
       nextCursor: null,
     })

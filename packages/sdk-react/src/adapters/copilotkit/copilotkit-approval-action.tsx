@@ -3,13 +3,13 @@
 import { useRenderTool } from "@copilotkit/react-core/v2"
 import { z } from "zod"
 import {
-  ApprovalRequest,
+  ApprovalRequestCard,
   useApprovalRequests,
   useDecision,
   type ApprovalDecision,
-  type ApprovalRequestProps,
+  type ApprovalRequest,
+  type ApprovalRequestCardProps,
   type ApprovalRequestPresentation,
-  type ApprovalRequestResource,
   type ApprovalRequestsOptions,
   type DecideApprovalRequest,
   type DecisionState,
@@ -32,8 +32,8 @@ export type CopilotKitApprovalActionProps = ApprovalRequestsOptions & {
 }
 
 type CopilotKitApprovalRequestProps = Readonly<{
-  request: ApprovalRequestResource
-  connection: ApprovalRequestProps["connection"]
+  request: ApprovalRequest
+  connection: ApprovalRequestCardProps["connection"]
   connectionError: unknown
   decide: DecisionState["decide"]
   render: CopilotKitApprovalActionProps["render"]
@@ -62,7 +62,7 @@ function CopilotKitApprovalRequest({
   const approve = (comment?: string) => submit("approved", comment)
   const reject = (comment?: string) => submit("rejected", comment)
   return (
-    <ApprovalRequest
+    <ApprovalRequestCard
       request={request}
       connection={connection}
       error={

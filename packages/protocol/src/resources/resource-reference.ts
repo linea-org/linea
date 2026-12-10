@@ -13,14 +13,10 @@ export const resourceTypeSchema = z.enum([
   "connection",
 ])
 
-export const resourceProjectionSchema = z.strictObject({
+export const resourceReferenceSchema = z.strictObject({
   id: identifierSchema,
-})
-
-export const resourceReferenceSchema = resourceProjectionSchema.extend({
   type: resourceTypeSchema,
 })
 
 export type ResourceType = z.infer<typeof resourceTypeSchema>
-export type ResourceProjection = z.infer<typeof resourceProjectionSchema>
 export type ResourceReference = z.infer<typeof resourceReferenceSchema>

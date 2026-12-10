@@ -1,5 +1,6 @@
 export {
   LineaApiError,
+  LineaError,
   LineaNetworkError,
   LineaProtocolError,
   LineaTimeoutError,

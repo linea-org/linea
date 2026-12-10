@@ -1,7 +1,7 @@
 import type { PublicErrorCode } from "@linealabs/protocol/errors"
-import { networkErrorMessage } from "../http/errors.js"
+import { LineaError, networkErrorMessage } from "../http/errors.js"
 
-export class LineaUserApiError extends Error {
+export class LineaUserApiError extends LineaError {
   readonly code: PublicErrorCode
   readonly status: number
   readonly endpoint: string
@@ -26,7 +26,7 @@ export class LineaUserApiError extends Error {
 /** The request never produced a response (offline, connection lost) or hit its `timeoutMs`
  * deadline, in which case `cause.name` is `TimeoutError`. A call ended by the caller's `signal`
  * rejects with the signal's own reason instead. */
-export class LineaUserNetworkError extends Error {
+export class LineaUserNetworkError extends LineaError {
   readonly endpoint: string
   override readonly cause: unknown
 
@@ -38,7 +38,7 @@ export class LineaUserNetworkError extends Error {
   }
 }
 
-export class LineaUserProtocolError extends Error {
+export class LineaUserProtocolError extends LineaError {
   readonly endpoint: string
   override readonly cause: unknown
 
@@ -50,7 +50,7 @@ export class LineaUserProtocolError extends Error {
   }
 }
 
-export class LineaUserSessionError extends Error {
+export class LineaUserSessionError extends LineaError {
   readonly code: "session_expired" | "session_unavailable"
 
   constructor(code: "session_expired" | "session_unavailable") {

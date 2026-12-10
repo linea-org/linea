@@ -1263,9 +1263,9 @@
         "x-linea-idempotency": "None.",
         "x-linea-rate-limit": "Environment-key reads share 600 requests per key and 3,000 per workspace each minute.",
         "x-linea-sdk": {
-          "client": "LineaEnvironmentClient",
+          "client": "LineaEnvironment",
           "importPath": "@linealabs/sdk/server",
-          "method": "listAuditEvents"
+          "method": "auditEvents.list"
         }
       }
     },
@@ -1523,9 +1523,9 @@
         "x-linea-idempotency": "None.",
         "x-linea-rate-limit": "No operation-specific limit; platform protections apply.",
         "x-linea-sdk": {
-          "client": "LineaConnectionAdminClient",
+          "client": "LineaOperator",
           "importPath": "@linealabs/sdk/server",
-          "method": "listConnections"
+          "method": "connections.list"
         }
       }
     },
@@ -1783,9 +1783,9 @@
         "x-linea-idempotency": "Mutations require recent authentication; revoked authority is never restored.",
         "x-linea-rate-limit": "No operation-specific limit; platform protections apply.",
         "x-linea-sdk": {
-          "client": "LineaConnectionAdminClient",
+          "client": "LineaOperator",
           "importPath": "@linealabs/sdk/server",
-          "method": "revokeConnection"
+          "method": "connections.revoke"
         }
       }
     },
@@ -2011,9 +2011,9 @@
         "x-linea-idempotency": "Mutations require recent authentication; revoked authority is never restored.",
         "x-linea-rate-limit": "No operation-specific limit; platform protections apply.",
         "x-linea-sdk": {
-          "client": "LineaConnectionAdminClient",
+          "client": "LineaOperator",
           "importPath": "@linealabs/sdk/server",
-          "method": "grantAccess"
+          "method": "connections.grantAccess"
         }
       }
     },
@@ -2227,9 +2227,9 @@
         "x-linea-idempotency": "Mutations require recent authentication; revoked authority is never restored.",
         "x-linea-rate-limit": "No operation-specific limit; platform protections apply.",
         "x-linea-sdk": {
-          "client": "LineaConnectionAdminClient",
+          "client": "LineaOperator",
           "importPath": "@linealabs/sdk/server",
-          "method": "revokeAccess"
+          "method": "connections.revokeAccess"
         }
       }
     },
@@ -2488,9 +2488,9 @@
         "x-linea-idempotency": "None.",
         "x-linea-rate-limit": "No operation-specific limit; platform protections apply.",
         "x-linea-sdk": {
-          "client": "LineaConnectionAdminClient",
+          "client": "LineaOperator",
           "importPath": "@linealabs/sdk/server",
-          "method": "getAuthorities"
+          "method": "connections.getAuthorities"
         }
       }
     },
@@ -2713,9 +2713,9 @@
         "x-linea-idempotency": "Mutations require recent authentication; revoked authority is never restored.",
         "x-linea-rate-limit": "No operation-specific limit; platform protections apply.",
         "x-linea-sdk": {
-          "client": "LineaConnectionAdminClient",
+          "client": "LineaOperator",
           "importPath": "@linealabs/sdk/server",
-          "method": "assignReviewer"
+          "method": "connections.assignReviewer"
         }
       }
     },
@@ -2929,9 +2929,9 @@
         "x-linea-idempotency": "Mutations require recent authentication; revoked authority is never restored.",
         "x-linea-rate-limit": "No operation-specific limit; platform protections apply.",
         "x-linea-sdk": {
-          "client": "LineaConnectionAdminClient",
+          "client": "LineaOperator",
           "importPath": "@linealabs/sdk/server",
-          "method": "revokeReviewer"
+          "method": "connections.revokeReviewer"
         }
       }
     },
@@ -3233,9 +3233,9 @@
         "x-linea-idempotency": "Mutations require recent authentication; revoked authority is never restored.",
         "x-linea-rate-limit": "No operation-specific limit; platform protections apply.",
         "x-linea-sdk": {
-          "client": "LineaConnectionAdminClient",
+          "client": "LineaOperator",
           "importPath": "@linealabs/sdk/server",
-          "method": "createGithubInstallation"
+          "method": "connections.createGithubInstallation"
         }
       }
     },
@@ -3515,9 +3515,9 @@
         "x-linea-idempotency": "None.",
         "x-linea-rate-limit": "Environment-key reads share 600 requests per key and 3,000 per workspace each minute.",
         "x-linea-sdk": {
-          "client": "LineaEnvironmentClient",
+          "client": "LineaEnvironment",
           "importPath": "@linealabs/sdk/server",
-          "method": "listConversations"
+          "method": "conversations.list"
         }
       },
       "post": {
@@ -3839,9 +3839,9 @@
         "x-linea-idempotency": "Requires Idempotency-Key; replay returns the original response and conflicting input fails.",
         "x-linea-rate-limit": "Environment-key writes share 120 requests per key and 600 per workspace each minute.",
         "x-linea-sdk": {
-          "client": "LineaEnvironmentClient",
+          "client": "LineaEnvironment",
           "importPath": "@linealabs/sdk/server",
-          "method": "createConversation"
+          "method": "conversations.create"
         }
       }
     },
@@ -4086,9 +4086,9 @@
         "x-linea-idempotency": "None.",
         "x-linea-rate-limit": "Environment-key reads share 600 requests per key and 3,000 per workspace each minute.",
         "x-linea-sdk": {
-          "client": "LineaEnvironmentClient",
+          "client": "LineaEnvironment",
           "importPath": "@linealabs/sdk/server",
-          "method": "getConversation"
+          "method": "conversations.get"
         }
       }
     },
@@ -4658,9 +4658,9 @@
         "x-linea-idempotency": "Requires Idempotency-Key; replay returns the original response and conflicting input fails.",
         "x-linea-rate-limit": "Environment-key writes share 120 requests per key and 600 per workspace each minute.",
         "x-linea-sdk": {
-          "client": "LineaEnvironmentClient",
+          "client": "LineaEnvironment",
           "importPath": "@linealabs/sdk/server",
-          "method": "startExecution"
+          "method": "executions.start"
         }
       }
     },
@@ -4981,9 +4981,9 @@
         "x-linea-idempotency": "The external identity is the natural idempotency key.",
         "x-linea-rate-limit": "Environment-key writes share 120 requests per key and 600 per workspace each minute.",
         "x-linea-sdk": {
-          "client": "LineaEnvironmentClient",
+          "client": "LineaEnvironment",
           "importPath": "@linealabs/sdk/server",
-          "method": "provisionSubject"
+          "method": "subjects.provision"
         }
       }
     },
@@ -5820,9 +5820,9 @@
         "x-linea-idempotency": "None.",
         "x-linea-rate-limit": "Environment-key reads share 600 requests per key and 3,000 per workspace each minute.",
         "x-linea-sdk": {
-          "client": "LineaEnvironmentClient",
+          "client": "LineaEnvironment",
           "importPath": "@linealabs/sdk/server",
-          "method": "listWebhookDeliveries"
+          "method": "webhookDeliveries.list"
         }
       }
     },
@@ -6233,9 +6233,9 @@
         "x-linea-idempotency": "None.",
         "x-linea-rate-limit": "Environment-key reads share 600 requests per key and 3,000 per workspace each minute.",
         "x-linea-sdk": {
-          "client": "LineaEnvironmentClient",
+          "client": "LineaEnvironment",
           "importPath": "@linealabs/sdk/server",
-          "method": "getExecution"
+          "method": "executions.get"
         }
       }
     },
@@ -6689,9 +6689,9 @@
         "x-linea-idempotency": "Requires Idempotency-Key; replay returns the original response and conflicting input fails.",
         "x-linea-rate-limit": "Environment-key writes share 120 requests per key and 600 per workspace each minute.",
         "x-linea-sdk": {
-          "client": "LineaEnvironmentClient",
+          "client": "LineaEnvironment",
           "importPath": "@linealabs/sdk/server",
-          "method": "cancelExecution"
+          "method": "executions.cancel"
         }
       }
     },
@@ -6873,9 +6873,9 @@
         "x-linea-idempotency": "The identity exchange is single-use.",
         "x-linea-rate-limit": "10 requests per client IP and 10 sessions per External Subject within an Environment each minute.",
         "x-linea-sdk": {
-          "client": "LineaUserClient",
+          "client": "LineaUser",
           "importPath": "@linealabs/sdk/user",
-          "method": "completeAuthorization"
+          "method": "session.completeAuthorization"
         }
       }
     },
@@ -7067,9 +7067,9 @@
         "x-linea-idempotency": "None.",
         "x-linea-rate-limit": "30 requests per client IP each minute.",
         "x-linea-sdk": {
-          "client": "LineaUserClient",
+          "client": "LineaUser",
           "importPath": "@linealabs/sdk/user",
-          "method": "startAuthorization"
+          "method": "session.startAuthorization"
         }
       }
     },
@@ -7176,9 +7176,9 @@
         "x-linea-idempotency": "Repeated revocation leaves the session revoked.",
         "x-linea-rate-limit": "No operation-specific limit; platform protections apply.",
         "x-linea-sdk": {
-          "client": "LineaUserClient",
+          "client": "LineaUser",
           "importPath": "@linealabs/sdk/user",
-          "method": "revoke"
+          "method": "session.revoke"
         }
       }
     },
@@ -7416,9 +7416,9 @@
         "x-linea-idempotency": "The authorization code is single-use.",
         "x-linea-rate-limit": "60 requests per client IP each minute.",
         "x-linea-sdk": {
-          "client": "LineaUserClient",
+          "client": "LineaUser",
           "importPath": "@linealabs/sdk/user",
-          "method": "completeAuthorization"
+          "method": "session.completeAuthorization"
         }
       }
     },
@@ -7684,9 +7684,9 @@
         "x-linea-idempotency": "None.",
         "x-linea-rate-limit": "No operation-specific limit; platform protections apply.",
         "x-linea-sdk": {
-          "client": "LineaUserClient",
+          "client": "LineaUser",
           "importPath": "@linealabs/sdk/user",
-          "method": "listPendingActionIntents"
+          "method": "pendingActionIntents.list"
         }
       }
     },
@@ -8063,9 +8063,9 @@
         "x-linea-idempotency": "None.",
         "x-linea-rate-limit": "No operation-specific limit; platform protections apply.",
         "x-linea-sdk": {
-          "client": "LineaUserClient",
+          "client": "LineaUser",
           "importPath": "@linealabs/sdk/user",
-          "method": "listApprovalRequests"
+          "method": "approvalRequests.list"
         }
       }
     },
@@ -8387,9 +8387,9 @@
         "x-linea-idempotency": "None.",
         "x-linea-rate-limit": "No operation-specific limit; platform protections apply.",
         "x-linea-sdk": {
-          "client": "LineaUserClient",
+          "client": "LineaUser",
           "importPath": "@linealabs/sdk/user",
-          "method": "getApprovalRequest"
+          "method": "approvalRequests.get"
         }
       }
     },
@@ -8697,9 +8697,9 @@
         "x-linea-idempotency": "Requires Idempotency-Key; replay returns the original decision and conflicting input fails.",
         "x-linea-rate-limit": "No operation-specific limit; platform protections apply.",
         "x-linea-sdk": {
-          "client": "LineaUserClient",
+          "client": "LineaUser",
           "importPath": "@linealabs/sdk/user",
-          "method": "decide"
+          "method": "approvalRequests.decide"
         }
       }
     },
@@ -9004,9 +9004,9 @@
         "x-linea-idempotency": "None.",
         "x-linea-rate-limit": "No operation-specific limit; platform protections apply.",
         "x-linea-sdk": {
-          "client": "LineaUserClient",
+          "client": "LineaUser",
           "importPath": "@linealabs/sdk/user",
-          "method": "listAuditEvents"
+          "method": "auditEvents.list"
         }
       }
     },
@@ -9290,9 +9290,9 @@
         "x-linea-idempotency": "None.",
         "x-linea-rate-limit": "No operation-specific limit; platform protections apply.",
         "x-linea-sdk": {
-          "client": "LineaUserClient",
+          "client": "LineaUser",
           "importPath": "@linealabs/sdk/user",
-          "method": "listConnections"
+          "method": "connections.list"
         }
       }
     },
@@ -9564,9 +9564,9 @@
         "x-linea-idempotency": "A revoked Connection cannot be revoked again.",
         "x-linea-rate-limit": "No operation-specific limit; platform protections apply.",
         "x-linea-sdk": {
-          "client": "LineaUserClient",
+          "client": "LineaUser",
           "importPath": "@linealabs/sdk/user",
-          "method": "revokeConnection"
+          "method": "connections.revoke"
         }
       },
       "get": {
@@ -9807,9 +9807,9 @@
         "x-linea-idempotency": "None.",
         "x-linea-rate-limit": "No operation-specific limit; platform protections apply.",
         "x-linea-sdk": {
-          "client": "LineaUserClient",
+          "client": "LineaUser",
           "importPath": "@linealabs/sdk/user",
-          "method": "getConnection"
+          "method": "connections.get"
         }
       }
     },
@@ -10067,9 +10067,9 @@
         "x-linea-idempotency": "None.",
         "x-linea-rate-limit": "No operation-specific limit; platform protections apply.",
         "x-linea-sdk": {
-          "client": "LineaUserClient",
+          "client": "LineaUser",
           "importPath": "@linealabs/sdk/user",
-          "method": "startConnectionScopeUpgrade"
+          "method": "connections.startScopeUpgrade"
         }
       }
     },
@@ -10365,9 +10365,9 @@
         "x-linea-idempotency": "None.",
         "x-linea-rate-limit": "No operation-specific limit; platform protections apply.",
         "x-linea-sdk": {
-          "client": "LineaUserClient",
+          "client": "LineaUser",
           "importPath": "@linealabs/sdk/user",
-          "method": "listConnectionUses"
+          "method": "connections.listUses"
         }
       }
     },
@@ -10618,9 +10618,9 @@
         "x-linea-idempotency": "None.",
         "x-linea-rate-limit": "No operation-specific limit; platform protections apply.",
         "x-linea-sdk": {
-          "client": "LineaUserClient",
+          "client": "LineaUser",
           "importPath": "@linealabs/sdk/user",
-          "method": "startConnectionAuthorization"
+          "method": "connections.startAuthorization"
         }
       }
     },
@@ -10847,9 +10847,9 @@
         "x-linea-idempotency": "None.",
         "x-linea-rate-limit": "No operation-specific limit; platform protections apply.",
         "x-linea-sdk": {
-          "client": "LineaUserClient",
+          "client": "LineaUser",
           "importPath": "@linealabs/sdk/user",
-          "method": "getConnectionAuthorization"
+          "method": "connections.getAuthorization"
         }
       }
     },
@@ -11068,9 +11068,9 @@
         "x-linea-idempotency": "None.",
         "x-linea-rate-limit": "No operation-specific limit; platform protections apply.",
         "x-linea-sdk": {
-          "client": "LineaUserClient",
+          "client": "LineaUser",
           "importPath": "@linealabs/sdk/user",
-          "method": "launchConnectionAuthorization"
+          "method": "connections.launchAuthorization"
         }
       }
     },
@@ -11364,9 +11364,9 @@
         "x-linea-idempotency": "None.",
         "x-linea-rate-limit": "No operation-specific limit; platform protections apply.",
         "x-linea-sdk": {
-          "client": "LineaUserClient",
+          "client": "LineaUser",
           "importPath": "@linealabs/sdk/user",
-          "method": "listConversations"
+          "method": "conversations.list"
         }
       },
       "post": {
@@ -11692,9 +11692,9 @@
         "x-linea-idempotency": "Requires Idempotency-Key; replay returns the original response and conflicting input fails.",
         "x-linea-rate-limit": "20 Conversations per External Subject each minute.",
         "x-linea-sdk": {
-          "client": "LineaUserClient",
+          "client": "LineaUser",
           "importPath": "@linealabs/sdk/user",
-          "method": "createConversation"
+          "method": "conversations.create"
         }
       }
     },
@@ -11953,9 +11953,9 @@
         "x-linea-idempotency": "None.",
         "x-linea-rate-limit": "No operation-specific limit; platform protections apply.",
         "x-linea-sdk": {
-          "client": "LineaUserClient",
+          "client": "LineaUser",
           "importPath": "@linealabs/sdk/user",
-          "method": "getConversation"
+          "method": "conversations.get"
         }
       }
     },
@@ -12250,9 +12250,9 @@
         "x-linea-idempotency": "None.",
         "x-linea-rate-limit": "No operation-specific limit; platform protections apply.",
         "x-linea-sdk": {
-          "client": "LineaUserClient",
+          "client": "LineaUser",
           "importPath": "@linealabs/sdk/user",
-          "method": "listMessages"
+          "method": "messages.list"
         }
       },
       "post": {
@@ -12558,9 +12558,9 @@
         "x-linea-idempotency": "Requires Idempotency-Key; replay returns the original response and conflicting input fails.",
         "x-linea-rate-limit": "60 messages per End-User Session each minute.",
         "x-linea-sdk": {
-          "client": "LineaUserClient",
+          "client": "LineaUser",
           "importPath": "@linealabs/sdk/user",
-          "method": "sendMessage"
+          "method": "messages.create"
         }
       }
     },
@@ -12831,9 +12831,9 @@
         "x-linea-idempotency": "None.",
         "x-linea-rate-limit": "At most 3 concurrent streams per End-User Session.",
         "x-linea-sdk": {
-          "client": "LineaUserClient",
+          "client": "LineaUser",
           "importPath": "@linealabs/sdk/user",
-          "method": "streamEvents"
+          "method": "events.stream"
         }
       }
     },
@@ -13388,9 +13388,9 @@
         "x-linea-idempotency": "Requires Idempotency-Key; replay returns the original response and conflicting input fails.",
         "x-linea-rate-limit": "10 Executions per External Subject each minute.",
         "x-linea-sdk": {
-          "client": "LineaUserClient",
+          "client": "LineaUser",
           "importPath": "@linealabs/sdk/user",
-          "method": "startExecution"
+          "method": "executions.start"
         }
       }
     },
@@ -13825,9 +13825,9 @@
         "x-linea-idempotency": "None.",
         "x-linea-rate-limit": "No operation-specific limit; platform protections apply.",
         "x-linea-sdk": {
-          "client": "LineaUserClient",
+          "client": "LineaUser",
           "importPath": "@linealabs/sdk/user",
-          "method": "getExecution"
+          "method": "executions.get"
         }
       }
     },

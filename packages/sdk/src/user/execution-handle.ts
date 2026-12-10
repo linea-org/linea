@@ -1,26 +1,26 @@
-import type { PublicExecution } from "@linealabs/protocol/resources"
+import type { Execution } from "@linealabs/protocol/resources"
 import type { RequestOptions } from "../http/request-control.js"
 
-export class LineaExecutionHandle {
+export class ExecutionHandle {
   readonly id: string
-  private execution: PublicExecution
+  private execution: Execution
 
   constructor(
-    execution: PublicExecution,
+    execution: Execution,
     private readonly read: (
       executionId: string,
       options?: RequestOptions
-    ) => Promise<PublicExecution>
+    ) => Promise<Execution>
   ) {
     this.id = execution.id
     this.execution = execution
   }
 
-  get current(): PublicExecution {
+  get current(): Execution {
     return this.execution
   }
 
-  async refresh(options: RequestOptions = {}): Promise<PublicExecution> {
+  async refresh(options: RequestOptions = {}): Promise<Execution> {
     this.execution = await this.read(this.id, options)
     return this.execution
   }

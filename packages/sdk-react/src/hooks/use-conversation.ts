@@ -2,29 +2,45 @@
 
 import { useCallback, useEffect, useRef, useState } from "react"
 import type {
-  ConversationProjection,
+  Conversation,
   CreateMessage,
-  MessageProjection,
+  LineaUser,
+  Message,
 } from "@linealabs/sdk/user"
-import { useLineaUserClient } from "../provider/linea-user-provider.js"
+import { useLineaUser } from "../provider/linea-user-provider.js"
 
 export type ConversationState = {
-  conversation: ConversationProjection | undefined
-  messages: MessageProjection[]
+  conversation: Conversation | undefined
+  messages: Message[]
   isLoading: boolean
   isSending: boolean
   error: unknown
   refresh: () => Promise<void>
-  sendMessage: (input: CreateMessage) => Promise<MessageProjection>
+  sendMessage: (input: CreateMessage) => Promise<Message>
+}
+
+// Each page names the next, so the pages are fetched one after another.
+async function listAllMessages(
+  client: LineaUser,
+  conversationId: string,
+  cursor?: string
+): Promise<Message[]> {
+  const page = await client.messages.list(conversationId, {
+    cursor,
+    limit: 100,
+  })
+  if (!page.nextCursor) return page.data
+  const rest = await listAllMessages(client, conversationId, page.nextCursor)
+  return [...page.data, ...rest]
 }
 
 export function useConversation(conversationId: string): ConversationState {
-  const client = useLineaUserClient()
+  const client = useLineaUser()
   const generation = useRef(0)
   const scope = useRef({ client, conversationId })
   scope.current = { client, conversationId }
-  const [conversation, setConversation] = useState<ConversationProjection>()
-  const [messages, setMessages] = useState<MessageProjection[]>([])
+  const [conversation, setConversation] = useState<Conversation>()
+  const [messages, setMessages] = useState<Message[]>([])
   const [isLoading, setIsLoading] = useState(true)
   const [pendingSends, setPendingSends] = useState(0)
   const [error, setError] = useState<unknown>()
@@ -33,17 +49,8 @@ export function useConversation(conversationId: string): ConversationState {
     setIsLoading(true)
     setError(undefined)
     try {
-      const nextConversation = await client.getConversation(conversationId)
-      const nextMessages: MessageProjection[] = []
-      let cursor: string | undefined
-      do {
-        const page = await client.listMessages(conversationId, {
-          cursor,
-          limit: 100,
-        })
-        nextMessages.push(...page.data)
-        cursor = page.nextCursor ?? undefined
-      } while (cursor)
+      const nextConversation = await client.conversations.get(conversationId)
+      const nextMessages = await listAllMessages(client, conversationId)
       if (generation.current !== currentGeneration) return
       setConversation(nextConversation)
       setMessages(nextMessages)
@@ -67,7 +74,7 @@ export function useConversation(conversationId: string): ConversationState {
       setPendingSends((count) => count + 1)
       setError(undefined)
       try {
-        const message = await client.sendMessage(conversationId, input)
+        const message = await client.messages.create(conversationId, input)
         if (
           scope.current.client === client &&
           scope.current.conversationId === conversationId

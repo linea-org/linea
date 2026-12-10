@@ -133,14 +133,14 @@ const workspaceExecutionFiltersSchema = z.object({
   trigger: workspaceExecutionTriggerSchema.optional(),
 })
 
-export const listWorkspaceExecutionsSchema =
+export const listWorkspaceExecutionsQuerySchema =
   workspaceExecutionFiltersSchema.extend({
     sort: workspaceExecutionSortSchema.optional(),
     /** The previous page's `nextCursor`; only valid with the sort that issued it. */
     cursor: z.string().optional(),
   })
 
-export const countNewWorkspaceExecutionsSchema =
+export const countWorkspaceExecutionsQuerySchema =
   workspaceExecutionFiltersSchema.extend({
     since: z.string(),
   })
@@ -171,9 +171,9 @@ export type WorkspaceExecutionPage = z.infer<
 export type WorkspaceExecutionSort = z.infer<
   typeof workspaceExecutionSortSchema
 >
-export type ListWorkspaceExecutions = z.infer<
-  typeof listWorkspaceExecutionsSchema
+export type ListWorkspaceExecutionsQuery = z.infer<
+  typeof listWorkspaceExecutionsQuerySchema
 >
-export type CountNewWorkspaceExecutions = z.infer<
-  typeof countNewWorkspaceExecutionsSchema
+export type CountWorkspaceExecutionsQuery = z.infer<
+  typeof countWorkspaceExecutionsQuerySchema
 >

@@ -1,6 +1,6 @@
 import { act, renderHook, waitFor } from "@testing-library/react"
 import { http, HttpResponse } from "msw"
-import type { LineaUserClient } from "@linealabs/sdk/user"
+import type { LineaUser } from "@linealabs/sdk/user"
 import type { ReactNode } from "react"
 import { describe, expect, it, vi } from "vitest"
 import {
@@ -47,7 +47,7 @@ const approvedDecision = {
   decidedAt: "2026-09-18T12:02:00.000Z",
 }
 
-function providerFor(client: LineaUserClient) {
+function providerFor(client: LineaUser) {
   return function wrapper({ children }: { children: ReactNode }): ReactNode {
     return <LineaUserProvider client={client}>{children}</LineaUserProvider>
   }
@@ -229,11 +229,11 @@ describe("headless React hooks", () => {
     }
     const paused = () => HttpResponse.json(execution)
     const finished = () => HttpResponse.json(succeeded)
-    async function mountExecution(client?: LineaUserClient) {
+    async function mountExecution(client?: LineaUser) {
       client ??= await authenticatedClient()
       const streamSignals: (AbortSignal | undefined)[] = []
-      const streamEvents = client.streamEvents.bind(client)
-      vi.spyOn(client, "streamEvents").mockImplementation((options) => {
+      const streamEvents = client.events.stream.bind(client.events)
+      vi.spyOn(client.events, "stream").mockImplementation((options) => {
         streamSignals.push(options?.signal)
         return streamEvents(options)
       })

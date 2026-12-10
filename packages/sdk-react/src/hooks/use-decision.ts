@@ -5,7 +5,7 @@ import type {
   ApprovalDecision,
   DecideApprovalRequest,
 } from "@linealabs/sdk/user"
-import { useLineaUserClient } from "../provider/linea-user-provider.js"
+import { useLineaUser } from "../provider/linea-user-provider.js"
 
 export type DecisionState = {
   decide: (
@@ -19,7 +19,7 @@ export type DecisionState = {
 }
 
 export function useDecision(): DecisionState {
-  const client = useLineaUserClient()
+  const client = useLineaUser()
   const pendingCounts = useRef(new Map<string, number>())
   // One key per approval and outcome while a call is in flight, so a double
   // click replays the first call instead of hitting approval_request_already_decided.
@@ -48,7 +48,7 @@ export function useDecision(): DecisionState {
         }
         inFlight.calls += 1
         inFlightKeys.current.set(keyScope, inFlight)
-        return await client.decide(approvalRequestId, input, {
+        return await client.approvalRequests.decide(approvalRequestId, input, {
           idempotencyKey: inFlight.key,
         })
       } catch (cause) {

@@ -4,10 +4,10 @@ import type { JsonValue } from "../shared/json-value"
 import { timestampSchema } from "../shared/timestamp"
 import { publicRuntimeIdSchema } from "./conversation"
 
-export const publicExecutionInputLimitBytes = 64 * 1024
-const publicExecutionInputDepth = 16
-const publicExecutionInputNodes = 2048
-const publicExecutionInputCollectionSize = 256
+export const executionInputLimitBytes = 64 * 1024
+const executionInputDepth = 16
+const executionInputNodes = 2048
+const executionInputCollectionSize = 256
 
 function utf8ByteLength(value: string): number {
   let length = 0
@@ -38,15 +38,15 @@ function isBoundedExecutionInput(
 ): value is Record<string, JsonValue> {
   if (!isUnknownRecord(value)) return false
   const rootEntries = Object.entries(value)
-  if (rootEntries.length > publicExecutionInputCollectionSize) return false
+  if (rootEntries.length > executionInputCollectionSize) return false
   const pending = rootEntries.map(([, item]) => ({ item, depth: 1 }))
   let nodes = 0
   while (pending.length > 0) {
     const current = pending.pop()
     if (!current) throw new Error("Execution input traversal lost an item")
     nodes += 1
-    if (nodes > publicExecutionInputNodes) return false
-    if (current.depth > publicExecutionInputDepth) return false
+    if (nodes > executionInputNodes) return false
+    if (current.depth > executionInputDepth) return false
     if (
       current.item === null ||
       typeof current.item === "boolean" ||
@@ -59,7 +59,7 @@ function isBoundedExecutionInput(
       continue
     }
     if (Array.isArray(current.item)) {
-      if (current.item.length > publicExecutionInputCollectionSize) return false
+      if (current.item.length > executionInputCollectionSize) return false
       for (const item of current.item) {
         pending.push({ item, depth: current.depth + 1 })
       }
@@ -67,20 +67,20 @@ function isBoundedExecutionInput(
     }
     if (!isUnknownRecord(current.item)) return false
     const entries = Object.entries(current.item)
-    if (entries.length > publicExecutionInputCollectionSize) return false
+    if (entries.length > executionInputCollectionSize) return false
     for (const [, item] of entries) {
       pending.push({ item, depth: current.depth + 1 })
     }
   }
-  return utf8ByteLength(JSON.stringify(value)) <= publicExecutionInputLimitBytes
+  return utf8ByteLength(JSON.stringify(value)) <= executionInputLimitBytes
 }
 
-export const publicExecutionInputSchema = z.custom<Record<string, JsonValue>>(
+export const executionInputSchema = z.custom<Record<string, JsonValue>>(
   isBoundedExecutionInput,
   { message: "Execution input exceeds public limits" }
 )
 
-export const publicExecutionStatusSchema = z.enum([
+export const executionStatusSchema = z.enum([
   "queued",
   "running",
   "paused",
@@ -96,14 +96,14 @@ export const startEnvironmentExecutionSchema = z.union([
       workflowId: publicRuntimeIdSchema,
       externalSubjectId: publicRuntimeIdSchema,
       conversationId: publicRuntimeIdSchema.optional(),
-      input: publicExecutionInputSchema,
+      input: executionInputSchema,
     })
     .meta({ title: "Start of a Workflow" }),
   z
     .strictObject({
       agentId: publicRuntimeIdSchema,
       externalSubjectId: publicRuntimeIdSchema,
-      input: publicExecutionInputSchema,
+      input: executionInputSchema,
     })
     .meta({ title: "Start of an Agent" }),
 ])
@@ -111,15 +111,15 @@ export const startEnvironmentExecutionSchema = z.union([
 export const startEndUserExecutionSchema = z.strictObject({
   workflowId: publicRuntimeIdSchema,
   conversationId: publicRuntimeIdSchema.optional(),
-  input: publicExecutionInputSchema,
+  input: executionInputSchema,
 })
 
-const publicExecutionFields = {
+const executionFields = {
   id: publicRuntimeIdSchema,
   environmentId: publicRuntimeIdSchema,
   externalSubjectId: publicRuntimeIdSchema,
   conversationId: publicRuntimeIdSchema.nullable(),
-  status: publicExecutionStatusSchema,
+  status: executionStatusSchema,
   output: jsonValueSchema.nullable(),
   error: z
     .strictObject({ code: z.string().min(1), message: z.string().min(1) })
@@ -129,16 +129,16 @@ const publicExecutionFields = {
   completedAt: timestampSchema.nullable(),
 }
 
-export const publicExecutionSchema = z.union([
+export const executionSchema = z.union([
   z
     .strictObject({
-      ...publicExecutionFields,
+      ...executionFields,
       workflowId: publicRuntimeIdSchema,
     })
     .meta({ title: "Workflow run" }),
   z
     .strictObject({
-      ...publicExecutionFields,
+      ...executionFields,
       workflowId: z.null(),
       agentId: publicRuntimeIdSchema,
     })
@@ -149,4 +149,4 @@ export type StartEnvironmentExecution = z.infer<
   typeof startEnvironmentExecutionSchema
 >
 export type StartEndUserExecution = z.infer<typeof startEndUserExecutionSchema>
-export type PublicExecution = z.infer<typeof publicExecutionSchema>
+export type Execution = z.infer<typeof executionSchema>

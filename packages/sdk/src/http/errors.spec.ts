@@ -1,6 +1,17 @@
 import { describe, expect, it } from "vitest"
-import { LineaNetworkError } from "./errors.js"
-import { LineaUserNetworkError } from "../user/errors.js"
+import {
+  LineaApiError,
+  LineaError,
+  LineaNetworkError,
+  LineaProtocolError,
+  LineaTimeoutError,
+} from "./errors.js"
+import {
+  LineaUserApiError,
+  LineaUserNetworkError,
+  LineaUserProtocolError,
+  LineaUserSessionError,
+} from "../user/errors.js"
 
 describe("network errors", () => {
   const cause = new TypeError('Headers.append: "marker-value" is invalid')
@@ -27,5 +38,50 @@ describe("network errors", () => {
       new LineaNetworkError({ endpoint: "/v1/x", cause: "marker-value" })
         .message
     ).toBe("Network error calling /v1/x")
+  })
+})
+
+describe("error base class", () => {
+  it("is shared by the workspace and the End User error classes", () => {
+    const errors = [
+      new LineaApiError({
+        status: 500,
+        endpoint: "/v1/x",
+        body: {},
+        message: "m",
+      }),
+      new LineaNetworkError({ endpoint: "/v1/x", cause: undefined }),
+      new LineaProtocolError({ endpoint: "/v1/x", cause: undefined }),
+      new LineaTimeoutError({ executionId: "e", status: undefined }),
+      new LineaUserApiError({
+        code: "rate_limited",
+        status: 429,
+        endpoint: "/v1/x",
+        message: "m",
+        retryAfter: undefined,
+      }),
+      new LineaUserNetworkError("/v1/x", undefined),
+      new LineaUserProtocolError("/v1/x", "invalid"),
+      new LineaUserSessionError("session_expired"),
+    ]
+    for (const error of errors) {
+      expect(error).toBeInstanceOf(LineaError)
+      expect(error).toBeInstanceOf(Error)
+    }
+    expect(errors.map((error) => error.name)).toEqual([
+      "LineaApiError",
+      "LineaNetworkError",
+      "LineaProtocolError",
+      "LineaTimeoutError",
+      "LineaUserApiError",
+      "LineaUserNetworkError",
+      "LineaUserProtocolError",
+      "LineaUserSessionError",
+    ])
+  })
+
+  it("keeps the two families apart", () => {
+    const userError = new LineaUserNetworkError("/v1/x", undefined)
+    expect(userError).not.toBeInstanceOf(LineaNetworkError)
   })
 })

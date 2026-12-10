@@ -18,6 +18,15 @@ export type RequestOptions = {
   timeoutMs?: number
 }
 
+/**
+ * The key that makes a write safe to repeat. Calls that start or change something send one on
+ * every attempt; pass your own to replay a call whose response was lost, or one you submitted
+ * twice, so the server applies it once.
+ */
+export type IdempotencyOptions = {
+  idempotencyKey?: string
+}
+
 export type RequestControl = {
   /** Undefined when the caller set neither option, so fetch then gets no signal at all. */
   readonly signal: AbortSignal | undefined

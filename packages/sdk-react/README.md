@@ -20,20 +20,18 @@ React 18.3 or 19. Ships ESM and CommonJS with types.
 
 ## Server Components
 
-The published entry points (`@linealabs/sdk-react` and `@linealabs/sdk-react/copilotkit`) start with a `"use client"` directive, so a Next.js App Router Server Component can import `LineaUserProvider`, the hooks, `ApprovalRequest`, and `CopilotKitApprovalAction` directly. They still run only in the browser: the provider takes a `LineaUserClient`, which needs Web Crypto and browser storage, so create the client inside a Client Component and keep the session there. Server Components cannot call the hooks themselves; render a Client Component that does.
+The published entry points (`@linealabs/sdk-react` and `@linealabs/sdk-react/copilotkit`) start with a `"use client"` directive, so a Next.js App Router Server Component can import `LineaUserProvider`, the hooks, `ApprovalRequestCard`, and `CopilotKitApprovalAction` directly. They still run only in the browser: the provider takes a `LineaUser`, which needs Web Crypto and browser storage, so create the client inside a Client Component and keep the session there. Server Components cannot call the hooks themselves; render a Client Component that does.
 
 ```tsx
 // app/linea-providers.tsx
 "use client"
 
-import { LineaUserClient } from "@linealabs/sdk/user"
+import { LineaUser } from "@linealabs/sdk/user"
 import { LineaUserProvider } from "@linealabs/sdk-react"
 import { useState, type ReactNode } from "react"
 
 export function LineaProviders({ children }: { children: ReactNode }) {
-  const [client] = useState(
-    () => new LineaUserClient({ environmentId: "env_123" })
-  )
+  const [client] = useState(() => new LineaUser({ environmentId: "env_123" }))
   return <LineaUserProvider client={client}>{children}</LineaUserProvider>
 }
 ```
@@ -56,7 +54,7 @@ import { CopilotKitApprovalAction } from "@linealabs/sdk-react/copilotkit"
 function App() {
   return (
     <CopilotKit runtimeUrl="/api/copilotkit">
-      <LineaUserProvider client={lineaUserClient}>
+      <LineaUserProvider client={lineaUser}>
         <CopilotKitApprovalAction />
         <ExistingCopilotApplication />
       </LineaUserProvider>

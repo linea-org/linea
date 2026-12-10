@@ -2,7 +2,7 @@ import { createServer } from "node:http"
 import type { IncomingMessage, ServerResponse } from "node:http"
 import { readFile } from "node:fs/promises"
 import "./check-environment.ts"
-import { LineaEnvironmentClient, environmentKey } from "@linealabs/sdk/server"
+import { LineaEnvironment, environmentKey } from "@linealabs/sdk/server"
 import { createAccessGate, sessionLifetimeMs } from "./access-gate.ts"
 import {
   allowedRepository,
@@ -20,7 +20,7 @@ function required(name: string): string {
 // Server-only configuration: the Environment key must never reach the browser.
 const environmentId = required("LINEA_ENVIRONMENT_ID")
 const apiUrl = process.env.LINEA_API_URL ?? "http://localhost:3000"
-const client = new LineaEnvironmentClient({
+const client = new LineaEnvironment({
   environmentId,
   environmentKey: environmentKey(required("LINEA_ENVIRONMENT_KEY")),
   baseUrl: apiUrl,
@@ -149,11 +149,11 @@ async function handle(request: IncomingMessage, response: ServerResponse) {
         repositories,
         await readBody(request)
       )
-      const subject = await client.provisionSubject({
+      const subject = await client.subjects.provision({
         issuerSubject,
         metadata: {},
       })
-      const execution = await client.startExecution({
+      const execution = await client.executions.start({
         agentId,
         externalSubjectId: subject.id,
         input: { repository },
@@ -169,13 +169,13 @@ async function handle(request: IncomingMessage, response: ServerResponse) {
   if (request.method === "GET" && match?.[1]) {
     if (!gate.session(sessionId(request)).tasks.has(match[1]))
       throw new HttpError(404, "Not found")
-    json(response, 200, taskFor(await client.getExecution(match[1])))
+    json(response, 200, taskFor(await client.executions.get(match[1])))
     return
   }
   json(response, 404, { message: "Not found" })
 }
 
-function taskFor(execution: Awaited<ReturnType<typeof client.getExecution>>) {
+function taskFor(execution: Awaited<ReturnType<typeof client.executions.get>>) {
   return {
     ...presentTask(execution),
     // For the company's developers, not the End User: the same Execution in Linea.

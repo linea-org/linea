@@ -1,10 +1,10 @@
 import { CopilotKit } from "@copilotkit/react-core/v2"
 import { createRoot } from "react-dom/client"
-import { LineaUserClient } from "@linealabs/sdk/user"
+import { LineaUser } from "@linealabs/sdk/user"
 import { LineaUserProvider } from "@linealabs/sdk-react"
 import { CopilotKitApprovalAction } from "@linealabs/sdk-react/copilotkit"
 
-const client = new LineaUserClient({
+const client = new LineaUser({
   environmentId: LINEA_ENVIRONMENT_ID,
   baseUrl: LINEA_API_URL || undefined,
 })

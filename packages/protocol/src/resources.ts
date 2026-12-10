@@ -1,4 +1,4 @@
-export * from "./resources/resource-projection"
+export * from "./resources/resource-reference"
 export * from "./resources/regression"
 export * from "./resources/approval-request"
 export * from "./resources/action-intent"

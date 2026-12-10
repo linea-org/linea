@@ -72,7 +72,7 @@ export type WorkflowVersion = {
   createdAt: string
 }
 
-export type CreateWorkflowInput = {
+export type CreateWorkflow = {
   applicationId: string
   name: string
   slug: string
@@ -80,25 +80,22 @@ export type CreateWorkflowInput = {
   graph?: WorkflowGraph
 }
 
-export type UpdateWorkflowInput = {
+export type UpdateWorkflow = {
   name?: string
   slug?: string
   description?: string
 }
 
-export type CreateWorkflowVersionInput = {
+export type CreateWorkflowVersion = {
   graph: WorkflowGraph
   message?: string
   workflowContractRevisionId?: string
 }
 
-export type RunWorkflowInput = {
+export type StartWorkspaceExecution = {
   input?: Record<string, unknown>
   /** Defaults to `"dev"`. A workspace API key cannot start production runs; the API rejects them
    * with 403 and points at an Environment key. */
   environment?: "dev" | "production"
   externalSubjectId?: string
-  /** Send the same key again to repeat a run whose response was lost without starting a second
-   * one. */
-  idempotencyKey?: string
 }

@@ -4,8 +4,8 @@ import {
   listRegressionRunsOperation,
 } from "@linealabs/protocol/operations"
 import type {
-  ListRegressionCases,
-  ListRegressionRuns,
+  ListRegressionCasesQuery,
+  ListRegressionRunsQuery,
   RegressionCase,
   RegressionRun,
   RegressionRunDetail,
@@ -18,7 +18,7 @@ export class Regressions {
 
   listCases(
     workflowId: string,
-    query: ListRegressionCases = {},
+    query: ListRegressionCasesQuery = {},
     options: RequestOptions = {}
   ): Promise<RegressionCase[]> {
     return this.transport.execute(listRegressionCasesOperation, {
@@ -35,7 +35,7 @@ export class Regressions {
 
   listRuns(
     workflowId: string,
-    query: ListRegressionRuns = {},
+    query: ListRegressionRunsQuery = {},
     options: RequestOptions = {}
   ): Promise<RegressionRun[]> {
     return this.transport.execute(listRegressionRunsOperation, {

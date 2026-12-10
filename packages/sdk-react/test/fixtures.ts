@@ -1,8 +1,8 @@
 import type {
   ApprovalRequest,
-  ConversationProjection,
-  MessageProjection,
-  PublicExecution,
+  Conversation,
+  Message,
+  Execution,
 } from "@linealabs/sdk/user"
 import { environmentId, externalSubjectId } from "./server.js"
 
@@ -11,7 +11,7 @@ export const messageId = "20000000-0000-4000-8000-000000000002"
 export const approvalRequestId = "30000000-0000-4000-8000-000000000003"
 export const executionId = "40000000-0000-4000-8000-000000000004"
 
-export const conversation: ConversationProjection = {
+export const conversation: Conversation = {
   id: conversationId,
   environmentId,
   workflowId: "50000000-0000-4000-8000-000000000005",
@@ -26,7 +26,7 @@ export const conversation: ConversationProjection = {
   updatedAt: "2026-09-18T12:00:00.000Z",
 }
 
-export const message: MessageProjection = {
+export const message: Message = {
   id: messageId,
   conversationId,
   clientMessageId: null,
@@ -38,7 +38,7 @@ export const message: MessageProjection = {
   createdAt: "2026-09-18T12:01:00.000Z",
 }
 
-export const execution: PublicExecution = {
+export const execution: Execution = {
   id: executionId,
   environmentId,
   workflowId: "50000000-0000-4000-8000-000000000005",

@@ -1,6 +1,6 @@
 import type {
   Signal,
-  SignalDetailResponse,
+  SignalDetail,
   SignalEnvironment,
   SignalSummary,
   SignalTrendPoint,
@@ -24,7 +24,7 @@ export class Signals {
   }
 
   /** Daily occurrence counts. */
-  trend(
+  getTrend(
     params: { workflowId?: string } = {},
     options: RequestOptions = {}
   ): Promise<SignalTrendPoint[]> {
@@ -41,7 +41,7 @@ export class Signals {
     signalId: string,
     params: { environment?: SignalEnvironment } = {},
     options: RequestOptions = {}
-  ): Promise<SignalDetailResponse> {
+  ): Promise<SignalDetail> {
     return this.send({
       method: "GET",
       path: path`/signals/${signalId}`,

@@ -3,7 +3,7 @@ import { hangUntilAborted } from "../test-support/hang-until-aborted.js"
 import { LineaTimeoutError } from "../http/errors.js"
 import { Linea } from "../linea.js"
 import { environmentKey } from "./credentials.js"
-import { LineaEnvironmentClient } from "./environment-client.js"
+import { LineaEnvironment } from "./environment.js"
 
 const executionId = "00000000-0000-4000-8000-000000000001"
 
@@ -27,13 +27,13 @@ describe("waiting for an execution aborts its in-flight read", () => {
     const fetchSpy = vi
       .spyOn(globalThis, "fetch")
       .mockImplementation(hangUntilAbortedFetch)
-    const client = new LineaEnvironmentClient({
+    const client = new LineaEnvironment({
       environmentId: "00000000-0000-4000-8000-000000000002",
       environmentKey: environmentKey("lin_env_secret"),
       baseUrl: "https://api.example",
     })
-    const pending = client
-      .waitForExecution(executionId, { timeoutMs: 1_000 })
+    const pending = client.executions
+      .wait(executionId, { timeoutMs: 1_000 })
       .catch((error: unknown) => error)
     await vi.advanceTimersByTimeAsync(1_000)
     expect(await pending).toBeInstanceOf(LineaTimeoutError)

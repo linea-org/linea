@@ -1,6 +1,6 @@
-import { LineaUserClient } from "@linealabs/sdk/user"
+import { LineaUser } from "@linealabs/sdk/user"
 
-const client = new LineaUserClient({
+const client = new LineaUser({
   environmentId: LINEA_ENVIRONMENT_ID,
   baseUrl: LINEA_API_URL || undefined,
 })
@@ -13,7 +13,7 @@ function button(label: string, action: () => Promise<void>): HTMLButtonElement {
 }
 
 async function authorize(): Promise<void> {
-  const authorization = await client.startAuthorization({
+  const authorization = await client.session.startAuthorization({
     redirectUri: location.href.split("?")[0],
   })
   location.assign(authorization.authorizationUrl)
@@ -23,11 +23,11 @@ async function connectGithub(): Promise<void> {
   const popup = window.open("about:blank", "_blank")
   if (!popup) throw new Error("Allow popups to connect an account")
   try {
-    const authorization = await client.startConnectionAuthorization({
+    const authorization = await client.connections.startAuthorization({
       provider: "github",
       returnUri: location.href.split("?")[0],
     })
-    await client.openConnectionAuthorization(authorization, popup)
+    await client.connections.openAuthorization(authorization, popup)
   } catch (error) {
     popup.close()
     throw error
@@ -39,7 +39,7 @@ async function completeAuthorization(): Promise<void> {
   const code = callback.searchParams.get("code")
   const state = callback.searchParams.get("state")
   if (!code || !state) return
-  await client.completeAuthorization({ code, state })
+  await client.session.completeAuthorization({ code, state })
   history.replaceState({}, "", callback.pathname)
 }
 
@@ -53,7 +53,7 @@ function displayText(value: string): string {
 }
 
 async function renderApprovals(container: HTMLElement): Promise<void> {
-  const approvals = await client.listApprovalRequests()
+  const approvals = await client.approvalRequests.list()
   container.replaceChildren()
   for (const approval of approvals.data) {
     const item = document.createElement("article")
@@ -75,11 +75,15 @@ async function renderApprovals(container: HTMLElement): Promise<void> {
     }
     item.append(
       button("Approve", async () => {
-        await client.decide(approval.id, { decision: "approved" })
+        await client.approvalRequests.decide(approval.id, {
+          decision: "approved",
+        })
         await renderApprovals(container)
       }),
       button("Reject", async () => {
-        await client.decide(approval.id, { decision: "rejected" })
+        await client.approvalRequests.decide(approval.id, {
+          decision: "rejected",
+        })
         await renderApprovals(container)
       })
     )
@@ -98,7 +102,7 @@ async function main(): Promise<void> {
     button("Refresh approvals", () => renderApprovals(approvals)),
     approvals
   )
-  if (await client.session()) await renderApprovals(approvals)
+  if (await client.session.get()) await renderApprovals(approvals)
 }
 
 await main()

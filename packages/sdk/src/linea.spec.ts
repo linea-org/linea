@@ -3,9 +3,9 @@ import { Linea } from "./linea.js"
 import { LineaApiError, LineaTimeoutError } from "./http/errors.js"
 import { nextExecutionsCursor } from "./types/execution.js"
 import type {
-  Execution,
-  ExecutionDetail,
-  SignalDetailResponse,
+  WorkspaceExecution,
+  WorkspaceExecutionDetail,
+  SignalDetail,
   Workflow,
   WorkflowGraph,
   WorkflowVersion,
@@ -19,7 +19,9 @@ function jsonResponse(body: unknown, status = 200): Response {
   })
 }
 
-function fixtureExecution(overrides: Partial<Execution> = {}): Execution {
+function fixtureExecution(
+  overrides: Partial<WorkspaceExecution> = {}
+): WorkspaceExecution {
   return {
     id: "exec-1",
     workspaceId: "ws-1",
@@ -130,7 +132,7 @@ describe("Linea", () => {
       })
       await linea.workflows.archive("wf-1")
       expect(lastCall(fetchSpy).body).toBe(JSON.stringify({ archived: true }))
-      await linea.workflows.saveDraft("wf-1", graph)
+      await linea.workflows.replaceDraft("wf-1", graph)
       expect(lastCall(fetchSpy)).toMatchObject({
         url: "http://localhost:3000/v1/workflows/wf-1/draft",
         method: "PUT",
@@ -173,7 +175,7 @@ describe("Linea", () => {
       const fetchSpy = vi
         .spyOn(globalThis, "fetch")
         .mockResolvedValue(jsonResponse(fixture))
-      const result = await client().workflows.run("wf-1", {
+      const result = await client().executions.start("wf-1", {
         input: { ticket: "T-1" },
         externalSubjectId: "user-1",
       })
@@ -194,11 +196,11 @@ describe("Linea", () => {
         .mockImplementation(() =>
           Promise.resolve(jsonResponse(fixtureExecution()))
         )
-      await client().workflows.run("wf-1")
+      await client().executions.start("wf-1")
       expect(lastCall(fetchSpy).body).toBe(
         JSON.stringify({ environment: "dev" })
       )
-      await client().workflows.run("wf-1", { environment: "production" })
+      await client().executions.start("wf-1", { environment: "production" })
       expect(lastCall(fetchSpy).body).toBe(
         JSON.stringify({ environment: "production" })
       )
@@ -210,14 +212,16 @@ describe("Linea", () => {
           400
         )
       )
-      await expect(client().workflows.run("wf-1")).rejects.toMatchObject({
+      await expect(client().executions.start("wf-1")).rejects.toMatchObject({
         status: 400,
         message: "Workflow has no published version",
       })
     })
   })
   describe("executions.wait", () => {
-    function detail(status: Execution["status"]): ExecutionDetail {
+    function detail(
+      status: WorkspaceExecution["status"]
+    ): WorkspaceExecutionDetail {
       return {
         execution: fixtureExecution({ status }),
         steps: [],
@@ -272,7 +276,7 @@ describe("Linea", () => {
   })
   describe("executions.get", () => {
     it("GETs /v1/workspace/executions/:id and returns the full detail", async () => {
-      const detail: ExecutionDetail = {
+      const detail: WorkspaceExecutionDetail = {
         execution: fixtureExecution({ status: "paused" }),
         steps: [],
         nodeConfigs: {},
@@ -416,12 +420,12 @@ describe("Linea", () => {
       ).rejects.toMatchObject({ status: 400 })
     })
   })
-  describe("executions.countNew", () => {
+  describe("executions.count", () => {
     it("returns the bare number from the response body", async () => {
       const fetchSpy = vi
         .spyOn(globalThis, "fetch")
         .mockResolvedValue(jsonResponse(7))
-      const result = await client().executions.countNew({
+      const result = await client().executions.count({
         since: "2026-09-05T00:00:00.000Z_exec-0",
       })
       expect(result).toBe(7)
@@ -436,7 +440,7 @@ describe("Linea", () => {
         jsonResponse({ statusCode: 400, message: "since is required" }, 400)
       )
       // @ts-expect-error deliberately omitting the required param to exercise the error path
-      await expect(client().executions.countNew({})).rejects.toMatchObject({
+      await expect(client().executions.count({})).rejects.toMatchObject({
         status: 400,
       })
     })
@@ -464,17 +468,17 @@ describe("Linea", () => {
       })
     })
   })
-  describe("signals.trend", () => {
+  describe("signals.getTrend", () => {
     it("returns the trend point array", async () => {
       const trend = [{ day: "2026-09-01", count: 3 }]
       vi.spyOn(globalThis, "fetch").mockResolvedValue(jsonResponse(trend))
-      const result = await client().signals.trend()
+      const result = await client().signals.getTrend()
       expect(result).toEqual(trend)
     })
   })
   describe("signals.get", () => {
     it("returns the full merged detail including dimensions and dimensionScope", async () => {
-      const detail: SignalDetailResponse = {
+      const detail: SignalDetail = {
         id: "sig-1",
         workspaceId: "ws-1",
         workflowId: "wf-1",

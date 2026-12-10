@@ -56,10 +56,10 @@ export const createRegressionCaseFromStepSchema = z.object({
 export const createRegressionCaseFromFlagSchema = z.object({
   flagId: z.string(),
 })
-export const listRegressionCasesSchema = z.object({
+export const listRegressionCasesQuerySchema = z.object({
   includeArchived: z.boolean().optional(),
 })
-export const listRegressionRunsSchema = z.object({
+export const listRegressionRunsQuerySchema = z.object({
   limit: z.number().int().positive().max(100).optional(),
 })
 export const triggerRegressionRunSchema = z.object({
@@ -77,6 +77,10 @@ export type CreateRegressionCaseFromStep = z.infer<
 export type CreateRegressionCaseFromFlag = z.infer<
   typeof createRegressionCaseFromFlagSchema
 >
-export type ListRegressionCases = z.infer<typeof listRegressionCasesSchema>
-export type ListRegressionRuns = z.infer<typeof listRegressionRunsSchema>
+export type ListRegressionCasesQuery = z.infer<
+  typeof listRegressionCasesQuerySchema
+>
+export type ListRegressionRunsQuery = z.infer<
+  typeof listRegressionRunsQuerySchema
+>
 export type TriggerRegressionRun = z.infer<typeof triggerRegressionRunSchema>

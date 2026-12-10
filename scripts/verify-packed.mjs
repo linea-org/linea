@@ -32,17 +32,17 @@ const packages = [
     name: "@linealabs/sdk",
     directory: "packages/sdk",
     entries: {
-      ".": ["Linea", "LineaEnvironmentClient", "environmentKey"],
-      "./user": ["LineaUserClient"],
+      ".": ["Linea", "LineaEnvironment", "environmentKey"],
+      "./user": ["LineaUser"],
       "./webhooks": ["verifyWebhook", "verifyWebhookSignature"],
-      "./server": ["LineaConnectionAdminClient", "LineaEnvironmentClient"],
+      "./server": ["LineaOperator", "LineaEnvironment"],
     },
   },
   {
     name: "@linealabs/sdk-react",
     directory: "packages/sdk-react",
     entries: {
-      ".": ["LineaUserProvider", "useDecision", "ApprovalRequest"],
+      ".": ["LineaUserProvider", "useDecision", "ApprovalRequestCard"],
       "./copilotkit": ["CopilotKitApprovalAction"],
     },
   },

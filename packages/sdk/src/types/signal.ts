@@ -2,7 +2,7 @@ export type {
   Flag,
   FlagType,
   Signal,
-  SignalDetail as SignalDetailResponse,
+  SignalDetail,
   SignalDimension,
   SignalStatus,
   SignalSummary,

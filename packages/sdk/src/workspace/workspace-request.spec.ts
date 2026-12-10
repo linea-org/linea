@@ -90,7 +90,7 @@ describe("workspace responses", () => {
   it("rejects a count that is not a number", async () => {
     vi.spyOn(globalThis, "fetch").mockResolvedValue(json({ count: 3 }))
     await expect(
-      linea().executions.countNew({ since: "2026-09-05T00:00:00.000Z" })
+      linea().executions.count({ since: "2026-09-05T00:00:00.000Z" })
     ).rejects.toBeInstanceOf(LineaProtocolError)
   })
 
@@ -98,7 +98,7 @@ describe("workspace responses", () => {
     vi.spyOn(globalThis, "fetch").mockResolvedValue(
       json({ ...execution, addedLater: true }, 201)
     )
-    const started = await linea().workflows.run("wf-1")
+    const started = await linea().executions.start("wf-1")
     expect(started.id).toBe("exec-1")
   })
 
@@ -148,14 +148,14 @@ describe("workflow version graph", () => {
   })
 })
 
-describe("workflows.run idempotency", () => {
+describe("executions.start idempotency", () => {
   afterEach(() => vi.restoreAllMocks())
 
   it("sends the key it is given", async () => {
     const fetchMock = vi
       .spyOn(globalThis, "fetch")
       .mockResolvedValue(json(execution, 201))
-    await linea().workflows.run("wf-1", { idempotencyKey: "run-123" })
+    await linea().executions.start("wf-1", {}, { idempotencyKey: "run-123" })
     const init = fetchMock.mock.calls[0][1]!
     expect((init.headers as Record<string, string>)["Idempotency-Key"]).toBe(
       "run-123"
@@ -167,7 +167,7 @@ describe("workflows.run idempotency", () => {
     const fetchMock = vi
       .spyOn(globalThis, "fetch")
       .mockResolvedValue(json(execution, 201))
-    await linea().workflows.run("wf-1")
+    await linea().executions.start("wf-1")
     const init = fetchMock.mock.calls[0][1]!
     expect(init.headers).not.toHaveProperty("Idempotency-Key")
   })

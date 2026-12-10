@@ -1,6 +1,6 @@
 export {
   LineaUserProvider,
-  useLineaUserClient,
+  useLineaUser,
   type LineaUserProviderProps,
 } from "./provider/linea-user-provider.js"
 export {
@@ -16,17 +16,17 @@ export {
 } from "./hooks/use-approval-requests.js"
 export { useDecision, type DecisionState } from "./hooks/use-decision.js"
 export {
-  ApprovalRequest,
+  ApprovalRequestCard,
+  type ApprovalRequestCardProps,
   type ApprovalRequestPresentation,
   type ApprovalRequestPresentationState,
-  type ApprovalRequestProps,
-} from "./components/approval-request.js"
+} from "./components/approval-request-card.js"
 export type {
   ApprovalDecision,
-  ApprovalRequest as ApprovalRequestResource,
-  ConversationProjection,
+  ApprovalRequest,
+  Conversation,
   CreateMessage,
   DecideApprovalRequest,
-  MessageProjection,
-  PublicExecution,
+  Message,
+  Execution,
 } from "@linealabs/sdk/user"
