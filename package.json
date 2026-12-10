@@ -11,10 +11,16 @@
     "test": "turbo test",
     "test:pack": "pnpm --filter @linealabs/sdk --filter @linealabs/sdk-react test:pack",
     "generate:contracts": "pnpm --filter @linealabs/protocol build && node packages/protocol/scripts/generate-public-contracts.mjs",
-    "check:contracts": "pnpm --filter @linealabs/protocol build && node packages/protocol/scripts/generate-public-contracts.mjs --check"
+    "check:contracts": "pnpm --filter @linealabs/protocol build && node packages/protocol/scripts/generate-public-contracts.mjs --check",
+    "changeset": "changeset",
+    "version-packages": "changeset version && pnpm install --lockfile-only",
+    "verify:packed": "node scripts/verify-packed.mjs"
   },
   "devDependencies": {
+    "@arethetypeswrong/cli": "0.18.5",
+    "@changesets/cli": "3.1.0",
     "prettier": "^3.10.1",
+    "publint": "0.3.25",
     "turbo": "^2.11.12",
     "typescript": "^6"
   },

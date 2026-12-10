@@ -1,7 +1,20 @@
 {
   "name": "@linealabs/sdk",
   "version": "0.1.0",
+  "description": "Linea SDK: create, run and watch Workflows, and build End-User approval flows.",
+  "keywords": [
+    "linea",
+    "sdk",
+    "workflows",
+    "approvals",
+    "human-in-the-loop",
+    "ai-agents"
+  ],
   "license": "Apache-2.0",
+  "author": {
+    "name": "Linea Labs",
+    "url": "https://getlinea.app"
+  },
   "repository": {
     "type": "git",
     "url": "git+https://github.com/linea-org/linea.git",
@@ -9,10 +22,58 @@
   },
   "homepage": "https://docs.getlinea.app",
   "bugs": "https://github.com/linea-org/linea/issues",
-  "private": true,
   "type": "module",
+  "sideEffects": false,
+  "engines": {
+    "node": ">=20"
+  },
   "publishConfig": {
     "access": "public"
+  },
+  "files": [
+    "dist"
+  ],
+  "exports": {
+    ".": {
+      "import": {
+        "types": "./dist/index.d.ts",
+        "default": "./dist/index.js"
+      },
+      "require": {
+        "types": "./dist/index.d.cts",
+        "default": "./dist/index.cjs"
+      }
+    },
+    "./user": {
+      "import": {
+        "types": "./dist/user.d.ts",
+        "default": "./dist/user.js"
+      },
+      "require": {
+        "types": "./dist/user.d.cts",
+        "default": "./dist/user.cjs"
+      }
+    },
+    "./webhooks": {
+      "import": {
+        "types": "./dist/webhooks.d.ts",
+        "default": "./dist/webhooks.js"
+      },
+      "require": {
+        "types": "./dist/webhooks.d.cts",
+        "default": "./dist/webhooks.cjs"
+      }
+    },
+    "./server": {
+      "import": {
+        "types": "./dist/server.d.ts",
+        "default": "./dist/server.js"
+      },
+      "require": {
+        "types": "./dist/server.d.cts",
+        "default": "./dist/server.cjs"
+      }
+    }
   },
   "scripts": {
     "build": "tsup",
@@ -34,31 +95,5 @@
   },
   "dependencies": {
     "zod": "^4.6.7"
-  },
-  "exports": {
-    ".": {
-      "types": "./dist/index.d.ts",
-      "import": "./dist/index.js",
-      "require": "./dist/index.cjs"
-    },
-    "./user": {
-      "types": "./dist/user.d.ts",
-      "import": "./dist/user.js",
-      "require": "./dist/user.cjs"
-    },
-    "./webhooks": {
-      "types": "./dist/webhooks.d.ts",
-      "import": "./dist/webhooks.js",
-      "require": "./dist/webhooks.cjs"
-    },
-    "./server": {
-      "types": "./dist/server.d.ts",
-      "import": "./dist/server.js",
-      "require": "./dist/server.cjs"
-    }
-  },
-  "files": [
-    "dist"
-  ],
-  "description": "Linea SDK: create, run and watch Workflows, and build End-User approval flows."
+  }
 }

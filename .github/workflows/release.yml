@@ -1,0 +1,189 @@
+name: Release
+
+# Builds, tests, packs and dry-runs the publish for @linealabs/sdk and
+# @linealabs/sdk-react. It runs only for a version tag or when started by hand,
+# never for a pull request. The real publish waits for a reviewer to approve the
+# "npm-publish" environment and needs an NPM_TOKEN secret stored in that
+# environment. See docs/releasing.md.
+on:
+  push:
+    tags: ["v[0-9]+.[0-9]+.[0-9]+*"]
+  workflow_dispatch:
+    inputs:
+      publish:
+        description: Publish after the dry run. Only takes effect when run from a version tag.
+        type: boolean
+        default: false
+      dist-tag:
+        description: npm dist-tag to publish under
+        type: string
+        default: latest
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+env:
+  TURBO_TELEMETRY_DISABLED: 1
+  DIST_TAG: ${{ inputs.dist-tag || 'latest' }}
+
+jobs:
+  verify:
+    name: Build, test and pack
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+
+      - name: A prerelease needs its own dist-tag
+        if: github.ref_type == 'tag' && contains(github.ref_name, '-') && env.DIST_TAG == 'latest'
+        env:
+          REF_NAME: ${{ github.ref_name }}
+        run: |
+          echo "::error::$REF_NAME is a prerelease; run the workflow by hand from this tag with a dist-tag such as next."
+          exit 1
+
+      - run: pnpm install --frozen-lockfile
+
+      - run: pnpm lint
+      - run: pnpm typecheck
+      - run: pnpm test
+      - run: pnpm check:contracts
+      - run: pnpm build
+      - run: pnpm test:pack
+
+      - name: Pack the publishable packages
+        run: node scripts/verify-packed.mjs --pack-only tarballs
+
+      # Lockstep versions, tarball contents, publint, are-the-types-wrong, and a
+      # clean install that imports every entry point. A tag must match the version.
+      - name: Check the tarballs
+        env:
+          RELEASE_TAG: ${{ github.ref_type == 'tag' && github.ref_name || '' }}
+        run: |
+          if [ -n "$RELEASE_TAG" ]; then
+            node scripts/verify-packed.mjs --tarballs tarballs --tag "$RELEASE_TAG"
+          else
+            node scripts/verify-packed.mjs --tarballs tarballs
+          fi
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: tarballs
+          path: tarballs/*.tgz
+          if-no-files-found: error
+
+  # The packages claim to work on every Node version from engines.node.
+  consume:
+    name: Install on Node ${{ matrix.node }}
+    needs: verify
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        node: [20, 22, 24]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: ${{ matrix.node }}
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: tarballs
+          path: tarballs
+
+      - run: node scripts/verify-packed.mjs --tarballs tarballs --imports-only
+
+  dry-run:
+    name: Publish dry run
+    needs: [verify, consume]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+          registry-url: https://registry.npmjs.org
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: tarballs
+          path: tarballs
+
+      # @linealabs/sdk first: @linealabs/sdk-react depends on it.
+      - name: npm publish --dry-run
+        run: |
+          set -euo pipefail
+          for tarball in tarballs/linealabs-sdk-[0-9]*.tgz tarballs/linealabs-sdk-react-[0-9]*.tgz; do
+            npm publish "$tarball" --dry-run --provenance --access public --tag "$DIST_TAG"
+          done
+
+  publish:
+    name: Publish to npm
+    needs: dry-run
+    # Only a version tag publishes, and a manual run must ask for it.
+    if: github.ref_type == 'tag' && (github.event_name == 'push' || inputs.publish)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    # Required reviewers on this environment are the manual approval. NPM_TOKEN
+    # is stored as a secret of this environment, not of the repository.
+    environment: npm-publish
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - name: Require the npm token
+        env:
+          NPM_TOKEN: ${{ secrets.NPM_TOKEN }}
+        run: |
+          if [ -z "$NPM_TOKEN" ]; then
+            echo "::error::NPM_TOKEN is not set on the npm-publish environment, so nothing was published."
+            exit 1
+          fi
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+          registry-url: https://registry.npmjs.org
+
+      # The tarballs the earlier jobs checked, not a fresh build.
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: tarballs
+          path: tarballs
+
+      # Safe to re-run after a partial failure: a version that is already on npm is skipped.
+      - name: npm publish
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+        run: |
+          set -euo pipefail
+          for tarball in tarballs/linealabs-sdk-[0-9]*.tgz tarballs/linealabs-sdk-react-[0-9]*.tgz; do
+            name=$(tar -xzOf "$tarball" package/package.json | node -p 'JSON.parse(require("fs").readFileSync(0, "utf8")).name')
+            version=$(tar -xzOf "$tarball" package/package.json | node -p 'JSON.parse(require("fs").readFileSync(0, "utf8")).version')
+            if npm view "$name@$version" version >/dev/null 2>&1; then
+              echo "$name@$version is already on npm, skipping"
+              continue
+            fi
+            npm publish "$tarball" --provenance --access public --tag "$DIST_TAG"
+          done

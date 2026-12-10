@@ -27,8 +27,10 @@ jobs:
       - name: Get the API description from main
         run: git show "origin/$GITHUB_BASE_REF:docs/openapi.json" > base.json
 
-      # A change that has to break clients gets the label "breaking". Warnings count too: one of them
-      # is a new value in a response, which an installed SDK refuses.
+      # A change that has to break clients gets the label "breaking". A new value in a response enum
+      # fails the check, because an installed SDK refuses a value it does not know; a new response
+      # property does not, because the SDK ignores fields it does not know. Warnings fail the check
+      # too. See docs/versioning.md.
       - uses: oasdiff/oasdiff-action/breaking@533dbf3adf9462a3f4fe58bd61231c977d837342 # v0.2.3
         with:
           base: base.json

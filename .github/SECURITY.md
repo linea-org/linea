@@ -16,9 +16,11 @@ of time to investigate and fix an issue before disclosing it publicly.
 
 ## Supported Versions
 
-Linea is early-stage and pre-1.0. There are no stable release branches yet —
-only the `main` branch is maintained, and security fixes land there directly.
-This section will be updated once versioned releases exist.
+Linea is early-stage and pre-1.0. There are no stable release branches. The `main`
+branch is maintained, and security fixes land there directly. The npm packages
+(`@linealabs/sdk` and `@linealabs/sdk-react`) are 0.x previews: a fix ships as a
+new patch release of the latest minor version, and older minor versions are not
+maintained. See the [versioning policy](../docs/versioning.md).
 
 ## Scope
 

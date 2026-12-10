@@ -1,8 +1,20 @@
 # `@linealabs/sdk-react`
 
-> [!WARNING]
-> Not released yet: this package is not on npm, the API it calls is not public, and it can change
-> without notice. Don't build on it yet.
+> [!NOTE]
+> **0.x preview.** Until 1.0, a minor release (`0.1` to `0.2`) can contain breaking
+> changes and a patch release cannot. Pin an exact version or `~0.1.0`. Features are
+> deprecated for at least one minor release before they are removed. Read the
+> [versioning and deprecation policy](https://github.com/linea-org/linea/blob/main/docs/versioning.md).
+>
+> **API availability.** The Linea public API at `https://api.getlinea.app` is not live yet.
+> It is expected between 20 December 2026 and 4 January 2027, and that can move. Until
+> then these clients install and import, but there is no hosted API for them to call.
+
+```sh
+npm install @linealabs/sdk-react @linealabs/sdk react
+```
+
+React 18.3 or 19. Ships ESM and CommonJS with types.
 
 `@linealabs/sdk-react` provides headless React hooks and optional presentation for Linea end-user sessions.
 

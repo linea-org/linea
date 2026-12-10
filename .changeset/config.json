@@ -1,0 +1,21 @@
+{
+  "$schema": "https://unpkg.com/@changesets/config@3.1.1/schema.json",
+  "changelog": "@changesets/cli/changelog",
+  "commit": false,
+  "fixed": [["@linealabs/protocol", "@linealabs/sdk", "@linealabs/sdk-react"]],
+  "linked": [],
+  "access": "public",
+  "baseBranch": "main",
+  "updateInternalDependencies": "patch",
+  "ignore": [
+    "@linealabs/config",
+    "linea-company-app-example",
+    "linea-sdk-browser-example",
+    "linea-sdk-react-copilotkit-example",
+    "linea-sdk-react-example"
+  ],
+  "privatePackages": {
+    "version": true,
+    "tag": false
+  }
+}

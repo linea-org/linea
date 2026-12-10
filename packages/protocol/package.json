@@ -1,9 +1,110 @@
 {
   "name": "@linealabs/protocol",
-  "version": "0.0.1",
+  "version": "0.1.0",
+  "description": "Linea public protocol: Zod schemas and types for the /v1 API, events and webhooks.",
+  "keywords": [
+    "linea",
+    "protocol",
+    "zod",
+    "schemas",
+    "webhooks"
+  ],
+  "license": "Apache-2.0",
+  "author": {
+    "name": "Linea Labs",
+    "url": "https://getlinea.app"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/linea-org/linea.git",
+    "directory": "packages/protocol"
+  },
+  "homepage": "https://docs.getlinea.app",
+  "bugs": "https://github.com/linea-org/linea/issues",
   "private": true,
   "type": "module",
   "sideEffects": false,
+  "engines": {
+    "node": ">=20"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "files": [
+    "dist"
+  ],
+  "exports": {
+    ".": {
+      "import": {
+        "types": "./dist/index.d.ts",
+        "default": "./dist/index.js"
+      },
+      "require": {
+        "types": "./dist/index.d.cts",
+        "default": "./dist/index.cjs"
+      }
+    },
+    "./errors": {
+      "import": {
+        "types": "./dist/errors.d.ts",
+        "default": "./dist/errors.js"
+      },
+      "require": {
+        "types": "./dist/errors.d.cts",
+        "default": "./dist/errors.cjs"
+      }
+    },
+    "./events": {
+      "import": {
+        "types": "./dist/events.d.ts",
+        "default": "./dist/events.js"
+      },
+      "require": {
+        "types": "./dist/events.d.cts",
+        "default": "./dist/events.cjs"
+      }
+    },
+    "./operations": {
+      "import": {
+        "types": "./dist/operations.d.ts",
+        "default": "./dist/operations.js"
+      },
+      "require": {
+        "types": "./dist/operations.d.cts",
+        "default": "./dist/operations.cjs"
+      }
+    },
+    "./resources": {
+      "import": {
+        "types": "./dist/resources.d.ts",
+        "default": "./dist/resources.js"
+      },
+      "require": {
+        "types": "./dist/resources.d.cts",
+        "default": "./dist/resources.cjs"
+      }
+    },
+    "./shared": {
+      "import": {
+        "types": "./dist/shared.d.ts",
+        "default": "./dist/shared.js"
+      },
+      "require": {
+        "types": "./dist/shared.d.cts",
+        "default": "./dist/shared.cjs"
+      }
+    },
+    "./webhooks": {
+      "import": {
+        "types": "./dist/webhooks.d.ts",
+        "default": "./dist/webhooks.js"
+      },
+      "require": {
+        "types": "./dist/webhooks.d.cts",
+        "default": "./dist/webhooks.cjs"
+      }
+    }
+  },
   "scripts": {
     "build": "tsup",
     "lint": "eslint",
@@ -22,47 +123,5 @@
     "typescript": "^6",
     "vitest": "^5.1.2",
     "prettier": "^3.10.1"
-  },
-  "exports": {
-    ".": {
-      "types": "./dist/index.d.ts",
-      "import": "./dist/index.js",
-      "require": "./dist/index.cjs"
-    },
-    "./errors": {
-      "types": "./dist/errors.d.ts",
-      "import": "./dist/errors.js",
-      "require": "./dist/errors.cjs"
-    },
-    "./events": {
-      "types": "./dist/events.d.ts",
-      "import": "./dist/events.js",
-      "require": "./dist/events.cjs"
-    },
-    "./operations": {
-      "types": "./dist/operations.d.ts",
-      "import": "./dist/operations.js",
-      "require": "./dist/operations.cjs"
-    },
-    "./resources": {
-      "types": "./dist/resources.d.ts",
-      "import": "./dist/resources.js",
-      "require": "./dist/resources.cjs"
-    },
-    "./shared": {
-      "types": "./dist/shared.d.ts",
-      "import": "./dist/shared.js",
-      "require": "./dist/shared.cjs"
-    },
-    "./webhooks": {
-      "types": "./dist/webhooks.d.ts",
-      "import": "./dist/webhooks.js",
-      "require": "./dist/webhooks.cjs"
-    }
-  },
-  "files": [
-    "dist",
-    "src"
-  ],
-  "license": "Apache-2.0"
+  }
 }
