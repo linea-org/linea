@@ -14,6 +14,11 @@ import type { OperationDefinition } from "./operation"
 const emptySchema = z.strictObject({})
 const environmentPathSchema = z.strictObject({ environmentId: z.uuid() })
 
+/**
+ * Route definition for `GET /v1/environments/{environmentId}/audit-events`.
+ * List redacted connector audit events for one Environment. Authenticated with
+ * environment key (audit:read).
+ */
 export const listEnvironmentConnectorAuditEventsOperation = {
   operationId: "listEnvironmentConnectorAuditEvents",
   method: "GET",
@@ -39,6 +44,10 @@ export const listEnvironmentConnectorAuditEventsOperation = {
   ],
 } as const satisfies OperationDefinition
 
+/**
+ * Route definition for `GET /v1/audit-events`. List redacted connector audit
+ * events for one workspace. Authenticated with workspace key (audit:read).
+ */
 export const listWorkspaceConnectorAuditEventsOperation = {
   operationId: "listWorkspaceConnectorAuditEvents",
   method: "GET",
@@ -58,6 +67,11 @@ export const listWorkspaceConnectorAuditEventsOperation = {
   errors: ["validation_failed", "authentication_failed", "scope_denied"],
 } as const satisfies OperationDefinition
 
+/**
+ * Route definition for `GET /v1/user/audit-events`. List connector audit
+ * events owned by the authenticated End User. Authenticated with end user
+ * session.
+ */
 export const listEndUserConnectorAuditEventsOperation = {
   operationId: "listEndUserConnectorAuditEvents",
   method: "GET",

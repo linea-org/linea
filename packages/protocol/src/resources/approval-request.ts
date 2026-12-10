@@ -19,6 +19,10 @@ function utf8ByteLength(value: string): number {
   return length
 }
 
+/**
+ * Zod schema for the decision that resolved an Approval Request: outcome,
+ * whether a human or a timeout decided it, an optional comment and the time.
+ */
 export const approvalDecisionSchema = z.strictObject({
   id: publicRuntimeIdSchema,
   outcome: z.enum(["approved", "rejected"]),
@@ -27,6 +31,11 @@ export const approvalDecisionSchema = z.strictObject({
   decidedAt: timestampSchema,
 })
 
+/**
+ * Zod schema for an Approval Request, a pause in an Execution that waits for a
+ * person to approve or reject. Includes what to show the approver and, once
+ * resolved, the decision.
+ */
 export const approvalRequestSchema = z.strictObject({
   id: publicRuntimeIdSchema,
   executionId: publicRuntimeIdSchema,
@@ -44,11 +53,19 @@ export const approvalRequestSchema = z.strictObject({
   decision: approvalDecisionSchema.nullable(),
 })
 
+/**
+ * Zod schema for listing Approval Requests. Only `pending` requests can be
+ * listed; optionally filter by Conversation.
+ */
 export const listApprovalRequestsQuerySchema = paginationQuerySchema.extend({
   status: z.literal("pending").default("pending"),
   conversationId: publicRuntimeIdSchema.optional(),
 })
 
+/**
+ * Zod schema for approving or rejecting an Approval Request, with an optional
+ * comment of up to 2 KiB.
+ */
 export const decideApprovalRequestSchema = z.strictObject({
   decision: z.enum(["approved", "rejected"]),
   comment: z
@@ -57,9 +74,25 @@ export const decideApprovalRequestSchema = z.strictObject({
     .optional(),
 })
 
+/**
+ * The recorded outcome of an Approval Request: `approved` or `rejected`,
+ * decided by a `human` or by `timeout`.
+ */
 export type ApprovalDecision = z.infer<typeof approvalDecisionSchema>
+/**
+ * A pause in an Execution awaiting a person's approval. Check `status` and
+ * render `display` to the approver.
+ */
 export type ApprovalRequest = z.infer<typeof approvalRequestSchema>
+/**
+ * Query for listing pending Approval Requests, optionally scoped to one
+ * Conversation, with pagination.
+ */
 export type ListApprovalRequestsQuery = z.infer<
   typeof listApprovalRequestsQuerySchema
 >
+/**
+ * Body for deciding an Approval Request: `decision` is `approved` or
+ * `rejected`, plus an optional `comment`.
+ */
 export type DecideApprovalRequest = z.infer<typeof decideApprovalRequestSchema>

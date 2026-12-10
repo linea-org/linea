@@ -14,6 +14,10 @@ import type { OperationDefinition } from "./operation"
 const emptySchema = z.strictObject({})
 const originHeadersSchema = z.strictObject({ origin: z.url().optional() })
 
+/**
+ * Route definition for `POST /v1/user-sessions/authorization`. Start an OIDC
+ * authorization with PKCE for an End User. Authenticated with none.
+ */
 export const startEndUserAuthorizationOperation = {
   operationId: "startEndUserAuthorization",
   method: "POST",
@@ -35,6 +39,11 @@ export const startEndUserAuthorizationOperation = {
   ],
 } as const satisfies OperationDefinition
 
+/**
+ * Route definition for `POST /v1/user-sessions/exchange`. Exchange an
+ * authorization code and PKCE verifier for a one-time identity exchange.
+ * Authenticated with none.
+ */
 export const exchangeEndUserAuthorizationOperation = {
   operationId: "exchangeEndUserAuthorization",
   method: "POST",
@@ -56,6 +65,10 @@ export const exchangeEndUserAuthorizationOperation = {
   ],
 } as const satisfies OperationDefinition
 
+/**
+ * Route definition for `POST /v1/user-sessions`. Create a proof-bound End-User
+ * Session from an identity exchange. Authenticated with none.
+ */
 export const createEndUserSessionOperation = {
   operationId: "createEndUserSession",
   method: "POST",
@@ -77,6 +90,10 @@ export const createEndUserSessionOperation = {
   ],
 } as const satisfies OperationDefinition
 
+/**
+ * Route definition for `DELETE /v1/user-sessions/current`. Revoke the current
+ * End-User Session. Authenticated with end user session.
+ */
 export const revokeEndUserSessionOperation = {
   operationId: "revokeEndUserSession",
   method: "DELETE",

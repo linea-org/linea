@@ -28,6 +28,11 @@ const errors = [
   "rate_limited",
 ] as const
 
+/**
+ * Route definition for `GET /v1/user/approval-requests`. List Approval
+ * Requests assigned to the authenticated End User. Authenticated with end user
+ * session.
+ */
 export const listEndUserApprovalRequestsOperation = {
   operationId: "listEndUserApprovalRequests",
   method: "GET",
@@ -47,6 +52,11 @@ export const listEndUserApprovalRequestsOperation = {
   errors,
 } as const satisfies OperationDefinition
 
+/**
+ * Route definition for `GET /v1/user/approval-requests/{approvalRequestId}`.
+ * Get one Approval Request assigned to the authenticated End User.
+ * Authenticated with end user session.
+ */
 export const getEndUserApprovalRequestOperation = {
   operationId: "getEndUserApprovalRequest",
   method: "GET",
@@ -63,6 +73,11 @@ export const getEndUserApprovalRequestOperation = {
   errors,
 } as const satisfies OperationDefinition
 
+/**
+ * Route definition for `POST /v1/user/approval-
+ * requests/{approvalRequestId}/decisions`. Record an immutable decision for an
+ * End User's Approval Request. Authenticated with end user session.
+ */
 export const decideEndUserApprovalRequestOperation = {
   operationId: "decideEndUserApprovalRequest",
   method: "POST",

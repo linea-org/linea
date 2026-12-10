@@ -25,6 +25,11 @@ const workspaceErrors = [
   "rate_limited",
 ] as const
 
+/**
+ * Route definition for `GET /v1/workflows/{workflowId}/regression-cases`. List
+ * saved Regression Cases for a Workflow. Authenticated with workspace key
+ * (regressions:read).
+ */
 export const listRegressionCasesOperation = {
   operationId: "listRegressionCases",
   method: "GET",
@@ -43,6 +48,11 @@ export const listRegressionCasesOperation = {
   errors: workspaceErrors,
 } as const satisfies OperationDefinition
 
+/**
+ * Route definition for `POST /v1/workflows/{workflowId}/regression-cases/from-
+ * step`. Create a Regression Case from an Execution step. Authenticated with
+ * workspace session.
+ */
 export const createRegressionCaseFromStepOperation = {
   operationId: "createRegressionCaseFromStep",
   method: "POST",
@@ -59,6 +69,11 @@ export const createRegressionCaseFromStepOperation = {
   errors: workspaceErrors,
 } as const satisfies OperationDefinition
 
+/**
+ * Route definition for `POST /v1/workflows/{workflowId}/regression-cases/from-
+ * flag`. Create a Regression Case from a flagged Execution. Authenticated with
+ * workspace session.
+ */
 export const createRegressionCaseFromFlagOperation = {
   operationId: "createRegressionCaseFromFlag",
   method: "POST",
@@ -75,6 +90,11 @@ export const createRegressionCaseFromFlagOperation = {
   errors: workspaceErrors,
 } as const satisfies OperationDefinition
 
+/**
+ * Route definition for `POST /v1/workflows/{workflowId}/regression-
+ * cases/{id}/archive`. Archive a Regression Case. Authenticated with workspace
+ * session.
+ */
 export const archiveRegressionCaseOperation = {
   operationId: "archiveRegressionCase",
   method: "POST",
@@ -91,6 +111,11 @@ export const archiveRegressionCaseOperation = {
   errors: workspaceErrors,
 } as const satisfies OperationDefinition
 
+/**
+ * Route definition for `GET /v1/workflows/{workflowId}/regression-runs`. List
+ * recent Regression Runs for a Workflow. Authenticated with workspace key
+ * (regressions:read).
+ */
 export const listRegressionRunsOperation = {
   operationId: "listRegressionRuns",
   method: "GET",
@@ -109,6 +134,10 @@ export const listRegressionRunsOperation = {
   errors: workspaceErrors,
 } as const satisfies OperationDefinition
 
+/**
+ * Route definition for `POST /v1/workflows/{workflowId}/regression-runs`.
+ * Queue a Regression Run for a Workflow. Authenticated with workspace session.
+ */
 export const triggerRegressionRunOperation = {
   operationId: "triggerRegressionRun",
   method: "POST",
@@ -125,6 +154,11 @@ export const triggerRegressionRunOperation = {
   errors: workspaceErrors,
 } as const satisfies OperationDefinition
 
+/**
+ * Route definition for `GET /v1/workflows/{workflowId}/regression-runs/{id}`.
+ * Get a Regression Run and its results. Authenticated with workspace key
+ * (regressions:read).
+ */
 export const getRegressionRunOperation = {
   operationId: "getRegressionRun",
   method: "GET",

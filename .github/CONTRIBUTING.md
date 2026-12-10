@@ -94,6 +94,10 @@ pnpm test:pack
 
 `pnpm exec prettier --write <files>` fixes formatting.
 
+Every name exported from a package entry point needs a doc comment that says what it
+is and when to use it; `pnpm lint` fails on a missing or one-line restatement of the
+name. Add the comment where the export is declared.
+
 Changed a public operation? Run `pnpm generate:contracts` and commit the result
 (`docs/openapi.json` and `docs/route-reference.md` are generated; do not edit them
 by hand).

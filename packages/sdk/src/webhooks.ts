@@ -6,6 +6,11 @@ import {
   type ReceivedWebhook,
 } from "./events/received-webhook.js"
 
+/**
+ * Inputs for verifying a webhook: the raw `body` bytes, `eventId`, `timestamp`
+ * and `signature` headers, the current and previous secrets, `now` and the
+ * timestamp tolerance.
+ */
 export type VerifyWebhookOptions = {
   body: Uint8Array
   eventId: string
@@ -18,9 +23,17 @@ export type VerifyWebhookOptions = {
   timestampToleranceSeconds: number
 }
 
+/**
+ * Result of `verifyWebhookSignature`: valid with the matching secret, or
+ * invalid.
+ */
 export type WebhookSignatureVerification =
   { valid: true; secret: "current" | "previous" } | { valid: false }
 
+/**
+ * A webhook that passed verification. `envelope` is null for an event type
+ * this SDK version does not know: accept it and do nothing.
+ */
 export type VerifiedWebhook = {
   valid: true
   secret: "current" | "previous"
@@ -28,6 +41,10 @@ export type VerifiedWebhook = {
   envelope: WebhookEnvelope | null
 }
 
+/**
+ * Result of `verifyWebhook`: a `VerifiedWebhook`, or invalid with a `reason`
+ * such as `signature_invalid` or `body_invalid`.
+ */
 export type WebhookVerification =
   | VerifiedWebhook
   | {
@@ -65,6 +82,11 @@ function matches(
   return timingSafeEqual(received, expected)
 }
 
+/**
+ * Checks a webhook's HMAC-SHA256 signature and timestamp against the current
+ * secret, and the previous one during rotation. Returns which secret matched.
+ * Throws unless the tolerance is 1 to 300 seconds.
+ */
 export function verifyWebhookSignature(
   input: VerifyWebhookOptions
 ): WebhookSignatureVerification {
@@ -107,6 +129,10 @@ export function verifyWebhookSignature(
   return { valid: false }
 }
 
+/**
+ * Verifies the signature, then parses the body into a typed event. Use it in a
+ * webhook endpoint; on `valid: true`, narrow `envelope` on `type`.
+ */
 export function verifyWebhook(
   input: VerifyWebhookOptions
 ): WebhookVerification {

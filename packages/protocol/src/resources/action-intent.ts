@@ -3,6 +3,10 @@ import { paginationQuerySchema } from "../shared/pagination"
 import { timestampSchema } from "../shared/timestamp"
 import { publicRuntimeIdSchema } from "./conversation"
 
+/**
+ * Zod schema for a pending Action Intent: a side effect an Execution proposed
+ * on a Connection that still waits for approval.
+ */
 export const pendingActionIntentSchema = z.strictObject({
   id: publicRuntimeIdSchema,
   executionId: publicRuntimeIdSchema,
@@ -20,9 +24,18 @@ export const pendingActionIntentSchema = z.strictObject({
   createdAt: timestampSchema,
 })
 
+/**
+ * Zod schema for listing pending Action Intents; accepts the standard
+ * pagination query.
+ */
 export const listPendingActionIntentsQuerySchema = paginationQuerySchema
 
+/**
+ * A proposed side effect, such as a write through a Connection, held until its
+ * Approval Request is decided.
+ */
 export type PendingActionIntent = z.infer<typeof pendingActionIntentSchema>
+/** Pagination query for listing pending Action Intents. */
 export type ListPendingActionIntentsQuery = z.infer<
   typeof listPendingActionIntentsQuerySchema
 >

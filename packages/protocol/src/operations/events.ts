@@ -10,6 +10,10 @@ const eventStreamHeadersSchema = endUserSessionHeadersSchema.extend({
   "last-event-id": eventIdSchema.optional(),
 })
 
+/**
+ * Route definition for `GET /v1/user/events`. Stream resumable Environment
+ * events for the authenticated End User. Authenticated with end user session.
+ */
 export const streamEndUserEventsOperation = {
   operationId: "streamEndUserEvents",
   method: "GET",

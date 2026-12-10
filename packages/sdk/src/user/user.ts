@@ -123,6 +123,10 @@ function shouldRetryStatus(
   )
 }
 
+/**
+ * Options for `LineaUser`: the `environmentId` plus optional `baseUrl`,
+ * `fetch`, `crypto`, and durable `storage` and `proofKeys` for sessions.
+ */
 export type LineaUserOptions = {
   environmentId: string
   baseUrl?: string
@@ -132,17 +136,38 @@ export type LineaUserOptions = {
   proofKeys?: LineaUserProofKeyStore
 }
 
+/**
+ * Input to `session.startAuthorization`: the `redirectUri` the provider
+ * returns the user to.
+ */
 export type StartSessionAuthorization = { redirectUri: string }
+/**
+ * Input to `session.completeAuthorization`: the `code` and `state` from the
+ * redirect.
+ */
 export type CompleteSessionAuthorization = { code: string; state: string }
+/**
+ * The current end-user session: Environment, External Subject and when it
+ * expires.
+ */
 export type LineaUserSession = {
   environmentId: string
   externalSubjectId: string
   expiresAt: string
 }
+/**
+ * Options for `events.stream`: event filters, an abort `signal` and the delay
+ * before reconnecting.
+ */
 export type StreamEventsOptions = EventStreamQuery & {
   signal?: AbortSignal
   reconnectDelayMs?: number
 }
+/**
+ * One item from `events.stream`: connection state (`connected`,
+ * `reconnecting`), an `event`, or a `reconciled` list of Approval Requests
+ * after a reconnect.
+ */
 export type UserEventUpdate =
   | { kind: "connected" }
   | { kind: "reconnecting" }
@@ -208,6 +233,12 @@ class Events {
   }
 }
 
+/**
+ * Client for code that runs as the signed-in end user, such as a browser or
+ * app. It signs in with DPoP-bound sessions and offers Conversations,
+ * Messages, Executions, Approval Requests, Connections and an event stream.
+ * Holds no long-lived secret.
+ */
 export class LineaUser {
   readonly session: Session
   readonly conversations: Conversations

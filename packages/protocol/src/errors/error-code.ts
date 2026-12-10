@@ -1,5 +1,9 @@
 import { z } from "zod"
 
+/**
+ * Every machine-readable error code the API can return, in a stable order.
+ * Branch on these values, never on the message text.
+ */
 export const publicErrorCodes = [
   "validation_failed",
   "service_unavailable",
@@ -31,10 +35,22 @@ export const publicErrorCodes = [
   "rate_limited",
 ] as const
 
+/**
+ * Zod enum of the public error codes; use it to validate a code received from
+ * the API.
+ */
 export const publicErrorCodeSchema = z.enum(publicErrorCodes)
 
+/**
+ * Union of the machine-readable error codes in `publicErrorCodes`, for example
+ * `"rate_limited"`.
+ */
 export type PublicErrorCode = z.infer<typeof publicErrorCodeSchema>
 
+/**
+ * HTTP status the API returns for each public error code, for example
+ * `rate_limited` maps to 429.
+ */
 export const publicErrorStatuses = {
   validation_failed: 400,
   service_unavailable: 503,

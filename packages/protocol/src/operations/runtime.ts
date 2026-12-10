@@ -72,6 +72,11 @@ const endUserErrors = [
   "proof_invalid",
 ] as const
 
+/**
+ * Route definition for `POST /v1/environments/{environmentId}/subjects`.
+ * Provision or retrieve an External Subject in an Environment. Authenticated
+ * with environment key (subjects:provision).
+ */
 export const provisionEnvironmentSubjectOperation = {
   operationId: "provisionEnvironmentSubject",
   method: "POST",
@@ -88,6 +93,11 @@ export const provisionEnvironmentSubjectOperation = {
   errors: [...runtimeErrors, "external_subject_disabled", "scope_denied"],
 } as const satisfies OperationDefinition
 
+/**
+ * Route definition for `POST /v1/environments/{environmentId}/conversations`.
+ * Create an isolated Conversation for a provisioned External Subject.
+ * Authenticated with environment key (conversations:write).
+ */
 export const createEnvironmentConversationOperation = {
   operationId: "createEnvironmentConversation",
   method: "POST",
@@ -108,6 +118,11 @@ export const createEnvironmentConversationOperation = {
   ],
 } as const satisfies OperationDefinition
 
+/**
+ * Route definition for `GET /v1/environments/{environmentId}/conversations`.
+ * List Conversations visible to an Environment. Authenticated with environment
+ * key (conversations:read).
+ */
 export const listEnvironmentConversationsOperation = {
   operationId: "listEnvironmentConversations",
   method: "GET",
@@ -127,6 +142,12 @@ export const listEnvironmentConversationsOperation = {
   errors: runtimeErrors,
 } as const satisfies OperationDefinition
 
+/**
+ * Route definition for `GET
+ * /v1/environments/{environmentId}/conversations/{conversationId}`. Get one
+ * Conversation visible to an Environment. Authenticated with environment key
+ * (conversations:read).
+ */
 export const getEnvironmentConversationOperation = {
   operationId: "getEnvironmentConversation",
   method: "GET",
@@ -143,6 +164,11 @@ export const getEnvironmentConversationOperation = {
   errors: runtimeErrors,
 } as const satisfies OperationDefinition
 
+/**
+ * Route definition for `POST /v1/environments/{environmentId}/executions`.
+ * Start an Execution through an Environment workflow binding. Authenticated
+ * with environment key (executions:start).
+ */
 export const startEnvironmentExecutionOperation = {
   operationId: "startEnvironmentExecution",
   method: "POST",
@@ -159,6 +185,11 @@ export const startEnvironmentExecutionOperation = {
   errors: startErrors,
 } as const satisfies OperationDefinition
 
+/**
+ * Route definition for `GET /v1/executions/{executionId}`. Get one Execution
+ * visible to an Environment. Authenticated with environment key
+ * (executions:read).
+ */
 export const getEnvironmentExecutionOperation = {
   operationId: "getEnvironmentExecution",
   method: "GET",
@@ -175,6 +206,11 @@ export const getEnvironmentExecutionOperation = {
   errors: runtimeErrors,
 } as const satisfies OperationDefinition
 
+/**
+ * Route definition for `POST /v1/executions/{executionId}/cancel`. Cancel a
+ * cancellable Environment Execution. Authenticated with environment key
+ * (executions:cancel).
+ */
 export const cancelEnvironmentExecutionOperation = {
   operationId: "cancelEnvironmentExecution",
   method: "POST",
@@ -195,6 +231,11 @@ export const cancelEnvironmentExecutionOperation = {
   ],
 } as const satisfies OperationDefinition
 
+/**
+ * Route definition for `POST /v1/user/conversations`. Create an isolated
+ * Conversation for the authenticated End User. Authenticated with end user
+ * session.
+ */
 export const createEndUserConversationOperation = {
   operationId: "createEndUserConversation",
   method: "POST",
@@ -215,6 +256,10 @@ export const createEndUserConversationOperation = {
   ],
 } as const satisfies OperationDefinition
 
+/**
+ * Route definition for `GET /v1/user/conversations`. List Conversations owned
+ * by the authenticated End User. Authenticated with end user session.
+ */
 export const listEndUserConversationsOperation = {
   operationId: "listEndUserConversations",
   method: "GET",
@@ -234,6 +279,11 @@ export const listEndUserConversationsOperation = {
   errors: endUserErrors,
 } as const satisfies OperationDefinition
 
+/**
+ * Route definition for `GET /v1/user/conversations/{conversationId}`. Get one
+ * Conversation owned by the authenticated End User. Authenticated with end
+ * user session.
+ */
 export const getEndUserConversationOperation = {
   operationId: "getEndUserConversation",
   method: "GET",
@@ -250,6 +300,11 @@ export const getEndUserConversationOperation = {
   errors: endUserErrors,
 } as const satisfies OperationDefinition
 
+/**
+ * Route definition for `POST
+ * /v1/user/conversations/{conversationId}/messages`. Append a message to an
+ * End User's Conversation. Authenticated with end user session.
+ */
 export const createEndUserMessageOperation = {
   operationId: "createEndUserMessage",
   method: "POST",
@@ -266,6 +321,11 @@ export const createEndUserMessageOperation = {
   errors: [...endUserErrors, "idempotency_conflict"],
 } as const satisfies OperationDefinition
 
+/**
+ * Route definition for `GET /v1/user/conversations/{conversationId}/messages`.
+ * List messages in an End User's Conversation. Authenticated with end user
+ * session.
+ */
 export const listEndUserMessagesOperation = {
   operationId: "listEndUserMessages",
   method: "GET",
@@ -282,6 +342,10 @@ export const listEndUserMessagesOperation = {
   errors: endUserErrors,
 } as const satisfies OperationDefinition
 
+/**
+ * Route definition for `POST /v1/user/executions`. Start an Execution for the
+ * authenticated End User. Authenticated with end user session.
+ */
 export const startEndUserExecutionOperation = {
   operationId: "startEndUserExecution",
   method: "POST",
@@ -303,6 +367,11 @@ export const startEndUserExecutionOperation = {
   ],
 } as const satisfies OperationDefinition
 
+/**
+ * Route definition for `GET /v1/user/executions/{executionId}`. Get one
+ * Execution owned by the authenticated End User. Authenticated with end user
+ * session.
+ */
 export const getEndUserExecutionOperation = {
   operationId: "getEndUserExecution",
   method: "GET",

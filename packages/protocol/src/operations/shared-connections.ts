@@ -9,6 +9,11 @@ import {
 } from "../resources/shared-connection"
 import type { OperationDefinition } from "./operation"
 const emptySchema = z.strictObject({})
+/**
+ * Route definition for `GET /v1/environments/{environmentId}/connections`.
+ * List shared Environment Connections. Authenticated with workspace key
+ * (connections:admin).
+ */
 export const listEnvironmentConnectionsOperation = {
   operationId: "listEnvironmentConnections",
   method: "GET",
@@ -31,6 +36,12 @@ export const listEnvironmentConnectionsOperation = {
   ],
 } as const satisfies OperationDefinition
 
+/**
+ * Route definition for `POST
+ * /v1/environments/{environmentId}/connections/github-installations`.
+ * Administer shared Connection authority. Authenticated with workspace
+ * session.
+ */
 export const createGithubInstallationConnectionOperation = {
   operationId: "createGithubInstallationConnection",
   method: "POST",
@@ -52,6 +63,12 @@ export const createGithubInstallationConnectionOperation = {
   ],
 } as const satisfies OperationDefinition
 
+/**
+ * Route definition for `GET
+ * /v1/environments/{environmentId}/connections/{connectionId}/authorities`.
+ * Inspect shared Connection requester grants and reviewer assignments.
+ * Authenticated with workspace key (connections:admin).
+ */
 export const getConnectionAuthoritiesOperation = {
   operationId: "getConnectionAuthorities",
   method: "GET",
@@ -74,6 +91,12 @@ export const getConnectionAuthoritiesOperation = {
   ],
 } as const satisfies OperationDefinition
 
+/**
+ * Route definition for `POST
+ * /v1/environments/{environmentId}/connections/{connectionId}/access-grants`.
+ * Administer shared Connection authority. Authenticated with workspace key
+ * (connections:admin).
+ */
 export const grantConnectionAccessOperation = {
   operationId: "grantConnectionAccess",
   method: "POST",
@@ -96,6 +119,12 @@ export const grantConnectionAccessOperation = {
   ],
 } as const satisfies OperationDefinition
 
+/**
+ * Route definition for `DELETE
+ * /v1/environments/{environmentId}/connections/{connectionId}/access-
+ * grants/{authorizationId}`. Administer shared Connection authority.
+ * Authenticated with workspace session.
+ */
 export const revokeConnectionAccessOperation = {
   operationId: "revokeConnectionAccess",
   method: "DELETE",
@@ -121,6 +150,12 @@ export const revokeConnectionAccessOperation = {
   ],
 } as const satisfies OperationDefinition
 
+/**
+ * Route definition for `POST
+ * /v1/environments/{environmentId}/connections/{connectionId}/reviewer-
+ * assignments`. Administer shared Connection authority. Authenticated with
+ * workspace session.
+ */
 export const assignConnectionReviewerOperation = {
   operationId: "assignConnectionReviewer",
   method: "POST",
@@ -142,6 +177,12 @@ export const assignConnectionReviewerOperation = {
   ],
 } as const satisfies OperationDefinition
 
+/**
+ * Route definition for `DELETE
+ * /v1/environments/{environmentId}/connections/{connectionId}/reviewer-
+ * assignments/{authorizationId}`. Administer shared Connection authority.
+ * Authenticated with workspace session.
+ */
 export const revokeConnectionReviewerOperation = {
   operationId: "revokeConnectionReviewer",
   method: "DELETE",
@@ -167,6 +208,11 @@ export const revokeConnectionReviewerOperation = {
   ],
 } as const satisfies OperationDefinition
 
+/**
+ * Route definition for `DELETE
+ * /v1/environments/{environmentId}/connections/{connectionId}`. Administer
+ * shared Connection authority. Authenticated with workspace session.
+ */
 export const revokeSharedConnectionOperation = {
   operationId: "revokeSharedConnection",
   method: "DELETE",

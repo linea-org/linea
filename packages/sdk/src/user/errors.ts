@@ -1,6 +1,10 @@
 import type { PublicErrorCode } from "@linealabs/protocol/errors"
 import { LineaError, networkErrorMessage } from "../http/errors.js"
 
+/**
+ * Thrown for a non-2xx API response to an end-user call. Branch on `code`;
+ * `status` and `retryAfter` come from the response.
+ */
 export class LineaUserApiError extends LineaError {
   readonly code: PublicErrorCode
   readonly status: number
@@ -38,6 +42,10 @@ export class LineaUserNetworkError extends LineaError {
   }
 }
 
+/**
+ * Thrown when an end-user response does not match the protocol schema. `cause`
+ * holds the validation failure.
+ */
 export class LineaUserProtocolError extends LineaError {
   readonly endpoint: string
   override readonly cause: unknown
@@ -50,6 +58,10 @@ export class LineaUserProtocolError extends LineaError {
   }
 }
 
+/**
+ * Thrown when there is no usable end-user session. `session_expired` means
+ * sign in again; `session_unavailable` means no session is stored.
+ */
 export class LineaUserSessionError extends LineaError {
   readonly code: "session_expired" | "session_unavailable"
 

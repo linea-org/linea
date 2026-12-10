@@ -6,13 +6,25 @@ import type { ListApprovalRequestsQuery } from "@linealabs/protocol/resources"
 import type { ApprovalRequest } from "@linealabs/sdk/user"
 import { useLineaUser } from "../provider/linea-user-provider.js"
 
+/**
+ * Health of the live Approval Request feed: `loading`, `ready`, `reconnecting`
+ * or `error`.
+ */
 export type ApprovalRequestsConnection =
   "loading" | "ready" | "reconnecting" | "error"
 
+/**
+ * Options for `useApprovalRequests`; `conversationId` limits the feed to one
+ * Conversation.
+ */
 export type ApprovalRequestsOptions = {
   conversationId?: string
 }
 
+/**
+ * Value returned by `useApprovalRequests`: all `requests`, the `pending` ones,
+ * the feed's `connection` state, the last `error` and `refresh()`.
+ */
 export type ApprovalRequestsState = {
   requests: ApprovalRequest[]
   pending: ApprovalRequest[]
@@ -36,6 +48,11 @@ function mergeRequests(
   return ordered([...byId.values()])
 }
 
+/**
+ * Keeps a live, ordered list of the end user's Approval Requests, updating
+ * from the event stream and reconciling after a reconnect. Render `pending` to
+ * ask for decisions.
+ */
 export function useApprovalRequests(
   options: ApprovalRequestsOptions = {}
 ): ApprovalRequestsState {

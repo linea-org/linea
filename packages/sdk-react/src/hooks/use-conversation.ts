@@ -9,6 +9,11 @@ import type {
 } from "@linealabs/sdk/user"
 import { useLineaUser } from "../provider/linea-user-provider.js"
 
+/**
+ * Value returned by `useConversation`: the Conversation and its Messages,
+ * loading and sending flags, the last `error`, `refresh()` and
+ * `sendMessage()`.
+ */
 export type ConversationState = {
   conversation: Conversation | undefined
   messages: Message[]
@@ -34,6 +39,10 @@ async function listAllMessages(
   return [...page.data, ...rest]
 }
 
+/**
+ * Loads a Conversation and all its Messages, and sends new ones. `const {
+ * messages, sendMessage } = useConversation(id)`.
+ */
 export function useConversation(conversationId: string): ConversationState {
   const client = useLineaUser()
   const generation = useRef(0)

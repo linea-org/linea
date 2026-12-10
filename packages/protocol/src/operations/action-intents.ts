@@ -7,6 +7,11 @@ import {
 } from "../resources/action-intent"
 import type { OperationDefinition } from "./operation"
 
+/**
+ * Route definition for `GET /v1/user/action-intents`. List pending Action
+ * Intents owned by the authenticated End User. Authenticated with end user
+ * session.
+ */
 export const listPendingActionIntentsOperation = {
   operationId: "listPendingActionIntents",
   method: "GET",

@@ -4,6 +4,12 @@ import { createSharedEslintConfig, globals } from "@linealabs/config/eslint"
 
 export default createSharedEslintConfig({
   ignores: ["eslint.config.js", "dist/**", "test/*.mjs"],
+  publicEntryPoints: [
+    "src/index.ts",
+    "src/user.ts",
+    "src/server.ts",
+    "src/webhooks.ts",
+  ],
   globals: {
     ...globals.node,
     ...globals.browser,

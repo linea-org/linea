@@ -31,6 +31,11 @@ const errors = [
   "resource_not_found",
 ] as const
 
+/**
+ * Route definition for `POST /v1/user/connections/authorizations`. Start
+ * provider authorization for an End User's Connection. Authenticated with end
+ * user session.
+ */
 export const startConnectionAuthorizationOperation = {
   operationId: "startConnectionAuthorization",
   method: "POST",
@@ -56,6 +61,10 @@ export const startConnectionAuthorizationOperation = {
   ],
 } as const satisfies OperationDefinition
 
+/**
+ * Route definition for `GET /v1/user/connections`. List the End User's
+ * Environment-scoped Connections. Authenticated with end user session.
+ */
 export const listConnectionsOperation = {
   operationId: "listConnections",
   method: "GET",
@@ -72,6 +81,11 @@ export const listConnectionsOperation = {
   errors,
 } as const satisfies OperationDefinition
 
+/**
+ * Route definition for `GET
+ * /v1/user/connections/authorizations/{authorizationId}`. Inspect the bounded
+ * result of provider authorization. Authenticated with end user session.
+ */
 export const getConnectionAuthorizationOperation = {
   operationId: "getConnectionAuthorization",
   method: "GET",
@@ -88,6 +102,11 @@ export const getConnectionAuthorizationOperation = {
   errors,
 } as const satisfies OperationDefinition
 
+/**
+ * Route definition for `GET /v1/user/connections/{connectionId}`. Inspect one
+ * End User Connection without provider credentials. Authenticated with end
+ * user session.
+ */
 export const getConnectionOperation = {
   operationId: "getConnection",
   method: "GET",
@@ -104,6 +123,12 @@ export const getConnectionOperation = {
   errors,
 } as const satisfies OperationDefinition
 
+/**
+ * Route definition for `POST
+ * /v1/user/connections/{connectionId}/authorizations`. Start explicit provider
+ * authorization for a Connection scope upgrade or reauthorization.
+ * Authenticated with end user session.
+ */
 export const startConnectionScopeUpgradeOperation = {
   operationId: "startConnectionScopeUpgrade",
   method: "POST",
@@ -125,6 +150,11 @@ export const startConnectionScopeUpgradeOperation = {
   ],
 } as const satisfies OperationDefinition
 
+/**
+ * Route definition for `GET /v1/user/connections/{connectionId}/uses`. List
+ * recent redacted terminal uses of one Connection. Authenticated with end user
+ * session.
+ */
 export const listConnectionUsesOperation = {
   operationId: "listConnectionUses",
   method: "GET",
@@ -141,6 +171,11 @@ export const listConnectionUsesOperation = {
   errors: [...errors, "rate_limited"],
 } as const satisfies OperationDefinition
 
+/**
+ * Route definition for `DELETE /v1/user/connections/{connectionId}`. Revoke
+ * one End User Connection and remove its active credential. Authenticated with
+ * end user session.
+ */
 export const revokeConnectionOperation = {
   operationId: "revokeConnection",
   method: "DELETE",
@@ -157,6 +192,12 @@ export const revokeConnectionOperation = {
   errors: [...errors, "service_unavailable"],
 } as const satisfies OperationDefinition
 
+/**
+ * Route definition for `POST
+ * /v1/user/connections/authorizations/{authorizationId}/launch`. Bind provider
+ * authorization to the initiating browser and session. Authenticated with end
+ * user session.
+ */
 export const launchConnectionAuthorizationOperation = {
   operationId: "launchConnectionAuthorization",
   method: "POST",

@@ -12,6 +12,7 @@ import { Signals } from "./workspace/signals.js"
 import { Workflows } from "./workspace/workflows.js"
 import { workspaceRequest } from "./workspace/workspace-request.js"
 
+/** Options for `Linea`: a workspace `apiKey` and an optional `baseUrl`. */
 export type LineaOptions = ServerOnlyOptions & {
   /** A workspace API key (`lin_...`) from Settings → API keys. */
   apiKey: string

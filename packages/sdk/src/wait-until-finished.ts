@@ -3,6 +3,10 @@ import { abortReason, sleep } from "./http/request-control.js"
 
 const finishedStatuses = new Set(["succeeded", "failed", "cancelled"])
 
+/**
+ * Polling options for `executions.wait`: `intervalMs` (default 1000),
+ * `timeoutMs` (default 300000) and an abort `signal`.
+ */
 export type WaitOptions = {
   /** Milliseconds between polls. Defaults to 1000. */
   intervalMs?: number

@@ -25,6 +25,11 @@ export interface UserStateStore {
   save(state: StoredUserState): Promise<void>
 }
 
+/**
+ * Minimal async key-value store `LineaUser` uses to keep session state between
+ * page loads. Implement `getItem`, `setItem` and `removeItem` over your
+ * platform's storage.
+ */
 export interface LineaUserStorage {
   getItem(key: string): Promise<string | null>
   setItem(key: string, value: string): Promise<void>

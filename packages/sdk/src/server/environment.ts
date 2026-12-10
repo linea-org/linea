@@ -45,6 +45,10 @@ const listReceivedDeliveries = {
   },
 }
 
+/**
+ * Options for `LineaEnvironment`: the `environmentId`, an
+ * `environmentKey(...)` credential and an optional `baseUrl`.
+ */
 export type LineaEnvironmentOptions = ServerOnlyOptions & {
   environmentId: string
   environmentKey: EnvironmentKey
@@ -194,6 +198,12 @@ class AuditEvents {
   }
 }
 
+/**
+ * Server-side client for one Environment, authenticated with an Environment
+ * key. Use it from your backend to provision subjects, open Conversations,
+ * start and wait for Executions, and read webhook deliveries and audit events.
+ * Never ship the key to a browser.
+ */
 export class LineaEnvironment {
   readonly subjects: Subjects
   readonly conversations: Conversations
