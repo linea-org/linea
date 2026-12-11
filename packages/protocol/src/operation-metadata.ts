@@ -302,6 +302,18 @@ export const operationMetadata = {
     events: none,
     sdk: userSdk("session.completeAuthorization"),
   },
+  refreshEndUserSession: {
+    impact: "write_reversible",
+    purpose:
+      "Replace the current End-User Session with a new one on the same proof key. Allowed only while the current session is valid; when the API refuses, the End User signs in again.",
+    caller: userCaller,
+    idempotency:
+      "None. The refreshed token is replaced on each call, so a repeated call with the old token is refused.",
+    rateLimit: platformProtection,
+    pagination: none,
+    events: none,
+    sdk: userSdk("session.refresh"),
+  },
   revokeEndUserSession: {
     impact: "write_irreversible",
     purpose: "Revoke the current End-User Session.",

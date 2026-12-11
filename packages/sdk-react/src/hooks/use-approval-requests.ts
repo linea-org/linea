@@ -5,6 +5,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import type { ListApprovalRequestsQuery } from "@linealabs/protocol/resources"
 import type { ApprovalRequest } from "@linealabs/sdk/user"
 import { useLineaUser } from "../provider/linea-user-provider.js"
+import { useSessionRefresh } from "./use-session-refresh.js"
 
 /**
  * How the live Approval Request feed is doing: `loading`, `ready`,
@@ -213,6 +214,12 @@ export function useApprovalRequests(
       controller.abort()
     }
   }, [client, options.conversationId, reconcile, refresh, replaceRequests])
+  // A refused refresh ends the session: show the same error a call would, so the app asks the
+  // user to sign in again.
+  useSessionRefresh(client, (cause) => {
+    setError(cause)
+    setConnection("error")
+  })
   const pending = useMemo(
     () => requests.filter((request) => request.status === "pending"),
     [requests]

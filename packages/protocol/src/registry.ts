@@ -22,6 +22,7 @@ import { streamEndUserEventsOperation } from "./operations/events"
 import {
   createEndUserSessionOperation,
   exchangeEndUserAuthorizationOperation,
+  refreshEndUserSessionOperation,
   revokeEndUserSessionOperation,
   startEndUserAuthorizationOperation,
 } from "./operations/user-sessions"
@@ -198,6 +199,10 @@ export const operationRegistry = createOperationRegistry([
   registerOperation(
     createEndUserSessionOperation,
     operationMetadata.createEndUserSession
+  ),
+  registerOperation(
+    refreshEndUserSessionOperation,
+    operationMetadata.refreshEndUserSession
   ),
   registerOperation(
     revokeEndUserSessionOperation,

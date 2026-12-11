@@ -102,6 +102,42 @@ export const createEndUserSessionOperation = {
 } as const satisfies OperationDefinition
 
 /**
+ * Swaps the current session for a new one on the same DPoP key.
+ *
+ * `POST /v1/user-sessions/current/refresh`
+ *
+ * Needs an end-user session that has not expired. The response is a new
+ * credential, like {@link createEndUserSessionOperation}'s; the old token
+ * stops working. A session cannot be refreshed forever: when the server
+ * refuses, the user signs in again. In the SDK: `session.refresh` on
+ * `LineaUser`.
+ */
+export const refreshEndUserSessionOperation = {
+  operationId: "refreshEndUserSession",
+  method: "POST",
+  path: "/v1/user-sessions/current/refresh",
+  plane: "end_user",
+  auth: { kind: "end_user_session", scopes: [] },
+  request: {
+    path: emptySchema,
+    query: emptySchema,
+    headers: endUserSessionHeadersSchema,
+    body: z.undefined(),
+  },
+  response: { status: 200, body: endUserSessionCredentialSchema },
+  errors: [
+    "validation_failed",
+    "authentication_failed",
+    "session_expired",
+    "session_revoked",
+    "session_rotated",
+    "session_refresh_limit_reached",
+    "proof_invalid",
+    "rate_limited",
+  ],
+} as const satisfies OperationDefinition
+
+/**
  * Signs the end user out by revoking the current session.
  *
  * `DELETE /v1/user-sessions/current`

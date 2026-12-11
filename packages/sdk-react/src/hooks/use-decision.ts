@@ -6,6 +6,7 @@ import type {
   DecideApprovalRequest,
 } from "@linealabs/sdk/user"
 import { useLineaUser } from "../provider/linea-user-provider.js"
+import { useSessionRefresh } from "./use-session-refresh.js"
 
 /**
  * What {@link useDecision} returns: `decide`, the ids of requests with a call
@@ -81,6 +82,7 @@ export function useDecision(): DecisionState {
     },
     [client]
   )
+  useSessionRefresh(client, setError)
   const reset = useCallback(() => setError(undefined), [])
   return {
     decide,

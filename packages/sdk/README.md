@@ -114,6 +114,30 @@ are not available on `globalThis`.
 opaque token or proof key. Expired, revoked, or terminally rejected sessions
 are removed with their proof key. Call `session.revoke()` for explicit sign-out.
 
+### Refreshing a session
+
+A session is short-lived. `session.refresh()` swaps it for a new one on the same
+proof key, so a user who stays active is not sent back through sign-in:
+
+```ts
+const session = await client.session.get()
+if (session && Date.parse(session.expiresAt) - Date.now() < 60_000) {
+  await client.session.refresh()
+}
+```
+
+The new token, nonce, and expiry replace the old ones in a single storage
+write, and callers that overlap share one request. Refresh only works while the
+current session is still valid; an expired session cannot be refreshed. The
+API also limits how long one sign-in can be extended. When it refuses a refresh
+(the session was revoked, was already replaced, or has reached that limit), the
+SDK removes the session and rejects with a `LineaUserSessionError` whose `code`
+is `session_expired`; its `cause` is the API error. Send the user back through
+sign-in. A refresh is never retried: a dropped connection rejects with
+`LineaUserNetworkError` and keeps the session. If the API had already replaced
+the token, the next refresh is refused and the user signs in again.
+`@linealabs/sdk-react` calls `session.refresh()` for you, see its README.
+
 `events.stream()` uses authenticated streaming fetch, resumes with
 `Last-Event-ID`, and emits `{ kind: "reconciled" }` after an expired cursor.
 Replace the relevant local approval snapshot with that authoritative list
