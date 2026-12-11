@@ -43,8 +43,10 @@ export function useDecision(): DecisionState {
     string[]
   >([])
   const [error, setError] = useState<unknown>()
+  const watchSession = useSessionRefresh(client, setError)
   const decide = useCallback(
     async (approvalRequestId: string, input: DecideApprovalRequest) => {
+      watchSession()
       const decisionSequence = ++latestDecision.current
       pendingCounts.current.set(
         approvalRequestId,
@@ -80,9 +82,8 @@ export function useDecision(): DecisionState {
         setPendingApprovalRequestIds([...pendingCounts.current.keys()])
       }
     },
-    [client]
+    [client, watchSession]
   )
-  useSessionRefresh(client, setError)
   const reset = useCallback(() => setError(undefined), [])
   return {
     decide,

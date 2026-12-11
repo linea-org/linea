@@ -859,7 +859,7 @@ export class LineaUser {
     } catch (readError) {
       return this.retryAfterNetworkError(readError, request, consume, state)
     }
-    await this.clearTerminalSession(error.code, session.proofKeyId)
+    await this.clearTerminalSession(error.code, session)
     throw error
   }
 
@@ -930,10 +930,11 @@ export class LineaUser {
 
   private async clearTerminalSession(
     code: PublicErrorCode,
-    proofKeyId: string
+    session: StoredUserSession
   ): Promise<void> {
     if (!isTerminalSessionCode(code)) return
-    await this.clearSession(proofKeyId)
+    // The refusal is about the token that was sent: a refresh may have replaced it since.
+    await this.clearSession(session.proofKeyId, session.accessToken)
   }
 
   private updateNonce(dpopNonce: string, proofKeyId: string): Promise<void> {
@@ -947,10 +948,20 @@ export class LineaUser {
     })
   }
 
-  private clearSession(proofKeyId: string): Promise<void> {
+  private clearSession(
+    proofKeyId: string,
+    onlyIfToken?: string
+  ): Promise<void> {
     return this.mutateState(async () => {
       const state = await this.state()
       if (state.session?.proofKeyId === proofKeyId) {
+        // A newer token on the same key is a live session: leave it, and its key, alone.
+        if (
+          onlyIfToken !== undefined &&
+          state.session.accessToken !== onlyIfToken
+        ) {
+          return
+        }
         await this.saveState({ ...state, session: undefined })
       }
       await this.proofKeys.remove(proofKeyId)

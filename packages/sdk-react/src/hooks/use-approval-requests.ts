@@ -143,7 +143,15 @@ export function useApprovalRequests(
     },
     [client, loadPending, replaceRequests]
   )
+  // A refused refresh ends the session: show the same error a call would, so the app asks the
+  // user to sign in again.
+  const watchSession = useSessionRefresh(client, (cause) => {
+    setError(cause)
+    setConnection("error")
+  })
   const refresh = useCallback(async () => {
+    // Every poll and reconnect also notices a session that was signed in after the hook mounted.
+    watchSession()
     const currentGeneration = ++generation.current
     setError(undefined)
     try {
@@ -154,7 +162,7 @@ export function useApprovalRequests(
       setError(cause)
       setConnection("error")
     }
-  }, [reconcile])
+  }, [reconcile, watchSession])
   useEffect(() => {
     const controller = new AbortController()
     let active = true
@@ -214,12 +222,6 @@ export function useApprovalRequests(
       controller.abort()
     }
   }, [client, options.conversationId, reconcile, refresh, replaceRequests])
-  // A refused refresh ends the session: show the same error a call would, so the app asks the
-  // user to sign in again.
-  useSessionRefresh(client, (cause) => {
-    setError(cause)
-    setConnection("error")
-  })
   const pending = useMemo(
     () => requests.filter((request) => request.status === "pending"),
     [requests]

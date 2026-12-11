@@ -9,8 +9,15 @@ import {
   useDecision,
 } from "../src/index.js"
 import { authenticatedClient } from "./authenticated-client.js"
+import { approvalRequestId } from "./fixtures.js"
 import { memoryPlatform } from "./memory-platform.js"
-import { apiBaseUrl, environmentId, server, sessionNonce } from "./server.js"
+import {
+  apiBaseUrl,
+  authorizationState,
+  environmentId,
+  server,
+  sessionNonce,
+} from "./server.js"
 
 const refreshUrl = `${apiBaseUrl}/v1/user-sessions/current/refresh`
 const farExpiry = "2099-01-01T00:00:00.000Z"
@@ -23,23 +30,46 @@ function wrapperFor(client: LineaUser) {
   }
 }
 
-// A client whose session ends `remainingMs` from now.
-function clientExpiringIn(remainingMs: number): Promise<LineaUser> {
-  return authenticatedClient((input) => {
-    const url = input instanceof Request ? input.url : input.toString()
-    if (url !== `${apiBaseUrl}/v1/user-sessions`) return undefined
-    return Promise.resolve(
-      HttpResponse.json(
-        {
-          accessToken: `lnu_${"a".repeat(32)}`,
-          tokenType: "DPoP",
-          dpopNonce: sessionNonce,
-          expiresAt: new Date(Date.now() + remainingMs).toISOString(),
-        },
-        { status: 201, headers: { "DPoP-Nonce": sessionNonce } }
-      )
-    )
+// A client, not yet signed in, whose session will end `remainingMs` after it is created.
+function signedOutClient(remainingMs: number): LineaUser {
+  return new LineaUser({
+    environmentId,
+    baseUrl: apiBaseUrl,
+    ...memoryPlatform(),
+    fetch: (input, init) => {
+      const url = input instanceof Request ? input.url : input.toString()
+      if (url === `${apiBaseUrl}/v1/user-sessions`) {
+        return Promise.resolve(
+          HttpResponse.json(
+            {
+              accessToken: `lnu_${"a".repeat(32)}`,
+              tokenType: "DPoP",
+              dpopNonce: sessionNonce,
+              expiresAt: new Date(Date.now() + remainingMs).toISOString(),
+            },
+            { status: 201, headers: { "DPoP-Nonce": sessionNonce } }
+          )
+        )
+      }
+      return fetch(input, { ...init, signal: undefined })
+    },
   })
+}
+
+async function signIn(client: LineaUser): Promise<void> {
+  await client.session.startAuthorization({
+    redirectUri: "https://app.example/callback",
+  })
+  await client.session.completeAuthorization({
+    code: "provider-authorization-code",
+    state: authorizationState,
+  })
+}
+
+async function clientExpiringIn(remainingMs: number): Promise<LineaUser> {
+  const client = signedOutClient(remainingMs)
+  await signIn(client)
+  return client
 }
 
 function serveFeed(): void {
@@ -127,6 +157,69 @@ describe("session refresh in the hooks", () => {
     await waitFor(() => expect(result.current.connection).toBe("error"))
     await quiet(100)
     expect(refresh.calls()).toBe(0)
+  })
+
+  it("starts refreshing a session that was signed in after the hook mounted", async () => {
+    serveFeed()
+    const refresh = serveRefresh()
+    const client = signedOutClient(30_000)
+    const { result } = renderHook(() => useApprovalRequests(), {
+      wrapper: wrapperFor(client),
+    })
+    await waitFor(() => expect(result.current.connection).toBe("error"))
+    await quiet(100)
+    expect(refresh.calls()).toBe(0)
+    await signIn(client)
+    await result.current.refresh()
+    await waitFor(() => expect(refresh.calls()).toBe(1))
+  })
+
+  it("starts refreshing for a decision hook once someone has signed in", async () => {
+    server.use(
+      http.post(
+        `${apiBaseUrl}/v1/user/approval-requests/${approvalRequestId}/decisions`,
+        () =>
+          HttpResponse.json(
+            {
+              id: "60000000-0000-4000-8000-000000000006",
+              outcome: "approved",
+              reason: "human",
+              comment: null,
+              decidedAt: "2026-09-18T12:02:00.000Z",
+            },
+            { status: 201 }
+          )
+      )
+    )
+    const refresh = serveRefresh()
+    const client = signedOutClient(30_000)
+    const { result } = renderHook(() => useDecision(), {
+      wrapper: wrapperFor(client),
+    })
+    await quiet(100)
+    await signIn(client)
+    await result.current.decide(approvalRequestId, { decision: "approved" })
+    await waitFor(() => expect(refresh.calls()).toBe(1))
+  })
+
+  it("tries a session only once, even when asked to look again", async () => {
+    serveFeed()
+    let calls = 0
+    server.use(
+      http.post(refreshUrl, () => {
+        calls += 1
+        return HttpResponse.error()
+      })
+    )
+    const client = await clientExpiringIn(30_000)
+    const { result } = renderHook(() => useApprovalRequests(), {
+      wrapper: wrapperFor(client),
+    })
+    await waitFor(() => expect(calls).toBe(1))
+    await quiet(100)
+    await result.current.refresh()
+    await quiet(100)
+    expect(calls).toBe(1)
   })
 
   it("stops waiting to refresh when the component unmounts", async () => {

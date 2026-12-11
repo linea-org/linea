@@ -1993,6 +1993,33 @@ describe("end-user session refresh", () => {
     await expect(client.session.get()).resolves.toBeUndefined()
   })
 
+  it("keeps the refreshed session when a request sent before it is refused late", async () => {
+    const platform = await reactNativePlatform()
+    const remove = vi.fn((id: string) => platform.proofKeys.remove(id))
+    const lateResponse = deferred<Response>()
+    const lateSent = deferred<void>()
+    const { client } = await authenticatedClient(
+      (path) => {
+        if (path === refreshPath) return refreshed()
+        lateSent.resolve()
+        return lateResponse.promise
+      },
+      {
+        storage: platform.storage,
+        proofKeys: { ...platform.proofKeys, remove },
+      }
+    )
+    const late = client.conversations.list()
+    await lateSent.promise
+    await client.session.refresh()
+    lateResponse.resolve(apiError("session_expired", 401))
+    await expect(late).rejects.toMatchObject({ code: "session_expired" })
+    await expect(client.session.get()).resolves.toMatchObject({
+      expiresAt: rotatedExpiry,
+    })
+    expect(remove).not.toHaveBeenCalled()
+  })
+
   it("rejects a refresh response that is not a credential", async () => {
     const { client } = await authenticatedClient(() =>
       jsonResponse({ accessToken: "nope" })
