@@ -102,6 +102,11 @@ Changed a public operation? Run `pnpm generate:contracts` and commit the result
 (`docs/openapi.json` and `docs/route-reference.md` are generated; do not edit them
 by hand).
 
+A new operation must declare an `impact` in `packages/protocol/src/operation-metadata.ts`:
+`read` (changes nothing), `write_reversible` (the API or an expiry can undo it) or
+`write_irreversible` (anything else). When unsure, choose `write_irreversible`.
+Registration and `pnpm check:contracts` fail without one.
+
 A pull request that breaks the public API fails a check. If it has to, say why and
 ask for the label `breaking`. What counts as breaking, and how features are
 deprecated, is in [docs/versioning.md](../docs/versioning.md).

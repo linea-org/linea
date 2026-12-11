@@ -25,6 +25,7 @@ export type {
 } from "./proof-key-store.js"
 export type { LineaUserStorage } from "./state-store.js"
 export type {
+  ApprovalDecidedBy,
   ApprovalDecision,
   ApprovalRequest,
   Connection,

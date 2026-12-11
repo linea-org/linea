@@ -4,7 +4,7 @@ import { format, resolveConfig } from "prettier"
 import ts from "typescript"
 import { z } from "zod"
 import { publicErrorStatuses } from "../dist/errors.js"
-import { operationRegistry } from "../dist/operations.js"
+import { operationImpacts, operationRegistry } from "../dist/operations.js"
 
 const repository = resolve(import.meta.dirname, "../../..")
 const openapiPath = resolve(repository, "docs/openapi.json")
@@ -171,6 +171,7 @@ function openapiOperation(operation, definitions) {
       ),
     ],
     responses,
+    "x-linea-impact": operation.impact,
     "x-linea-idempotency": operation.idempotency,
     "x-linea-rate-limit": operation.rateLimit,
     "x-linea-sdk": operation.sdk,
@@ -339,6 +340,7 @@ ${operation.purpose}
 - Caller plane: \`${operation.plane}\`
 - Intended caller: ${operation.caller}
 - Authentication: ${authentication(operation)}
+- Impact: \`${operation.impact}\`
 - Method and path: \`${operation.method} ${operation.path}\`
 - Idempotency: ${operation.idempotency}
 - Rate limits: ${operation.rateLimit}
@@ -430,6 +432,12 @@ function assertDocumentation(operation, documented, routes) {
   if (!documented.has(operation.operationId)) {
     throw new Error(`${operation.operationId} lacks an OpenAPI entry`)
   }
+  if (!operationImpacts.includes(operation.impact)) {
+    throw new Error(`${operation.operationId} lacks a valid impact class`)
+  }
+  if (documented.get(operation.operationId) !== operation.impact) {
+    throw new Error(`${operation.operationId} has a stale OpenAPI impact`)
+  }
   if (!routes.includes(`<!-- operation:${operation.operationId} -->`)) {
     throw new Error(`${operation.operationId} lacks a route-reference entry`)
   }
@@ -482,9 +490,12 @@ function assertSdk(operation) {
 
 function assertCoverage(openapi, routes) {
   const openapiDocument = JSON.parse(openapi)
-  const documented = new Set(
+  const documented = new Map(
     Object.values(openapiDocument.paths).flatMap((path) =>
-      Object.values(path).map((operation) => operation.operationId)
+      Object.values(path).map((operation) => [
+        operation.operationId,
+        operation["x-linea-impact"],
+      ])
     )
   )
   for (const operation of operationRegistry) {

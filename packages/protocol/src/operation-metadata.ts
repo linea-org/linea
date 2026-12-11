@@ -45,6 +45,7 @@ function workspaceSdk(method: string): OperationSdkCoverage {
 
 export const operationMetadata = {
   listEnvironmentConnections: {
+    impact: "read",
     purpose: "List shared Environment Connections.",
     caller: workspaceKeyOrSessionCaller,
     idempotency: "None.",
@@ -58,6 +59,7 @@ export const operationMetadata = {
     },
   },
   createGithubInstallationConnection: {
+    impact: "write_reversible",
     purpose: "Administer shared Connection authority.",
     caller: "A workspace administrator with an Operator session.",
     idempotency:
@@ -71,6 +73,7 @@ export const operationMetadata = {
     },
   },
   getConnectionAuthorities: {
+    impact: "read",
     purpose:
       "Inspect shared Connection requester grants and reviewer assignments.",
     caller: workspaceKeyOrSessionCaller,
@@ -85,6 +88,7 @@ export const operationMetadata = {
     },
   },
   grantConnectionAccess: {
+    impact: "write_reversible",
     purpose: "Administer shared Connection authority.",
     caller: workspaceKeyOrSessionCaller,
     idempotency:
@@ -99,6 +103,7 @@ export const operationMetadata = {
     },
   },
   revokeConnectionAccess: {
+    impact: "write_irreversible",
     purpose: "Administer shared Connection authority.",
     caller: "A workspace administrator with an Operator session.",
     idempotency:
@@ -112,6 +117,7 @@ export const operationMetadata = {
     },
   },
   assignConnectionReviewer: {
+    impact: "write_reversible",
     purpose: "Administer shared Connection authority.",
     caller: "A workspace administrator with an Operator session.",
     idempotency:
@@ -125,6 +131,7 @@ export const operationMetadata = {
     },
   },
   revokeConnectionReviewer: {
+    impact: "write_irreversible",
     purpose: "Administer shared Connection authority.",
     caller: "A workspace administrator with an Operator session.",
     idempotency:
@@ -138,6 +145,7 @@ export const operationMetadata = {
     },
   },
   revokeSharedConnection: {
+    impact: "write_irreversible",
     purpose: "Administer shared Connection authority.",
     caller: "A workspace administrator with an Operator session.",
     idempotency:
@@ -151,6 +159,7 @@ export const operationMetadata = {
     },
   },
   listEnvironmentConnectorAuditEvents: {
+    impact: "read",
     purpose: "List redacted connector audit events for one Environment.",
     caller: environmentCaller,
     idempotency: none,
@@ -160,6 +169,7 @@ export const operationMetadata = {
     sdk: environmentSdk("auditEvents.list"),
   },
   listWorkspaceConnectorAuditEvents: {
+    impact: "read",
     purpose: "List redacted connector audit events for one workspace.",
     caller: workspaceCaller,
     idempotency: none,
@@ -169,6 +179,7 @@ export const operationMetadata = {
     sdk: workspaceSdk("auditEvents.list"),
   },
   listEndUserConnectorAuditEvents: {
+    impact: "read",
     purpose: "List connector audit events owned by the authenticated End User.",
     caller: userCaller,
     idempotency: none,
@@ -178,6 +189,7 @@ export const operationMetadata = {
     sdk: userSdk("auditEvents.list"),
   },
   launchConnectionAuthorization: {
+    impact: "write_reversible",
     purpose:
       "Bind provider authorization to the initiating browser and session.",
     caller: userCaller,
@@ -188,6 +200,7 @@ export const operationMetadata = {
     sdk: userSdk("connections.launchAuthorization"),
   },
   startConnectionAuthorization: {
+    impact: "write_reversible",
     purpose: "Start provider authorization for an End User's Connection.",
     caller: userCaller,
     idempotency: none,
@@ -197,6 +210,7 @@ export const operationMetadata = {
     sdk: userSdk("connections.startAuthorization"),
   },
   getConnectionAuthorization: {
+    impact: "read",
     purpose: "Inspect the bounded result of provider authorization.",
     caller: userCaller,
     idempotency: none,
@@ -206,6 +220,7 @@ export const operationMetadata = {
     sdk: userSdk("connections.getAuthorization"),
   },
   listConnections: {
+    impact: "read",
     purpose: "List the End User's Environment-scoped Connections.",
     caller: userCaller,
     idempotency: none,
@@ -215,6 +230,7 @@ export const operationMetadata = {
     sdk: userSdk("connections.list"),
   },
   getConnection: {
+    impact: "read",
     purpose: "Inspect one End User Connection without provider credentials.",
     caller: userCaller,
     idempotency: none,
@@ -224,6 +240,7 @@ export const operationMetadata = {
     sdk: userSdk("connections.get"),
   },
   startConnectionScopeUpgrade: {
+    impact: "write_reversible",
     purpose:
       "Start explicit provider authorization for a Connection scope upgrade or reauthorization.",
     caller: userCaller,
@@ -234,6 +251,7 @@ export const operationMetadata = {
     sdk: userSdk("connections.startScopeUpgrade"),
   },
   listConnectionUses: {
+    impact: "read",
     purpose: "List recent redacted terminal uses of one Connection.",
     caller: userCaller,
     idempotency: none,
@@ -243,6 +261,7 @@ export const operationMetadata = {
     sdk: userSdk("connections.listUses"),
   },
   revokeConnection: {
+    impact: "write_irreversible",
     purpose: "Revoke one End User Connection and remove its active credential.",
     caller: userCaller,
     idempotency: "A revoked Connection cannot be revoked again.",
@@ -252,6 +271,7 @@ export const operationMetadata = {
     sdk: userSdk("connections.revoke"),
   },
   startEndUserAuthorization: {
+    impact: "write_reversible",
     purpose: "Start an OIDC authorization with PKCE for an End User.",
     caller: userCaller,
     idempotency: none,
@@ -261,6 +281,7 @@ export const operationMetadata = {
     sdk: userSdk("session.startAuthorization"),
   },
   exchangeEndUserAuthorization: {
+    impact: "write_irreversible",
     purpose:
       "Exchange an authorization code and PKCE verifier for a one-time identity exchange.",
     caller: userCaller,
@@ -271,6 +292,7 @@ export const operationMetadata = {
     sdk: userSdk("session.completeAuthorization"),
   },
   createEndUserSession: {
+    impact: "write_irreversible",
     purpose: "Create a proof-bound End-User Session from an identity exchange.",
     caller: userCaller,
     idempotency: "The identity exchange is single-use.",
@@ -281,6 +303,7 @@ export const operationMetadata = {
     sdk: userSdk("session.completeAuthorization"),
   },
   revokeEndUserSession: {
+    impact: "write_irreversible",
     purpose: "Revoke the current End-User Session.",
     caller: userCaller,
     idempotency: "Repeated revocation leaves the session revoked.",
@@ -290,6 +313,7 @@ export const operationMetadata = {
     sdk: userSdk("session.revoke"),
   },
   provisionEnvironmentSubject: {
+    impact: "write_irreversible",
     purpose: "Provision or retrieve an External Subject in an Environment.",
     caller: environmentCaller,
     idempotency: "The external identity is the natural idempotency key.",
@@ -299,6 +323,7 @@ export const operationMetadata = {
     sdk: environmentSdk("subjects.provision"),
   },
   createEnvironmentConversation: {
+    impact: "write_irreversible",
     purpose:
       "Create an isolated Conversation for a provisioned External Subject.",
     caller: environmentCaller,
@@ -310,6 +335,7 @@ export const operationMetadata = {
     sdk: environmentSdk("conversations.create"),
   },
   listEnvironmentConversations: {
+    impact: "read",
     purpose: "List Conversations visible to an Environment.",
     caller: environmentCaller,
     idempotency: none,
@@ -319,6 +345,7 @@ export const operationMetadata = {
     sdk: environmentSdk("conversations.list"),
   },
   getEnvironmentConversation: {
+    impact: "read",
     purpose: "Get one Conversation visible to an Environment.",
     caller: environmentCaller,
     idempotency: none,
@@ -328,6 +355,7 @@ export const operationMetadata = {
     sdk: environmentSdk("conversations.get"),
   },
   startEnvironmentExecution: {
+    impact: "write_irreversible",
     purpose: "Start an Execution through an Environment workflow binding.",
     caller: environmentCaller,
     idempotency:
@@ -338,6 +366,7 @@ export const operationMetadata = {
     sdk: environmentSdk("executions.start"),
   },
   getEnvironmentExecution: {
+    impact: "read",
     purpose: "Get one Execution visible to an Environment.",
     caller: environmentCaller,
     idempotency: none,
@@ -347,6 +376,7 @@ export const operationMetadata = {
     sdk: environmentSdk("executions.get"),
   },
   cancelEnvironmentExecution: {
+    impact: "write_irreversible",
     purpose: "Cancel a cancellable Environment Execution.",
     caller: environmentCaller,
     idempotency:
@@ -358,6 +388,7 @@ export const operationMetadata = {
     sdk: environmentSdk("executions.cancel"),
   },
   createEndUserConversation: {
+    impact: "write_irreversible",
     purpose: "Create an isolated Conversation for the authenticated End User.",
     caller: userCaller,
     idempotency:
@@ -368,6 +399,7 @@ export const operationMetadata = {
     sdk: userSdk("conversations.create"),
   },
   listEndUserConversations: {
+    impact: "read",
     purpose: "List Conversations owned by the authenticated End User.",
     caller: userCaller,
     idempotency: none,
@@ -377,6 +409,7 @@ export const operationMetadata = {
     sdk: userSdk("conversations.list"),
   },
   getEndUserConversation: {
+    impact: "read",
     purpose: "Get one Conversation owned by the authenticated End User.",
     caller: userCaller,
     idempotency: none,
@@ -386,6 +419,7 @@ export const operationMetadata = {
     sdk: userSdk("conversations.get"),
   },
   createEndUserMessage: {
+    impact: "write_irreversible",
     purpose: "Append a message to an End User's Conversation.",
     caller: userCaller,
     idempotency:
@@ -396,6 +430,7 @@ export const operationMetadata = {
     sdk: userSdk("messages.create"),
   },
   listEndUserMessages: {
+    impact: "read",
     purpose: "List messages in an End User's Conversation.",
     caller: userCaller,
     idempotency: none,
@@ -405,6 +440,7 @@ export const operationMetadata = {
     sdk: userSdk("messages.list"),
   },
   startEndUserExecution: {
+    impact: "write_irreversible",
     purpose: "Start an Execution for the authenticated End User.",
     caller: userCaller,
     idempotency:
@@ -415,6 +451,7 @@ export const operationMetadata = {
     sdk: userSdk("executions.start"),
   },
   getEndUserExecution: {
+    impact: "read",
     purpose: "Get one Execution owned by the authenticated End User.",
     caller: userCaller,
     idempotency: none,
@@ -424,6 +461,7 @@ export const operationMetadata = {
     sdk: userSdk("executions.get"),
   },
   listEndUserApprovalRequests: {
+    impact: "read",
     purpose: "List Approval Requests assigned to the authenticated End User.",
     caller: userCaller,
     idempotency: none,
@@ -433,6 +471,7 @@ export const operationMetadata = {
     sdk: userSdk("approvalRequests.list"),
   },
   getEndUserApprovalRequest: {
+    impact: "read",
     purpose: "Get one Approval Request assigned to the authenticated End User.",
     caller: userCaller,
     idempotency: none,
@@ -442,6 +481,7 @@ export const operationMetadata = {
     sdk: userSdk("approvalRequests.get"),
   },
   decideEndUserApprovalRequest: {
+    impact: "write_irreversible",
     purpose: "Record an immutable decision for an End User's Approval Request.",
     caller: userCaller,
     idempotency:
@@ -452,6 +492,7 @@ export const operationMetadata = {
     sdk: userSdk("approvalRequests.decide"),
   },
   listPendingActionIntents: {
+    impact: "read",
     purpose: "List pending Action Intents owned by the authenticated End User.",
     caller: userCaller,
     idempotency: none,
@@ -461,6 +502,7 @@ export const operationMetadata = {
     sdk: userSdk("pendingActionIntents.list"),
   },
   streamEndUserEvents: {
+    impact: "read",
     purpose:
       "Stream resumable Environment events for the authenticated End User.",
     caller: userCaller,
@@ -473,6 +515,7 @@ export const operationMetadata = {
     sdk: userSdk("events.stream"),
   },
   listWebhookDeliveries: {
+    impact: "read",
     purpose: "List webhook delivery attempts for an Environment.",
     caller: environmentCaller,
     idempotency: none,
@@ -482,6 +525,7 @@ export const operationMetadata = {
     sdk: environmentSdk("webhookDeliveries.list"),
   },
   listRegressionCases: {
+    impact: "read",
     purpose: "List saved Regression Cases for a Workflow.",
     caller: workspaceCaller,
     idempotency: none,
@@ -491,6 +535,7 @@ export const operationMetadata = {
     sdk: workspaceSdk("regressions.listCases"),
   },
   createRegressionCaseFromStep: {
+    impact: "write_reversible",
     purpose: "Create a Regression Case from an Execution step.",
     caller: "A workspace administrator with an Operator session.",
     idempotency: none,
@@ -503,6 +548,7 @@ export const operationMetadata = {
     },
   },
   createRegressionCaseFromFlag: {
+    impact: "write_reversible",
     purpose: "Create a Regression Case from a flagged Execution.",
     caller: "A workspace administrator with an Operator session.",
     idempotency: none,
@@ -515,6 +561,7 @@ export const operationMetadata = {
     },
   },
   archiveRegressionCase: {
+    impact: "write_irreversible",
     purpose: "Archive a Regression Case.",
     caller: "A workspace administrator with an Operator session.",
     idempotency: "Repeated archive requests leave the case archived.",
@@ -527,6 +574,7 @@ export const operationMetadata = {
     },
   },
   listRegressionRuns: {
+    impact: "read",
     purpose: "List recent Regression Runs for a Workflow.",
     caller: workspaceCaller,
     idempotency: none,
@@ -536,6 +584,7 @@ export const operationMetadata = {
     sdk: workspaceSdk("regressions.listRuns"),
   },
   triggerRegressionRun: {
+    impact: "write_irreversible",
     purpose: "Queue a Regression Run for a Workflow.",
     caller: "A workspace administrator with an Operator session.",
     idempotency: none,
@@ -548,6 +597,7 @@ export const operationMetadata = {
     },
   },
   getRegressionRun: {
+    impact: "read",
     purpose: "Get a Regression Run and its results.",
     caller: workspaceCaller,
     idempotency: none,

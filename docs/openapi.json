@@ -846,6 +846,7 @@
         "summary": "List redacted connector audit events for one workspace.",
         "tags": ["control"],
         "x-linea-idempotency": "None.",
+        "x-linea-impact": "read",
         "x-linea-rate-limit": "No operation-specific limit; platform protections apply.",
         "x-linea-sdk": {
           "client": "Linea",
@@ -1261,6 +1262,7 @@
         "summary": "List redacted connector audit events for one Environment.",
         "tags": ["control"],
         "x-linea-idempotency": "None.",
+        "x-linea-impact": "read",
         "x-linea-rate-limit": "Environment-key reads share 600 requests per key and 3,000 per workspace each minute.",
         "x-linea-sdk": {
           "client": "LineaEnvironment",
@@ -1521,6 +1523,7 @@
         "summary": "List shared Environment Connections.",
         "tags": ["control"],
         "x-linea-idempotency": "None.",
+        "x-linea-impact": "read",
         "x-linea-rate-limit": "No operation-specific limit; platform protections apply.",
         "x-linea-sdk": {
           "client": "LineaOperator",
@@ -1781,6 +1784,7 @@
         "summary": "Administer shared Connection authority.",
         "tags": ["control"],
         "x-linea-idempotency": "Mutations require recent authentication; revoked authority is never restored.",
+        "x-linea-impact": "write_irreversible",
         "x-linea-rate-limit": "No operation-specific limit; platform protections apply.",
         "x-linea-sdk": {
           "reason": "Needs a dashboard session, which the SDK never holds; a workspace API key cannot call it. Do it in the dashboard."
@@ -2007,6 +2011,7 @@
         "summary": "Administer shared Connection authority.",
         "tags": ["control"],
         "x-linea-idempotency": "Mutations require recent authentication; revoked authority is never restored.",
+        "x-linea-impact": "write_reversible",
         "x-linea-rate-limit": "No operation-specific limit; platform protections apply.",
         "x-linea-sdk": {
           "client": "LineaOperator",
@@ -2223,6 +2228,7 @@
         "summary": "Administer shared Connection authority.",
         "tags": ["control"],
         "x-linea-idempotency": "Mutations require recent authentication; revoked authority is never restored.",
+        "x-linea-impact": "write_irreversible",
         "x-linea-rate-limit": "No operation-specific limit; platform protections apply.",
         "x-linea-sdk": {
           "reason": "Needs a dashboard session, which the SDK never holds; a workspace API key cannot call it. Do it in the dashboard."
@@ -2482,6 +2488,7 @@
         "summary": "Inspect shared Connection requester grants and reviewer assignments.",
         "tags": ["control"],
         "x-linea-idempotency": "None.",
+        "x-linea-impact": "read",
         "x-linea-rate-limit": "No operation-specific limit; platform protections apply.",
         "x-linea-sdk": {
           "client": "LineaOperator",
@@ -2707,6 +2714,7 @@
         "summary": "Administer shared Connection authority.",
         "tags": ["control"],
         "x-linea-idempotency": "Mutations require recent authentication; revoked authority is never restored.",
+        "x-linea-impact": "write_reversible",
         "x-linea-rate-limit": "No operation-specific limit; platform protections apply.",
         "x-linea-sdk": {
           "reason": "Needs a dashboard session, which the SDK never holds; a workspace API key cannot call it. Do it in the dashboard."
@@ -2921,6 +2929,7 @@
         "summary": "Administer shared Connection authority.",
         "tags": ["control"],
         "x-linea-idempotency": "Mutations require recent authentication; revoked authority is never restored.",
+        "x-linea-impact": "write_irreversible",
         "x-linea-rate-limit": "No operation-specific limit; platform protections apply.",
         "x-linea-sdk": {
           "reason": "Needs a dashboard session, which the SDK never holds; a workspace API key cannot call it. Do it in the dashboard."
@@ -3223,6 +3232,7 @@
         "summary": "Administer shared Connection authority.",
         "tags": ["control"],
         "x-linea-idempotency": "Mutations require recent authentication; revoked authority is never restored.",
+        "x-linea-impact": "write_reversible",
         "x-linea-rate-limit": "No operation-specific limit; platform protections apply.",
         "x-linea-sdk": {
           "reason": "Needs a dashboard session, which the SDK never holds; a workspace API key cannot call it. Do it in the dashboard."
@@ -3503,6 +3513,7 @@
         "summary": "List Conversations visible to an Environment.",
         "tags": ["control"],
         "x-linea-idempotency": "None.",
+        "x-linea-impact": "read",
         "x-linea-rate-limit": "Environment-key reads share 600 requests per key and 3,000 per workspace each minute.",
         "x-linea-sdk": {
           "client": "LineaEnvironment",
@@ -3827,6 +3838,7 @@
         "summary": "Create an isolated Conversation for a provisioned External Subject.",
         "tags": ["control"],
         "x-linea-idempotency": "Requires Idempotency-Key; replay returns the original response and conflicting input fails.",
+        "x-linea-impact": "write_irreversible",
         "x-linea-rate-limit": "Environment-key writes share 120 requests per key and 600 per workspace each minute.",
         "x-linea-sdk": {
           "client": "LineaEnvironment",
@@ -4074,6 +4086,7 @@
         "summary": "Get one Conversation visible to an Environment.",
         "tags": ["control"],
         "x-linea-idempotency": "None.",
+        "x-linea-impact": "read",
         "x-linea-rate-limit": "Environment-key reads share 600 requests per key and 3,000 per workspace each minute.",
         "x-linea-sdk": {
           "client": "LineaEnvironment",
@@ -4646,6 +4659,7 @@
         "summary": "Start an Execution through an Environment workflow binding.",
         "tags": ["control"],
         "x-linea-idempotency": "Requires Idempotency-Key; replay returns the original response and conflicting input fails.",
+        "x-linea-impact": "write_irreversible",
         "x-linea-rate-limit": "Environment-key writes share 120 requests per key and 600 per workspace each minute.",
         "x-linea-sdk": {
           "client": "LineaEnvironment",
@@ -4969,6 +4983,7 @@
         "summary": "Provision or retrieve an External Subject in an Environment.",
         "tags": ["control"],
         "x-linea-idempotency": "The external identity is the natural idempotency key.",
+        "x-linea-impact": "write_irreversible",
         "x-linea-rate-limit": "Environment-key writes share 120 requests per key and 600 per workspace each minute.",
         "x-linea-sdk": {
           "client": "LineaEnvironment",
@@ -5267,6 +5282,15 @@
                                         "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
                                         "type": "string"
                                       },
+                                      "decidedBy": {
+                                        "enum": [
+                                          "end_user",
+                                          "reviewer",
+                                          "policy",
+                                          "system"
+                                        ],
+                                        "type": "string"
+                                      },
                                       "decisionId": {
                                         "format": "uuid",
                                         "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
@@ -5279,6 +5303,16 @@
                                       },
                                       "outcome": {
                                         "enum": ["approved", "rejected"],
+                                        "type": "string"
+                                      },
+                                      "policyGrantId": {
+                                        "maxLength": 128,
+                                        "minLength": 1,
+                                        "type": "string"
+                                      },
+                                      "policyVersion": {
+                                        "maxLength": 128,
+                                        "minLength": 1,
                                         "type": "string"
                                       },
                                       "reason": {
@@ -5808,6 +5842,7 @@
         "summary": "List webhook delivery attempts for an Environment.",
         "tags": ["control"],
         "x-linea-idempotency": "None.",
+        "x-linea-impact": "read",
         "x-linea-rate-limit": "Environment-key reads share 600 requests per key and 3,000 per workspace each minute.",
         "x-linea-sdk": {
           "client": "LineaEnvironment",
@@ -6221,6 +6256,7 @@
         "summary": "Get one Execution visible to an Environment.",
         "tags": ["control"],
         "x-linea-idempotency": "None.",
+        "x-linea-impact": "read",
         "x-linea-rate-limit": "Environment-key reads share 600 requests per key and 3,000 per workspace each minute.",
         "x-linea-sdk": {
           "client": "LineaEnvironment",
@@ -6677,6 +6713,7 @@
         "summary": "Cancel a cancellable Environment Execution.",
         "tags": ["control"],
         "x-linea-idempotency": "Requires Idempotency-Key; replay returns the original response and conflicting input fails.",
+        "x-linea-impact": "write_irreversible",
         "x-linea-rate-limit": "Environment-key writes share 120 requests per key and 600 per workspace each minute.",
         "x-linea-sdk": {
           "client": "LineaEnvironment",
@@ -6861,6 +6898,7 @@
         "summary": "Create a proof-bound End-User Session from an identity exchange.",
         "tags": ["end_user"],
         "x-linea-idempotency": "The identity exchange is single-use.",
+        "x-linea-impact": "write_irreversible",
         "x-linea-rate-limit": "10 requests per client IP and 10 sessions per External Subject within an Environment each minute.",
         "x-linea-sdk": {
           "client": "LineaUser",
@@ -7055,6 +7093,7 @@
         "summary": "Start an OIDC authorization with PKCE for an End User.",
         "tags": ["end_user"],
         "x-linea-idempotency": "None.",
+        "x-linea-impact": "write_reversible",
         "x-linea-rate-limit": "30 requests per client IP each minute.",
         "x-linea-sdk": {
           "client": "LineaUser",
@@ -7164,6 +7203,7 @@
         "summary": "Revoke the current End-User Session.",
         "tags": ["end_user"],
         "x-linea-idempotency": "Repeated revocation leaves the session revoked.",
+        "x-linea-impact": "write_irreversible",
         "x-linea-rate-limit": "No operation-specific limit; platform protections apply.",
         "x-linea-sdk": {
           "client": "LineaUser",
@@ -7404,6 +7444,7 @@
         "summary": "Exchange an authorization code and PKCE verifier for a one-time identity exchange.",
         "tags": ["end_user"],
         "x-linea-idempotency": "The authorization code is single-use.",
+        "x-linea-impact": "write_irreversible",
         "x-linea-rate-limit": "60 requests per client IP each minute.",
         "x-linea-sdk": {
           "client": "LineaUser",
@@ -7672,6 +7713,7 @@
         "summary": "List pending Action Intents owned by the authenticated End User.",
         "tags": ["end_user"],
         "x-linea-idempotency": "None.",
+        "x-linea-impact": "read",
         "x-linea-rate-limit": "No operation-specific limit; platform protections apply.",
         "x-linea-sdk": {
           "client": "LineaUser",
@@ -7795,6 +7837,15 @@
                                     "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$",
                                     "type": "string"
                                   },
+                                  "decidedBy": {
+                                    "enum": [
+                                      "end_user",
+                                      "reviewer",
+                                      "policy",
+                                      "system"
+                                    ],
+                                    "type": "string"
+                                  },
                                   "id": {
                                     "format": "uuid",
                                     "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
@@ -7802,6 +7853,16 @@
                                   },
                                   "outcome": {
                                     "enum": ["approved", "rejected"],
+                                    "type": "string"
+                                  },
+                                  "policyGrantId": {
+                                    "maxLength": 128,
+                                    "minLength": 1,
+                                    "type": "string"
+                                  },
+                                  "policyVersion": {
+                                    "maxLength": 128,
+                                    "minLength": 1,
                                     "type": "string"
                                   },
                                   "reason": {
@@ -8051,6 +8112,7 @@
         "summary": "List Approval Requests assigned to the authenticated End User.",
         "tags": ["end_user"],
         "x-linea-idempotency": "None.",
+        "x-linea-impact": "read",
         "x-linea-rate-limit": "No operation-specific limit; platform protections apply.",
         "x-linea-sdk": {
           "client": "LineaUser",
@@ -8138,6 +8200,15 @@
                               "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$",
                               "type": "string"
                             },
+                            "decidedBy": {
+                              "enum": [
+                                "end_user",
+                                "reviewer",
+                                "policy",
+                                "system"
+                              ],
+                              "type": "string"
+                            },
                             "id": {
                               "format": "uuid",
                               "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
@@ -8145,6 +8216,16 @@
                             },
                             "outcome": {
                               "enum": ["approved", "rejected"],
+                              "type": "string"
+                            },
+                            "policyGrantId": {
+                              "maxLength": 128,
+                              "minLength": 1,
+                              "type": "string"
+                            },
+                            "policyVersion": {
+                              "maxLength": 128,
+                              "minLength": 1,
                               "type": "string"
                             },
                             "reason": {
@@ -8375,6 +8456,7 @@
         "summary": "Get one Approval Request assigned to the authenticated End User.",
         "tags": ["end_user"],
         "x-linea-idempotency": "None.",
+        "x-linea-impact": "read",
         "x-linea-rate-limit": "No operation-specific limit; platform protections apply.",
         "x-linea-sdk": {
           "client": "LineaUser",
@@ -8465,6 +8547,10 @@
                       "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$",
                       "type": "string"
                     },
+                    "decidedBy": {
+                      "enum": ["end_user", "reviewer", "policy", "system"],
+                      "type": "string"
+                    },
                     "id": {
                       "format": "uuid",
                       "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
@@ -8472,6 +8558,16 @@
                     },
                     "outcome": {
                       "enum": ["approved", "rejected"],
+                      "type": "string"
+                    },
+                    "policyGrantId": {
+                      "maxLength": 128,
+                      "minLength": 1,
+                      "type": "string"
+                    },
+                    "policyVersion": {
+                      "maxLength": 128,
+                      "minLength": 1,
                       "type": "string"
                     },
                     "reason": {
@@ -8685,6 +8781,7 @@
         "summary": "Record an immutable decision for an End User's Approval Request.",
         "tags": ["end_user"],
         "x-linea-idempotency": "Requires Idempotency-Key; replay returns the original decision and conflicting input fails.",
+        "x-linea-impact": "write_irreversible",
         "x-linea-rate-limit": "No operation-specific limit; platform protections apply.",
         "x-linea-sdk": {
           "client": "LineaUser",
@@ -8992,6 +9089,7 @@
         "summary": "List connector audit events owned by the authenticated End User.",
         "tags": ["end_user"],
         "x-linea-idempotency": "None.",
+        "x-linea-impact": "read",
         "x-linea-rate-limit": "No operation-specific limit; platform protections apply.",
         "x-linea-sdk": {
           "client": "LineaUser",
@@ -9278,6 +9376,7 @@
         "summary": "List the End User's Environment-scoped Connections.",
         "tags": ["end_user"],
         "x-linea-idempotency": "None.",
+        "x-linea-impact": "read",
         "x-linea-rate-limit": "No operation-specific limit; platform protections apply.",
         "x-linea-sdk": {
           "client": "LineaUser",
@@ -9552,6 +9651,7 @@
         "summary": "Revoke one End User Connection and remove its active credential.",
         "tags": ["end_user"],
         "x-linea-idempotency": "A revoked Connection cannot be revoked again.",
+        "x-linea-impact": "write_irreversible",
         "x-linea-rate-limit": "No operation-specific limit; platform protections apply.",
         "x-linea-sdk": {
           "client": "LineaUser",
@@ -9795,6 +9895,7 @@
         "summary": "Inspect one End User Connection without provider credentials.",
         "tags": ["end_user"],
         "x-linea-idempotency": "None.",
+        "x-linea-impact": "read",
         "x-linea-rate-limit": "No operation-specific limit; platform protections apply.",
         "x-linea-sdk": {
           "client": "LineaUser",
@@ -10055,6 +10156,7 @@
         "summary": "Start explicit provider authorization for a Connection scope upgrade or reauthorization.",
         "tags": ["end_user"],
         "x-linea-idempotency": "None.",
+        "x-linea-impact": "write_reversible",
         "x-linea-rate-limit": "No operation-specific limit; platform protections apply.",
         "x-linea-sdk": {
           "client": "LineaUser",
@@ -10353,6 +10455,7 @@
         "summary": "List recent redacted terminal uses of one Connection.",
         "tags": ["end_user"],
         "x-linea-idempotency": "None.",
+        "x-linea-impact": "read",
         "x-linea-rate-limit": "No operation-specific limit; platform protections apply.",
         "x-linea-sdk": {
           "client": "LineaUser",
@@ -10606,6 +10709,7 @@
         "summary": "Start provider authorization for an End User's Connection.",
         "tags": ["end_user"],
         "x-linea-idempotency": "None.",
+        "x-linea-impact": "write_reversible",
         "x-linea-rate-limit": "No operation-specific limit; platform protections apply.",
         "x-linea-sdk": {
           "client": "LineaUser",
@@ -10835,6 +10939,7 @@
         "summary": "Inspect the bounded result of provider authorization.",
         "tags": ["end_user"],
         "x-linea-idempotency": "None.",
+        "x-linea-impact": "read",
         "x-linea-rate-limit": "No operation-specific limit; platform protections apply.",
         "x-linea-sdk": {
           "client": "LineaUser",
@@ -11056,6 +11161,7 @@
         "summary": "Bind provider authorization to the initiating browser and session.",
         "tags": ["end_user"],
         "x-linea-idempotency": "None.",
+        "x-linea-impact": "write_reversible",
         "x-linea-rate-limit": "No operation-specific limit; platform protections apply.",
         "x-linea-sdk": {
           "client": "LineaUser",
@@ -11352,6 +11458,7 @@
         "summary": "List Conversations owned by the authenticated End User.",
         "tags": ["end_user"],
         "x-linea-idempotency": "None.",
+        "x-linea-impact": "read",
         "x-linea-rate-limit": "No operation-specific limit; platform protections apply.",
         "x-linea-sdk": {
           "client": "LineaUser",
@@ -11680,6 +11787,7 @@
         "summary": "Create an isolated Conversation for the authenticated End User.",
         "tags": ["end_user"],
         "x-linea-idempotency": "Requires Idempotency-Key; replay returns the original response and conflicting input fails.",
+        "x-linea-impact": "write_irreversible",
         "x-linea-rate-limit": "20 Conversations per External Subject each minute.",
         "x-linea-sdk": {
           "client": "LineaUser",
@@ -11941,6 +12049,7 @@
         "summary": "Get one Conversation owned by the authenticated End User.",
         "tags": ["end_user"],
         "x-linea-idempotency": "None.",
+        "x-linea-impact": "read",
         "x-linea-rate-limit": "No operation-specific limit; platform protections apply.",
         "x-linea-sdk": {
           "client": "LineaUser",
@@ -12238,6 +12347,7 @@
         "summary": "List messages in an End User's Conversation.",
         "tags": ["end_user"],
         "x-linea-idempotency": "None.",
+        "x-linea-impact": "read",
         "x-linea-rate-limit": "No operation-specific limit; platform protections apply.",
         "x-linea-sdk": {
           "client": "LineaUser",
@@ -12546,6 +12656,7 @@
         "summary": "Append a message to an End User's Conversation.",
         "tags": ["end_user"],
         "x-linea-idempotency": "Requires Idempotency-Key; replay returns the original response and conflicting input fails.",
+        "x-linea-impact": "write_irreversible",
         "x-linea-rate-limit": "60 messages per End-User Session each minute.",
         "x-linea-sdk": {
           "client": "LineaUser",
@@ -12819,6 +12930,7 @@
         "summary": "Stream resumable Environment events for the authenticated End User.",
         "tags": ["end_user"],
         "x-linea-idempotency": "None.",
+        "x-linea-impact": "read",
         "x-linea-rate-limit": "At most 3 concurrent streams per End-User Session.",
         "x-linea-sdk": {
           "client": "LineaUser",
@@ -13376,6 +13488,7 @@
         "summary": "Start an Execution for the authenticated End User.",
         "tags": ["end_user"],
         "x-linea-idempotency": "Requires Idempotency-Key; replay returns the original response and conflicting input fails.",
+        "x-linea-impact": "write_irreversible",
         "x-linea-rate-limit": "10 Executions per External Subject each minute.",
         "x-linea-sdk": {
           "client": "LineaUser",
@@ -13813,6 +13926,7 @@
         "summary": "Get one Execution owned by the authenticated End User.",
         "tags": ["end_user"],
         "x-linea-idempotency": "None.",
+        "x-linea-impact": "read",
         "x-linea-rate-limit": "No operation-specific limit; platform protections apply.",
         "x-linea-sdk": {
           "client": "LineaUser",
@@ -14090,6 +14204,7 @@
         "summary": "List saved Regression Cases for a Workflow.",
         "tags": ["control"],
         "x-linea-idempotency": "None.",
+        "x-linea-impact": "read",
         "x-linea-rate-limit": "No operation-specific limit; platform protections apply.",
         "x-linea-sdk": {
           "client": "Linea",
@@ -14363,6 +14478,7 @@
         "summary": "Archive a Regression Case.",
         "tags": ["control"],
         "x-linea-idempotency": "Repeated archive requests leave the case archived.",
+        "x-linea-impact": "write_irreversible",
         "x-linea-rate-limit": "No operation-specific limit; platform protections apply.",
         "x-linea-sdk": {
           "reason": "Regression writes require an administrator session; workspace API keys cannot call them."
@@ -14642,6 +14758,7 @@
         "summary": "Create a Regression Case from a flagged Execution.",
         "tags": ["control"],
         "x-linea-idempotency": "None.",
+        "x-linea-impact": "write_reversible",
         "x-linea-rate-limit": "No operation-specific limit; platform protections apply.",
         "x-linea-sdk": {
           "reason": "Regression writes require an administrator session; workspace API keys cannot call them."
@@ -14921,6 +15038,7 @@
         "summary": "Create a Regression Case from an Execution step.",
         "tags": ["control"],
         "x-linea-idempotency": "None.",
+        "x-linea-impact": "write_reversible",
         "x-linea-rate-limit": "No operation-specific limit; platform protections apply.",
         "x-linea-sdk": {
           "reason": "Regression writes require an administrator session; workspace API keys cannot call them."
@@ -15171,6 +15289,7 @@
         "summary": "List recent Regression Runs for a Workflow.",
         "tags": ["control"],
         "x-linea-idempotency": "None.",
+        "x-linea-impact": "read",
         "x-linea-rate-limit": "No operation-specific limit; platform protections apply.",
         "x-linea-sdk": {
           "client": "Linea",
@@ -15379,6 +15498,7 @@
         "summary": "Queue a Regression Run for a Workflow.",
         "tags": ["control"],
         "x-linea-idempotency": "None.",
+        "x-linea-impact": "write_irreversible",
         "x-linea-rate-limit": "10 requests per caller and 30 per workspace each minute.",
         "x-linea-sdk": {
           "reason": "Regression writes require an administrator session; workspace API keys cannot call them."
@@ -15676,6 +15796,7 @@
         "summary": "Get a Regression Run and its results.",
         "tags": ["control"],
         "x-linea-idempotency": "None.",
+        "x-linea-impact": "read",
         "x-linea-rate-limit": "No operation-specific limit; platform protections apply.",
         "x-linea-sdk": {
           "client": "Linea",

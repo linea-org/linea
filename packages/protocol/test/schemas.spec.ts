@@ -1,5 +1,8 @@
 import { describe, expect, it } from "vitest"
 import {
+  approvalDecidedBySchema,
+  approvalDecisionSchema,
+  approvalRequestSchema,
   createEndUserConversationSchema,
   createEnvironmentConversationSchema,
   environmentKeyScopeSchema,
@@ -236,6 +239,100 @@ describe("public protocol schemas", () => {
         }).success
       ).toBe(false)
     }
+  })
+  describe("approval decisions", () => {
+    const today = {
+      id: "6f1a3c1e-5b7d-4a0e-9a53-0d4b8f6f2a10",
+      outcome: "approved",
+      reason: "human",
+      comment: null,
+      decidedAt: "2026-12-11T12:00:00Z",
+    }
+    it("still parses a decision that names no decider", () => {
+      expect(approvalDecisionSchema.parse(today)).toEqual(today)
+      expect(
+        approvalDecisionSchema.parse({ ...today, reason: "timeout" })
+      ).toMatchObject({ reason: "timeout" })
+    })
+    it("parses who decided, and the policy that decided", () => {
+      for (const decidedBy of approvalDecidedBySchema.options) {
+        expect(
+          approvalDecisionSchema.parse({ ...today, decidedBy })
+        ).toMatchObject({ decidedBy })
+      }
+      expect(
+        approvalDecisionSchema.parse({
+          ...today,
+          decidedBy: "policy",
+          policyGrantId: "grant_123",
+          policyVersion: "sha256:abc",
+        })
+      ).toMatchObject({
+        decidedBy: "policy",
+        policyGrantId: "grant_123",
+        policyVersion: "sha256:abc",
+      })
+    })
+    it("keeps the closed lists a client already knows", () => {
+      expect(approvalDecidedBySchema.options).toEqual([
+        "end_user",
+        "reviewer",
+        "policy",
+        "system",
+      ])
+      expect(
+        approvalDecisionSchema.safeParse({ ...today, reason: "policy" }).success
+      ).toBe(false)
+      expect(
+        approvalDecisionSchema.safeParse({ ...today, decidedBy: "robot" })
+          .success
+      ).toBe(false)
+      expect(
+        approvalDecisionSchema.safeParse({ ...today, policyGrantId: "" })
+          .success
+      ).toBe(false)
+    })
+    it("carries the decision inside an Approval Request", () => {
+      const request = {
+        id: "6f1a3c1e-5b7d-4a0e-9a53-0d4b8f6f2a11",
+        executionId: "6f1a3c1e-5b7d-4a0e-9a53-0d4b8f6f2a12",
+        conversationId: null,
+        status: "decided",
+        version: 2,
+        display: { title: "Create issue" },
+        requestedAt: "2026-12-11T11:59:00Z",
+        expiresAt: null,
+        cancelledAt: null,
+        decision: { ...today, decidedBy: "reviewer" },
+      }
+      expect(approvalRequestSchema.parse(request).decision?.decidedBy).toBe(
+        "reviewer"
+      )
+    })
+    it("adds the same optional fields to the decided webhook", () => {
+      const envelope = {
+        id: "event_123",
+        type: "approval_request.decided",
+        version: 1,
+        createdAt: "2026-12-11T12:00:00Z",
+        environmentId: "environment_123",
+        data: {
+          approvalRequestId: "6f1a3c1e-5b7d-4a0e-9a53-0d4b8f6f2a11",
+          executionId: "6f1a3c1e-5b7d-4a0e-9a53-0d4b8f6f2a12",
+          status: "decided",
+          decisionId: today.id,
+          outcome: "approved",
+          reason: "human",
+        },
+      }
+      expect(webhookEnvelopeSchema.safeParse(envelope).success).toBe(true)
+      expect(
+        webhookEnvelopeSchema.parse({
+          ...envelope,
+          data: { ...envelope.data, decidedBy: "end_user" },
+        })
+      ).toMatchObject({ data: { decidedBy: "end_user" } })
+    })
   })
   it("publishes every accepted stable failure category", () => {
     expect(publicErrorCodes).toEqual([
