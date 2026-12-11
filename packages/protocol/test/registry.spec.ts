@@ -1,7 +1,11 @@
 import { z } from "zod"
 import { describe, expect, it } from "vitest"
 import type { OperationDefinition } from "../src/operations"
-import { createOperationRegistry } from "../src/operations"
+import {
+  createOperationRegistry,
+  operationImpacts,
+  registerOperation,
+} from "../src/operations"
 import { operationRegistry } from "../src/registry"
 
 const request = {
@@ -165,6 +169,51 @@ describe("operation registry", () => {
         "last-event-id": "event-id",
       }).success
     ).toBe(true)
+  })
+  it("declares an impact class for every registered operation", () => {
+    for (const registered of operationRegistry) {
+      expect(operationImpacts, registered.operationId).toContain(
+        registered.impact
+      )
+    }
+  })
+  it("classifies reads by HTTP method", () => {
+    for (const { operationId, method, impact } of operationRegistry) {
+      expect(method === "GET", operationId).toBe(impact === "read")
+    }
+  })
+  it("classifies revocation, cancellation and decisions as irreversible", () => {
+    const impacts = Object.fromEntries(
+      operationRegistry.map(({ operationId, impact }) => [operationId, impact])
+    )
+    expect(impacts).toMatchObject({
+      revokeConnection: "write_irreversible",
+      revokeSharedConnection: "write_irreversible",
+      cancelEnvironmentExecution: "write_irreversible",
+      decideEndUserApprovalRequest: "write_irreversible",
+      startEndUserExecution: "write_irreversible",
+      grantConnectionAccess: "write_reversible",
+      listConnections: "read",
+    })
+  })
+  it("refuses to register an operation without an impact class", () => {
+    const base = operationRegistry[0]
+    if (!base) throw new Error("Registry is empty")
+    const metadata = { ...base, impact: undefined }
+    expect(() =>
+      registerOperation(
+        operation("getExecution", "GET", "/v1/executions/{executionId}"),
+        metadata as unknown as Parameters<typeof registerOperation>[1]
+      )
+    ).toThrow("Operation getExecution must declare an impact")
+    expect(() =>
+      registerOperation(
+        operation("getExecution", "GET", "/v1/executions/{executionId}"),
+        { ...base, impact: "unknown" } as unknown as Parameters<
+          typeof registerOperation
+        >[1]
+      )
+    ).toThrow("must declare an impact")
   })
   it("rejects duplicate operation IDs", () => {
     expect(() =>

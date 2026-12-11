@@ -11,6 +11,7 @@ List shared Environment Connections.
 - Caller plane: `control`
 - Intended caller: A trusted Operator backend with a connections:admin workspace key, or a workspace administrator with an Operator session.
 - Authentication: workspace_key; scopes: connections:admin; also accepts workspace_session
+- Impact: `read`
 - Method and path: `GET /v1/environments/{environmentId}/connections`
 - Idempotency: None.
 - Rate limits: No operation-specific limit; platform protections apply.
@@ -197,6 +198,7 @@ Administer shared Connection authority.
 - Caller plane: `control`
 - Intended caller: A workspace administrator with an Operator session.
 - Authentication: workspace_session
+- Impact: `write_reversible`
 - Method and path: `POST /v1/environments/{environmentId}/connections/github-installations`
 - Idempotency: Mutations require recent authentication; revoked authority is never restored.
 - Rate limits: No operation-specific limit; platform protections apply.
@@ -416,6 +418,7 @@ Inspect shared Connection requester grants and reviewer assignments.
 - Caller plane: `control`
 - Intended caller: A trusted Operator backend with a connections:admin workspace key, or a workspace administrator with an Operator session.
 - Authentication: workspace_key; scopes: connections:admin; also accepts workspace_session
+- Impact: `read`
 - Method and path: `GET /v1/environments/{environmentId}/connections/{connectionId}/authorities`
 - Idempotency: None.
 - Rate limits: No operation-specific limit; platform protections apply.
@@ -592,6 +595,7 @@ Administer shared Connection authority.
 - Caller plane: `control`
 - Intended caller: A trusted Operator backend with a connections:admin workspace key, or a workspace administrator with an Operator session.
 - Authentication: workspace_key; scopes: connections:admin; also accepts workspace_session
+- Impact: `write_reversible`
 - Method and path: `POST /v1/environments/{environmentId}/connections/{connectionId}/access-grants`
 - Idempotency: Mutations require recent authentication; revoked authority is never restored.
 - Rate limits: No operation-specific limit; platform protections apply.
@@ -736,6 +740,7 @@ Administer shared Connection authority.
 - Caller plane: `control`
 - Intended caller: A workspace administrator with an Operator session.
 - Authentication: workspace_session
+- Impact: `write_irreversible`
 - Method and path: `DELETE /v1/environments/{environmentId}/connections/{connectionId}/access-grants/{authorizationId}`
 - Idempotency: Mutations require recent authentication; revoked authority is never restored.
 - Rate limits: No operation-specific limit; platform protections apply.
@@ -863,6 +868,7 @@ Administer shared Connection authority.
 - Caller plane: `control`
 - Intended caller: A workspace administrator with an Operator session.
 - Authentication: workspace_session
+- Impact: `write_reversible`
 - Method and path: `POST /v1/environments/{environmentId}/connections/{connectionId}/reviewer-assignments`
 - Idempotency: Mutations require recent authentication; revoked authority is never restored.
 - Rate limits: No operation-specific limit; platform protections apply.
@@ -998,6 +1004,7 @@ Administer shared Connection authority.
 - Caller plane: `control`
 - Intended caller: A workspace administrator with an Operator session.
 - Authentication: workspace_session
+- Impact: `write_irreversible`
 - Method and path: `DELETE /v1/environments/{environmentId}/connections/{connectionId}/reviewer-assignments/{authorizationId}`
 - Idempotency: Mutations require recent authentication; revoked authority is never restored.
 - Rate limits: No operation-specific limit; platform protections apply.
@@ -1125,6 +1132,7 @@ Administer shared Connection authority.
 - Caller plane: `control`
 - Intended caller: A workspace administrator with an Operator session.
 - Authentication: workspace_session
+- Impact: `write_irreversible`
 - Method and path: `DELETE /v1/environments/{environmentId}/connections/{connectionId}`
 - Idempotency: Mutations require recent authentication; revoked authority is never restored.
 - Rate limits: No operation-specific limit; platform protections apply.
@@ -1306,6 +1314,7 @@ List redacted connector audit events for one Environment.
 - Caller plane: `control`
 - Intended caller: A trusted Operator backend acting for one Environment.
 - Authentication: environment_key; scopes: audit:read
+- Impact: `read`
 - Method and path: `GET /v1/environments/{environmentId}/audit-events`
 - Idempotency: None.
 - Rate limits: Environment-key reads share 600 requests per key and 3,000 per workspace each minute.
@@ -1617,6 +1626,7 @@ List redacted connector audit events for one workspace.
 - Caller plane: `control`
 - Intended caller: A trusted Operator backend acting for one workspace.
 - Authentication: workspace_key; scopes: audit:read
+- Impact: `read`
 - Method and path: `GET /v1/audit-events`
 - Idempotency: None.
 - Rate limits: No operation-specific limit; platform protections apply.
@@ -1924,6 +1934,7 @@ List connector audit events owned by the authenticated End User.
 - Caller plane: `end_user`
 - Intended caller: An End User's browser or native environment.
 - Authentication: end_user_session
+- Impact: `read`
 - Method and path: `GET /v1/user/audit-events`
 - Idempotency: None.
 - Rate limits: No operation-specific limit; platform protections apply.
@@ -2206,6 +2217,7 @@ Bind provider authorization to the initiating browser and session.
 - Caller plane: `end_user`
 - Intended caller: An End User's browser or native environment.
 - Authentication: end_user_session
+- Impact: `write_reversible`
 - Method and path: `POST /v1/user/connections/authorizations/{authorizationId}/launch`
 - Idempotency: None.
 - Rate limits: No operation-specific limit; platform protections apply.
@@ -2346,6 +2358,7 @@ Start provider authorization for an End User's Connection.
 - Caller plane: `end_user`
 - Intended caller: An End User's browser or native environment.
 - Authentication: end_user_session
+- Impact: `write_reversible`
 - Method and path: `POST /v1/user/connections/authorizations`
 - Idempotency: None.
 - Rate limits: No operation-specific limit; platform protections apply.
@@ -2493,6 +2506,7 @@ Inspect the bounded result of provider authorization.
 - Caller plane: `end_user`
 - Intended caller: An End User's browser or native environment.
 - Authentication: end_user_session
+- Impact: `read`
 - Method and path: `GET /v1/user/connections/authorizations/{authorizationId}`
 - Idempotency: None.
 - Rate limits: No operation-specific limit; platform protections apply.
@@ -2675,6 +2689,7 @@ List the End User's Environment-scoped Connections.
 - Caller plane: `end_user`
 - Intended caller: An End User's browser or native environment.
 - Authentication: end_user_session
+- Impact: `read`
 - Method and path: `GET /v1/user/connections`
 - Idempotency: None.
 - Rate limits: No operation-specific limit; platform protections apply.
@@ -2901,6 +2916,7 @@ Inspect one End User Connection without provider credentials.
 - Caller plane: `end_user`
 - Intended caller: An End User's browser or native environment.
 - Authentication: end_user_session
+- Impact: `read`
 - Method and path: `GET /v1/user/connections/{connectionId}`
 - Idempotency: None.
 - Rate limits: No operation-specific limit; platform protections apply.
@@ -3099,6 +3115,7 @@ Start explicit provider authorization for a Connection scope upgrade or reauthor
 - Caller plane: `end_user`
 - Intended caller: An End User's browser or native environment.
 - Authentication: end_user_session
+- Impact: `write_reversible`
 - Method and path: `POST /v1/user/connections/{connectionId}/authorizations`
 - Idempotency: None.
 - Rate limits: No operation-specific limit; platform protections apply.
@@ -3248,6 +3265,7 @@ List recent redacted terminal uses of one Connection.
 - Caller plane: `end_user`
 - Intended caller: An End User's browser or native environment.
 - Authentication: end_user_session
+- Impact: `read`
 - Method and path: `GET /v1/user/connections/{connectionId}/uses`
 - Idempotency: None.
 - Rate limits: No operation-specific limit; platform protections apply.
@@ -3462,6 +3480,7 @@ Revoke one End User Connection and remove its active credential.
 - Caller plane: `end_user`
 - Intended caller: An End User's browser or native environment.
 - Authentication: end_user_session
+- Impact: `write_irreversible`
 - Method and path: `DELETE /v1/user/connections/{connectionId}`
 - Idempotency: A revoked Connection cannot be revoked again.
 - Rate limits: No operation-specific limit; platform protections apply.
@@ -3661,6 +3680,7 @@ Start an OIDC authorization with PKCE for an End User.
 - Caller plane: `end_user`
 - Intended caller: An End User's browser or native environment.
 - Authentication: none
+- Impact: `write_reversible`
 - Method and path: `POST /v1/user-sessions/authorization`
 - Idempotency: None.
 - Rate limits: 30 requests per client IP each minute.
@@ -3782,6 +3802,7 @@ Exchange an authorization code and PKCE verifier for a one-time identity exchang
 - Caller plane: `end_user`
 - Intended caller: An End User's browser or native environment.
 - Authentication: none
+- Impact: `write_irreversible`
 - Method and path: `POST /v1/user-sessions/exchange`
 - Idempotency: The authorization code is single-use.
 - Rate limits: 60 requests per client IP each minute.
@@ -3943,6 +3964,7 @@ Create a proof-bound End-User Session from an identity exchange.
 - Caller plane: `end_user`
 - Intended caller: An End User's browser or native environment.
 - Authentication: none
+- Impact: `write_irreversible`
 - Method and path: `POST /v1/user-sessions`
 - Idempotency: The identity exchange is single-use.
 - Rate limits: 10 requests per client IP and 10 sessions per External Subject within an Environment each minute.
@@ -4074,6 +4096,7 @@ Revoke the current End-User Session.
 - Caller plane: `end_user`
 - Intended caller: An End User's browser or native environment.
 - Authentication: end_user_session
+- Impact: `write_irreversible`
 - Method and path: `DELETE /v1/user-sessions/current`
 - Idempotency: Repeated revocation leaves the session revoked.
 - Rate limits: No operation-specific limit; platform protections apply.
@@ -4170,6 +4193,7 @@ Provision or retrieve an External Subject in an Environment.
 - Caller plane: `control`
 - Intended caller: A trusted Operator backend acting for one Environment.
 - Authentication: environment_key; scopes: subjects:provision
+- Impact: `write_irreversible`
 - Method and path: `POST /v1/environments/{environmentId}/subjects`
 - Idempotency: The external identity is the natural idempotency key.
 - Rate limits: Environment-key writes share 120 requests per key and 600 per workspace each minute.
@@ -4373,6 +4397,7 @@ Create an isolated Conversation for a provisioned External Subject.
 - Caller plane: `control`
 - Intended caller: A trusted Operator backend acting for one Environment.
 - Authentication: environment_key; scopes: conversations:write
+- Impact: `write_irreversible`
 - Method and path: `POST /v1/environments/{environmentId}/conversations`
 - Idempotency: Requires Idempotency-Key; replay returns the original response and conflicting input fails.
 - Rate limits: Environment-key writes share 120 requests per key and 600 per workspace each minute.
@@ -4667,6 +4692,7 @@ List Conversations visible to an Environment.
 - Caller plane: `control`
 - Intended caller: A trusted Operator backend acting for one Environment.
 - Authentication: environment_key; scopes: conversations:read
+- Impact: `read`
 - Method and path: `GET /v1/environments/{environmentId}/conversations`
 - Idempotency: None.
 - Rate limits: Environment-key reads share 600 requests per key and 3,000 per workspace each minute.
@@ -4913,6 +4939,7 @@ Get one Conversation visible to an Environment.
 - Caller plane: `control`
 - Intended caller: A trusted Operator backend acting for one Environment.
 - Authentication: environment_key; scopes: conversations:read
+- Impact: `read`
 - Method and path: `GET /v1/environments/{environmentId}/conversations/{conversationId}`
 - Idempotency: None.
 - Rate limits: Environment-key reads share 600 requests per key and 3,000 per workspace each minute.
@@ -5128,6 +5155,7 @@ Start an Execution through an Environment workflow binding.
 - Caller plane: `control`
 - Intended caller: A trusted Operator backend acting for one Environment.
 - Authentication: environment_key; scopes: executions:start
+- Impact: `write_irreversible`
 - Method and path: `POST /v1/environments/{environmentId}/executions`
 - Idempotency: Requires Idempotency-Key; replay returns the original response and conflicting input fails.
 - Rate limits: Environment-key writes share 120 requests per key and 600 per workspace each minute.
@@ -5577,6 +5605,7 @@ Get one Execution visible to an Environment.
 - Caller plane: `control`
 - Intended caller: A trusted Operator backend acting for one Environment.
 - Authentication: environment_key; scopes: executions:read
+- Impact: `read`
 - Method and path: `GET /v1/executions/{executionId}`
 - Idempotency: None.
 - Rate limits: Environment-key reads share 600 requests per key and 3,000 per workspace each minute.
@@ -5963,6 +5992,7 @@ Cancel a cancellable Environment Execution.
 - Caller plane: `control`
 - Intended caller: A trusted Operator backend acting for one Environment.
 - Authentication: environment_key; scopes: executions:cancel
+- Impact: `write_irreversible`
 - Method and path: `POST /v1/executions/{executionId}/cancel`
 - Idempotency: Requires Idempotency-Key; replay returns the original response and conflicting input fails.
 - Rate limits: Environment-key writes share 120 requests per key and 600 per workspace each minute.
@@ -6358,6 +6388,7 @@ Create an isolated Conversation for the authenticated End User.
 - Caller plane: `end_user`
 - Intended caller: An End User's browser or native environment.
 - Authentication: end_user_session
+- Impact: `write_irreversible`
 - Method and path: `POST /v1/user/conversations`
 - Idempotency: Requires Idempotency-Key; replay returns the original response and conflicting input fails.
 - Rate limits: 20 Conversations per External Subject each minute.
@@ -6641,6 +6672,7 @@ List Conversations owned by the authenticated End User.
 - Caller plane: `end_user`
 - Intended caller: An End User's browser or native environment.
 - Authentication: end_user_session
+- Impact: `read`
 - Method and path: `GET /v1/user/conversations`
 - Idempotency: None.
 - Rate limits: No operation-specific limit; platform protections apply.
@@ -6889,6 +6921,7 @@ Get one Conversation owned by the authenticated End User.
 - Caller plane: `end_user`
 - Intended caller: An End User's browser or native environment.
 - Authentication: end_user_session
+- Impact: `read`
 - Method and path: `GET /v1/user/conversations/{conversationId}`
 - Idempotency: None.
 - Rate limits: No operation-specific limit; platform protections apply.
@@ -7108,6 +7141,7 @@ Append a message to an End User's Conversation.
 - Caller plane: `end_user`
 - Intended caller: An End User's browser or native environment.
 - Authentication: end_user_session
+- Impact: `write_irreversible`
 - Method and path: `POST /v1/user/conversations/{conversationId}/messages`
 - Idempotency: Requires Idempotency-Key; replay returns the original response and conflicting input fails.
 - Rate limits: 60 messages per End-User Session each minute.
@@ -7304,6 +7338,7 @@ List messages in an End User's Conversation.
 - Caller plane: `end_user`
 - Intended caller: An End User's browser or native environment.
 - Authentication: end_user_session
+- Impact: `read`
 - Method and path: `GET /v1/user/conversations/{conversationId}/messages`
 - Idempotency: None.
 - Rate limits: No operation-specific limit; platform protections apply.
@@ -7517,6 +7552,7 @@ Start an Execution for the authenticated End User.
 - Caller plane: `end_user`
 - Intended caller: An End User's browser or native environment.
 - Authentication: end_user_session
+- Impact: `write_irreversible`
 - Method and path: `POST /v1/user/executions`
 - Idempotency: Requires Idempotency-Key; replay returns the original response and conflicting input fails.
 - Rate limits: 10 Executions per External Subject each minute.
@@ -7936,6 +7972,7 @@ Get one Execution owned by the authenticated End User.
 - Caller plane: `end_user`
 - Intended caller: An End User's browser or native environment.
 - Authentication: end_user_session
+- Impact: `read`
 - Method and path: `GET /v1/user/executions/{executionId}`
 - Idempotency: None.
 - Rate limits: No operation-specific limit; platform protections apply.
@@ -8331,6 +8368,7 @@ List Approval Requests assigned to the authenticated End User.
 - Caller plane: `end_user`
 - Intended caller: An End User's browser or native environment.
 - Authentication: end_user_session
+- Impact: `read`
 - Method and path: `GET /v1/user/approval-requests`
 - Idempotency: None.
 - Rate limits: No operation-specific limit; platform protections apply.
@@ -8462,6 +8500,10 @@ Status: `200`
                     "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$",
                     "type": "string"
                   },
+                  "decidedBy": {
+                    "enum": ["end_user", "reviewer", "policy", "system"],
+                    "type": "string"
+                  },
                   "id": {
                     "format": "uuid",
                     "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
@@ -8469,6 +8511,16 @@ Status: `200`
                   },
                   "outcome": {
                     "enum": ["approved", "rejected"],
+                    "type": "string"
+                  },
+                  "policyGrantId": {
+                    "maxLength": 128,
+                    "minLength": 1,
+                    "type": "string"
+                  },
+                  "policyVersion": {
+                    "maxLength": 128,
+                    "minLength": 1,
                     "type": "string"
                   },
                   "reason": {
@@ -8613,6 +8665,7 @@ Get one Approval Request assigned to the authenticated End User.
 - Caller plane: `end_user`
 - Intended caller: An End User's browser or native environment.
 - Authentication: end_user_session
+- Impact: `read`
 - Method and path: `GET /v1/user/approval-requests/{approvalRequestId}`
 - Idempotency: None.
 - Rate limits: No operation-specific limit; platform protections apply.
@@ -8724,6 +8777,10 @@ Status: `200`
               "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$",
               "type": "string"
             },
+            "decidedBy": {
+              "enum": ["end_user", "reviewer", "policy", "system"],
+              "type": "string"
+            },
             "id": {
               "format": "uuid",
               "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
@@ -8731,6 +8788,16 @@ Status: `200`
             },
             "outcome": {
               "enum": ["approved", "rejected"],
+              "type": "string"
+            },
+            "policyGrantId": {
+              "maxLength": 128,
+              "minLength": 1,
+              "type": "string"
+            },
+            "policyVersion": {
+              "maxLength": 128,
+              "minLength": 1,
               "type": "string"
             },
             "reason": {
@@ -8856,6 +8923,7 @@ Record an immutable decision for an End User's Approval Request.
 - Caller plane: `end_user`
 - Intended caller: An End User's browser or native environment.
 - Authentication: end_user_session
+- Impact: `write_irreversible`
 - Method and path: `POST /v1/user/approval-requests/{approvalRequestId}/decisions`
 - Idempotency: Requires Idempotency-Key; replay returns the original decision and conflicting input fails.
 - Rate limits: No operation-specific limit; platform protections apply.
@@ -8959,6 +9027,10 @@ Status: `201`
       "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$",
       "type": "string"
     },
+    "decidedBy": {
+      "enum": ["end_user", "reviewer", "policy", "system"],
+      "type": "string"
+    },
     "id": {
       "format": "uuid",
       "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
@@ -8966,6 +9038,16 @@ Status: `201`
     },
     "outcome": {
       "enum": ["approved", "rejected"],
+      "type": "string"
+    },
+    "policyGrantId": {
+      "maxLength": 128,
+      "minLength": 1,
+      "type": "string"
+    },
+    "policyVersion": {
+      "maxLength": 128,
+      "minLength": 1,
       "type": "string"
     },
     "reason": {
@@ -9016,6 +9098,7 @@ List pending Action Intents owned by the authenticated End User.
 - Caller plane: `end_user`
 - Intended caller: An End User's browser or native environment.
 - Authentication: end_user_session
+- Impact: `read`
 - Method and path: `GET /v1/user/action-intents`
 - Idempotency: None.
 - Rate limits: No operation-specific limit; platform protections apply.
@@ -9231,6 +9314,7 @@ Stream resumable Environment events for the authenticated End User.
 - Caller plane: `end_user`
 - Intended caller: An End User's browser or native environment.
 - Authentication: end_user_session
+- Impact: `read`
 - Method and path: `GET /v1/user/events`
 - Idempotency: None.
 - Rate limits: At most 3 concurrent streams per End-User Session.
@@ -9444,6 +9528,7 @@ List webhook delivery attempts for an Environment.
 - Caller plane: `control`
 - Intended caller: A trusted Operator backend acting for one Environment.
 - Authentication: environment_key; scopes: webhooks:read
+- Impact: `read`
 - Method and path: `GET /v1/environments/{environmentId}/webhook-deliveries`
 - Idempotency: None.
 - Rate limits: Environment-key reads share 600 requests per key and 3,000 per workspace each minute.
@@ -9759,6 +9844,10 @@ Status: `200`
                         "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
                         "type": "string"
                       },
+                      "decidedBy": {
+                        "enum": ["end_user", "reviewer", "policy", "system"],
+                        "type": "string"
+                      },
                       "decisionId": {
                         "format": "uuid",
                         "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
@@ -9771,6 +9860,16 @@ Status: `200`
                       },
                       "outcome": {
                         "enum": ["approved", "rejected"],
+                        "type": "string"
+                      },
+                      "policyGrantId": {
+                        "maxLength": 128,
+                        "minLength": 1,
+                        "type": "string"
+                      },
+                      "policyVersion": {
+                        "maxLength": 128,
+                        "minLength": 1,
                         "type": "string"
                       },
                       "reason": {
@@ -10216,6 +10315,7 @@ List saved Regression Cases for a Workflow.
 - Caller plane: `control`
 - Intended caller: A trusted Operator backend acting for one workspace.
 - Authentication: workspace_key; scopes: regressions:read
+- Impact: `read`
 - Method and path: `GET /v1/workflows/{workflowId}/regression-cases`
 - Idempotency: None.
 - Rate limits: No operation-specific limit; platform protections apply.
@@ -10401,6 +10501,7 @@ Create a Regression Case from an Execution step.
 - Caller plane: `control`
 - Intended caller: A workspace administrator with an Operator session.
 - Authentication: workspace_session
+- Impact: `write_reversible`
 - Method and path: `POST /v1/workflows/{workflowId}/regression-cases/from-step`
 - Idempotency: None.
 - Rate limits: No operation-specific limit; platform protections apply.
@@ -10574,6 +10675,7 @@ Create a Regression Case from a flagged Execution.
 - Caller plane: `control`
 - Intended caller: A workspace administrator with an Operator session.
 - Authentication: workspace_session
+- Impact: `write_reversible`
 - Method and path: `POST /v1/workflows/{workflowId}/regression-cases/from-flag`
 - Idempotency: None.
 - Rate limits: No operation-specific limit; platform protections apply.
@@ -10747,6 +10849,7 @@ Archive a Regression Case.
 - Caller plane: `control`
 - Intended caller: A workspace administrator with an Operator session.
 - Authentication: workspace_session
+- Impact: `write_irreversible`
 - Method and path: `POST /v1/workflows/{workflowId}/regression-cases/{id}/archive`
 - Idempotency: Repeated archive requests leave the case archived.
 - Rate limits: No operation-specific limit; platform protections apply.
@@ -10913,6 +11016,7 @@ List recent Regression Runs for a Workflow.
 - Caller plane: `control`
 - Intended caller: A trusted Operator backend acting for one workspace.
 - Authentication: workspace_key; scopes: regressions:read
+- Impact: `read`
 - Method and path: `GET /v1/workflows/{workflowId}/regression-runs`
 - Idempotency: None.
 - Rate limits: No operation-specific limit; platform protections apply.
@@ -11073,6 +11177,7 @@ Queue a Regression Run for a Workflow.
 - Caller plane: `control`
 - Intended caller: A workspace administrator with an Operator session.
 - Authentication: workspace_session
+- Impact: `write_irreversible`
 - Method and path: `POST /v1/workflows/{workflowId}/regression-runs`
 - Idempotency: None.
 - Rate limits: 10 requests per caller and 30 per workspace each minute.
@@ -11175,6 +11280,7 @@ Get a Regression Run and its results.
 - Caller plane: `control`
 - Intended caller: A trusted Operator backend acting for one workspace.
 - Authentication: workspace_key; scopes: regressions:read
+- Impact: `read`
 - Method and path: `GET /v1/workflows/{workflowId}/regression-runs/{id}`
 - Idempotency: None.
 - Rate limits: No operation-specific limit; platform protections apply.

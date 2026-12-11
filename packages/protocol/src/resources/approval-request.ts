@@ -19,11 +19,45 @@ function utf8ByteLength(value: string): number {
   return length
 }
 
-/** Validates an {@link ApprovalDecision}. */
+/**
+ * Validates who or what made an Approval Request decision: `end_user` for the
+ * End User it was shown to, `reviewer` for an assigned reviewer, `policy` for a
+ * standing grant or rule, `system` for the timeout.
+ *
+ * This list is complete on purpose: a client that knows these four values keeps
+ * working when a server starts sending `policy`. Treat an absent value as
+ * `end_user`, or as `system` when `reason` is `timeout`.
+ */
+export const approvalDecidedBySchema = z.enum([
+  "end_user",
+  "reviewer",
+  "policy",
+  "system",
+])
+
+/**
+ * Validates the fields that say who or what decided: `decidedBy`, and for a
+ * `policy` decision the `policyGrantId` and `policyVersion` that decided it.
+ * All are optional, and absent unless set; `policyGrantId` and `policyVersion`
+ * only ever accompany `decidedBy: "policy"`.
+ */
+export const approvalDeciderFields = {
+  decidedBy: approvalDecidedBySchema.optional(),
+  policyGrantId: z.string().min(1).max(128).optional(),
+  policyVersion: z.string().min(1).max(128).optional(),
+}
+
+/**
+ * Validates an {@link ApprovalDecision}.
+ *
+ * `reason` keeps its two required values; read the optional `decidedBy` to tell
+ * a person from a policy.
+ */
 export const approvalDecisionSchema = z.strictObject({
   id: publicRuntimeIdSchema,
   outcome: z.enum(["approved", "rejected"]),
   reason: z.enum(["human", "timeout"]),
+  ...approvalDeciderFields,
   comment: z.string().nullable(),
   decidedAt: timestampSchema,
 })
@@ -61,9 +95,11 @@ export const decideApprovalRequestSchema = z.strictObject({
     .optional(),
 })
 
+/** Who or what decided; see {@link approvalDecidedBySchema}. */
+export type ApprovalDecidedBy = z.infer<typeof approvalDecidedBySchema>
 /**
  * How an Approval Request was resolved: `approved` or `rejected`, by a `human`
- * or by `timeout`, with the optional comment.
+ * or by `timeout`, with the optional comment. `decidedBy` says who or what.
  */
 export type ApprovalDecision = z.infer<typeof approvalDecisionSchema>
 /**

@@ -322,6 +322,40 @@ describe("browser end-user client", () => {
       status: 409,
     })
   })
+  it("returns who decided, and keeps decisions that name no decider", async () => {
+    const decision = {
+      id: "50000000-0000-4000-8000-000000000005",
+      outcome: "approved",
+      reason: "human",
+      comment: null,
+      decidedAt: "2026-09-18T00:00:00.000Z",
+    }
+    const bodies = [
+      decision,
+      {
+        ...decision,
+        decidedBy: "policy",
+        policyGrantId: "grant_123",
+        policyVersion: "v1",
+      },
+    ]
+    const { client } = await authenticatedClient(() =>
+      jsonResponse(bodies.shift(), 201)
+    )
+    const plain = await client.approvalRequests.decide(approvalRequestId, {
+      decision: "approved",
+    })
+    expect(plain.decidedBy).toBeUndefined()
+    await expect(
+      client.approvalRequests.decide(approvalRequestId, {
+        decision: "approved",
+      })
+    ).resolves.toMatchObject({
+      decidedBy: "policy",
+      policyGrantId: "grant_123",
+      policyVersion: "v1",
+    })
+  })
   it("retries an ambiguous mutation with the same idempotency key", async () => {
     const idempotencyKeys: string[] = []
     let attempts = 0

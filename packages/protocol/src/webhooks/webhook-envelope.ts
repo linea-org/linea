@@ -3,6 +3,7 @@ import { eventTypeSchema } from "../events/event"
 import { environmentIdSchema, eventIdSchema } from "../shared/identifier"
 import { timestampSchema } from "../shared/timestamp"
 import { publicRuntimeIdSchema } from "../resources/conversation"
+import { approvalDeciderFields } from "../resources/approval-request"
 
 const baseEnvelope = {
   id: eventIdSchema,
@@ -26,6 +27,7 @@ const approvalDecisionDataSchema = approvalRequestDataSchema.extend({
   decisionId: publicRuntimeIdSchema,
   outcome: z.enum(["approved", "rejected"]),
   reason: z.enum(["human", "timeout"]),
+  ...approvalDeciderFields,
 })
 const actionIntentDataSchema = z.strictObject({
   actionIntentId: publicRuntimeIdSchema,

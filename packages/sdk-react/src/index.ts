@@ -22,6 +22,7 @@ export {
   type ApprovalRequestPresentationState,
 } from "./components/approval-request-card.js"
 export type {
+  ApprovalDecidedBy,
   ApprovalDecision,
   ApprovalRequest,
   Conversation,
