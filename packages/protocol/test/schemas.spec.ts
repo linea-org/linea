@@ -19,6 +19,7 @@ import {
   paginatedResponseSchema,
   paginationQuerySchema,
   publicErrorCodes,
+  publicErrorStatuses,
   publicErrorResponseSchema,
   provisionExternalSubjectSchema,
   executionInputLimitBytes,
@@ -346,6 +347,8 @@ describe("public protocol schemas", () => {
       "identity_provider_unavailable",
       "session_expired",
       "session_revoked",
+      "session_rotated",
+      "session_refresh_limit_reached",
       "proof_invalid",
       "approval_request_expired",
       "approval_request_already_decided",
@@ -366,6 +369,13 @@ describe("public protocol schemas", () => {
       "rate_limited",
     ])
     expect(environmentKeyScopes).toHaveLength(9)
+  })
+
+  it("answers a refused session refresh with 401", () => {
+    expect(publicErrorStatuses).toMatchObject({
+      session_rotated: 401,
+      session_refresh_limit_reached: 401,
+    })
   })
 
   it("keeps nested Agent runs and the trace restriction on a workspace Execution detail", () => {

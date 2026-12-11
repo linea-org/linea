@@ -4087,6 +4087,133 @@ await client.session.completeAuthorization(/* typed arguments */)
 
 Not shown for browser/native credentials.
 
+<!-- operation:refreshEndUserSession -->
+
+## refreshEndUserSession
+
+Replace the current End-User Session with a new one on the same proof key. Allowed only while the current session is valid; when the API refuses, the End User signs in again.
+
+- Caller plane: `end_user`
+- Intended caller: An End User's browser or native environment.
+- Authentication: end_user_session
+- Impact: `write_reversible`
+- Method and path: `POST /v1/user-sessions/current/refresh`
+- Idempotency: None. The refreshed token is replaced on each call, so a repeated call with the old token is refused.
+- Rate limits: No operation-specific limit; platform protections apply.
+- Pagination or event resumption: None.
+- Emitted events/webhooks: None.
+- SDK method: `LineaUser.session.refresh` from `@linealabs/sdk/user`
+
+### Request
+
+Path parameters:
+
+```json
+{
+  "additionalProperties": false,
+  "properties": {},
+  "type": "object"
+}
+```
+
+Query parameters:
+
+```json
+{
+  "additionalProperties": false,
+  "properties": {},
+  "type": "object"
+}
+```
+
+Header parameters:
+
+```json
+{
+  "additionalProperties": false,
+  "properties": {
+    "authorization": {
+      "format": "starts_with",
+      "pattern": "^DPoP .*",
+      "type": "string"
+    },
+    "dpop": {
+      "maxLength": 8192,
+      "minLength": 1,
+      "type": "string"
+    },
+    "origin": {
+      "format": "uri",
+      "type": "string"
+    }
+  },
+  "required": ["authorization", "dpop"],
+  "type": "object"
+}
+```
+
+Body:
+
+None.
+
+### Response
+
+Status: `200`
+
+```json
+{
+  "additionalProperties": false,
+  "properties": {
+    "accessToken": {
+      "format": "starts_with",
+      "pattern": "^lnu_.*",
+      "type": "string"
+    },
+    "dpopNonce": {
+      "maxLength": 256,
+      "minLength": 32,
+      "type": "string"
+    },
+    "expiresAt": {
+      "format": "date-time",
+      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$",
+      "type": "string"
+    },
+    "tokenType": {
+      "const": "DPoP",
+      "type": "string"
+    }
+  },
+  "required": ["accessToken", "tokenType", "dpopNonce", "expiresAt"],
+  "type": "object"
+}
+```
+
+### Stable errors
+
+| Code                            | Status | Retryability                |
+| ------------------------------- | -----: | --------------------------- |
+| `validation_failed`             |    400 | not automatically retryable |
+| `authentication_failed`         |    401 | not automatically retryable |
+| `session_expired`               |    401 | not automatically retryable |
+| `session_revoked`               |    401 | not automatically retryable |
+| `session_rotated`               |    401 | not automatically retryable |
+| `session_refresh_limit_reached` |    401 | not automatically retryable |
+| `proof_invalid`                 |    401 | not automatically retryable |
+| `rate_limited`                  |    429 | retryable                   |
+
+### TypeScript
+
+```ts
+import { LineaUser } from "@linealabs/sdk/user"
+
+await client.session.refresh(/* typed arguments */)
+```
+
+### cURL
+
+Not shown for browser/native credentials.
+
 <!-- operation:revokeEndUserSession -->
 
 ## revokeEndUserSession

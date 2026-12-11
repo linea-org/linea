@@ -5,6 +5,7 @@ import {
   LineaUser,
   LineaUserNetworkError,
   LineaUserProtocolError,
+  LineaUserSessionError,
   type LineaUserProofKeyStore,
   type LineaUserStorage,
 } from "./index.js"
@@ -34,7 +35,10 @@ function apiError(
     | "proof_invalid"
     | "event_cursor_expired"
     | "approval_request_already_decided"
-    | "session_revoked",
+    | "session_expired"
+    | "session_revoked"
+    | "session_rotated"
+    | "session_refresh_limit_reached",
   status: number,
   headers: Record<string, string> = {}
 ): Response {
@@ -1726,5 +1730,303 @@ describe("end-user client abort, deadline and retry", () => {
       })
       await expect(client.session.get()).resolves.toBeUndefined()
     })
+  })
+})
+
+describe("end-user session refresh", () => {
+  const refreshPath = "/v1/user-sessions/current/refresh"
+  const firstToken = `lnu_${"a".repeat(32)}`
+  const secondToken = `lnu_${"b".repeat(32)}`
+  const rotatedNonce = "p".repeat(32)
+  const rotatedExpiry = "2099-06-01T00:00:00.000Z"
+
+  const refreshed = (headers: Record<string, string> = {}) =>
+    jsonResponse(
+      {
+        accessToken: secondToken,
+        tokenType: "DPoP",
+        dpopNonce: rotatedNonce,
+        expiresAt: rotatedExpiry,
+      },
+      200,
+      headers
+    )
+
+  afterEach(() => {
+    vi.useRealTimers()
+    vi.restoreAllMocks()
+  })
+
+  it("signs the refresh with the stored key and replaces token, nonce and expiry", async () => {
+    const requests: { path: string; init: RequestInit }[] = []
+    const { client } = await authenticatedClient((path, init) => {
+      requests.push({ path, init })
+      return path === refreshPath ? refreshed() : conversationPage()
+    })
+    await expect(client.session.refresh()).resolves.toEqual({
+      environmentId,
+      externalSubjectId,
+      expiresAt: rotatedExpiry,
+    })
+    await expect(client.session.get()).resolves.toMatchObject({
+      expiresAt: rotatedExpiry,
+    })
+    await client.conversations.list()
+    const [refresh, next] = requests
+    const refreshHeaders = refresh?.init.headers as Record<string, string>
+    expect(refresh?.path).toBe(refreshPath)
+    expect(refresh?.init.method).toBe("POST")
+    expect(refresh?.init.body).toBeUndefined()
+    expect(refreshHeaders.Authorization).toBe(`DPoP ${firstToken}`)
+    const proof = decodeJwtPart(refreshHeaders.DPoP, 1)
+    expect(proof).toMatchObject({
+      htm: "POST",
+      htu: `https://api.example${refreshPath}`,
+      nonce: sessionNonce,
+    })
+    const nextHeaders = next?.init.headers as Record<string, string>
+    expect(nextHeaders.Authorization).toBe(`DPoP ${secondToken}`)
+    expect(decodeJwtPart(nextHeaders.DPoP, 1).nonce).toBe(rotatedNonce)
+    expect(decodeJwtPart(nextHeaders.DPoP, 0).jwk).toEqual(
+      decodeJwtPart(refreshHeaders.DPoP, 0).jwk
+    )
+  })
+
+  it("prefers the nonce in the DPoP-Nonce header over the one in the body", async () => {
+    const headerNonce = "h".repeat(32)
+    const proofs: string[] = []
+    const { client } = await authenticatedClient((path, init) => {
+      proofs.push((init.headers as Record<string, string>).DPoP)
+      return path === refreshPath
+        ? refreshed({ "DPoP-Nonce": headerNonce })
+        : conversationPage()
+    })
+    await client.session.refresh()
+    await client.conversations.list()
+    expect(decodeJwtPart(proofs[1] ?? "", 1).nonce).toBe(headerNonce)
+  })
+
+  it("saves the new token, nonce and expiry in one write", async () => {
+    const platform = await reactNativePlatform()
+    const writes: string[] = []
+    const storage: LineaUserStorage = {
+      getItem: (key) => platform.storage.getItem(key),
+      removeItem: (key) => platform.storage.removeItem(key),
+      async setItem(key, value) {
+        writes.push(value)
+        await platform.storage.setItem(key, value)
+      },
+    }
+    const { client } = await authenticatedClient(() => refreshed(), {
+      storage,
+      proofKeys: platform.proofKeys,
+    })
+    writes.length = 0
+    await client.session.refresh()
+    expect(writes).toHaveLength(1)
+    expect(JSON.parse(writes[0] ?? "")).toMatchObject({
+      session: {
+        accessToken: secondToken,
+        dpopNonce: rotatedNonce,
+        expiresAt: rotatedExpiry,
+      },
+    })
+  })
+
+  it("sends one request for concurrent callers and gives each the result", async () => {
+    const response = deferred<Response>()
+    const runtime = vi.fn(() => response.promise)
+    const { client } = await authenticatedClient(runtime)
+    const calls = [
+      client.session.refresh(),
+      client.session.refresh(),
+      client.session.refresh(),
+    ]
+    await vi.waitFor(() => expect(runtime).toHaveBeenCalledTimes(1))
+    response.resolve(refreshed())
+    const sessions = await Promise.all(calls)
+    expect(runtime).toHaveBeenCalledTimes(1)
+    expect(new Set(sessions.map((session) => session.expiresAt))).toEqual(
+      new Set([rotatedExpiry])
+    )
+  })
+
+  it("starts a new request for a call made after the first finished", async () => {
+    const runtime = vi.fn(() => refreshed())
+    const { client } = await authenticatedClient(runtime)
+    await client.session.refresh()
+    await client.session.refresh()
+    expect(runtime).toHaveBeenCalledTimes(2)
+  })
+
+  it("lets the other callers finish when one aborts, and stops when all do", async () => {
+    const response = deferred<Response>()
+    let sent: AbortSignal | undefined | null
+    const { client } = await authenticatedClient((_path, init) => {
+      sent = init.signal
+      return response.promise
+    })
+    const first = new AbortController()
+    const aborted = client.session.refresh({ signal: first.signal })
+    const joined = client.session.refresh()
+    await vi.waitFor(() => expect(sent).toBeDefined())
+    first.abort()
+    await expect(aborted).rejects.toMatchObject({ name: "AbortError" })
+    expect(sent?.aborted).toBe(false)
+    response.resolve(refreshed())
+    await expect(joined).resolves.toMatchObject({ expiresAt: rotatedExpiry })
+
+    const stalled = deferred<Response>()
+    let stalledSignal: AbortSignal | undefined | null
+    const second = await authenticatedClient((_path, init) => {
+      stalledSignal = init.signal
+      return stalled.promise
+    })
+    const only = new AbortController()
+    const alone = second.client.session.refresh({ signal: only.signal })
+    await vi.waitFor(() => expect(stalledSignal).toBeDefined())
+    only.abort()
+    await expect(alone).rejects.toMatchObject({ name: "AbortError" })
+    expect(stalledSignal?.aborted).toBe(true)
+  })
+
+  it.each([
+    "session_expired",
+    "session_revoked",
+    "session_rotated",
+    "session_refresh_limit_reached",
+  ] as const)(
+    "signs the user out and reports session_expired when refresh is refused with %s",
+    async (code) => {
+      const platform = await reactNativePlatform()
+      const remove = vi.fn((id: string) => platform.proofKeys.remove(id))
+      const runtime = vi.fn(() => apiError(code, 401))
+      const { client } = await authenticatedClient(runtime, {
+        storage: platform.storage,
+        proofKeys: { ...platform.proofKeys, remove },
+      })
+      const failure = await client.session.refresh().then(
+        () => undefined,
+        (error: unknown) => error
+      )
+      expect(failure).toBeInstanceOf(LineaUserSessionError)
+      expect(failure).toMatchObject({ code: "session_expired" })
+      expect((failure as Error).cause).toMatchObject({ code, status: 401 })
+      expect(runtime).toHaveBeenCalledTimes(1)
+      await expect(client.session.get()).resolves.toBeUndefined()
+      expect(remove).toHaveBeenCalledWith("native-key-0")
+      await expect(client.session.refresh()).rejects.toMatchObject({
+        code: "session_unavailable",
+      })
+      expect(runtime).toHaveBeenCalledTimes(1)
+    }
+  )
+
+  it("does not retry a refused or failed refresh", async () => {
+    const runtime = vi.fn(() => jsonResponse({}, 503, { "Retry-After": "0" }))
+    const { client } = await authenticatedClient(runtime)
+    await expect(client.session.refresh()).rejects.toBeInstanceOf(Error)
+    expect(runtime).toHaveBeenCalledTimes(1)
+    await expect(client.session.get()).resolves.toBeDefined()
+  })
+
+  it("keeps the session when the connection drops, without retrying", async () => {
+    const runtime = vi.fn(() => {
+      throw new TypeError("network down")
+    })
+    const { client } = await authenticatedClient(runtime)
+    await expect(client.session.refresh()).rejects.toBeInstanceOf(
+      LineaUserNetworkError
+    )
+    expect(runtime).toHaveBeenCalledTimes(1)
+    await expect(client.session.get()).resolves.toMatchObject({
+      expiresAt: "2099-01-01T00:00:00.000Z",
+    })
+  })
+
+  it("answers one nonce challenge with a fresh proof, then stops", async () => {
+    const challenge = "r".repeat(32)
+    const proofs: string[] = []
+    const runtime = vi.fn((_path: string, init: RequestInit) => {
+      proofs.push((init.headers as Record<string, string>).DPoP)
+      return proofs.length === 1
+        ? apiError("proof_invalid", 401, { "DPoP-Nonce": challenge })
+        : refreshed()
+    })
+    const { client } = await authenticatedClient(runtime)
+    await expect(client.session.refresh()).resolves.toMatchObject({
+      expiresAt: rotatedExpiry,
+    })
+    expect(runtime).toHaveBeenCalledTimes(2)
+    expect(decodeJwtPart(proofs[1] ?? "", 1).nonce).toBe(challenge)
+  })
+
+  it("sends nothing when there is no session or it has expired", async () => {
+    const runtime = vi.fn(() => refreshed())
+    const { client } = await authenticatedClient(runtime)
+    vi.useFakeTimers()
+    vi.setSystemTime(new Date("2100-01-01T00:00:00.000Z"))
+    await expect(client.session.refresh()).rejects.toMatchObject({
+      code: "session_expired",
+    })
+    await expect(client.session.refresh()).rejects.toMatchObject({
+      code: "session_unavailable",
+    })
+    expect(runtime).not.toHaveBeenCalled()
+  })
+
+  it("does not bring back a session that was signed out while the refresh ran", async () => {
+    const response = deferred<Response>()
+    const sent = deferred<void>()
+    const { client } = await authenticatedClient((path) => {
+      if (path !== refreshPath) return new Response(null, { status: 204 })
+      sent.resolve()
+      return response.promise
+    })
+    const refreshing = client.session.refresh()
+    await sent.promise
+    await client.session.revoke()
+    response.resolve(refreshed())
+    await expect(refreshing).rejects.toMatchObject({
+      code: "session_unavailable",
+    })
+    await expect(client.session.get()).resolves.toBeUndefined()
+  })
+
+  it("keeps the refreshed session when a request sent before it is refused late", async () => {
+    const platform = await reactNativePlatform()
+    const remove = vi.fn((id: string) => platform.proofKeys.remove(id))
+    const lateResponse = deferred<Response>()
+    const lateSent = deferred<void>()
+    const { client } = await authenticatedClient(
+      (path) => {
+        if (path === refreshPath) return refreshed()
+        lateSent.resolve()
+        return lateResponse.promise
+      },
+      {
+        storage: platform.storage,
+        proofKeys: { ...platform.proofKeys, remove },
+      }
+    )
+    const late = client.conversations.list()
+    await lateSent.promise
+    await client.session.refresh()
+    lateResponse.resolve(apiError("session_expired", 401))
+    await expect(late).rejects.toMatchObject({ code: "session_expired" })
+    await expect(client.session.get()).resolves.toMatchObject({
+      expiresAt: rotatedExpiry,
+    })
+    expect(remove).not.toHaveBeenCalled()
+  })
+
+  it("rejects a refresh response that is not a credential", async () => {
+    const { client } = await authenticatedClient(() =>
+      jsonResponse({ accessToken: "nope" })
+    )
+    await expect(client.session.refresh()).rejects.toBeInstanceOf(
+      LineaUserProtocolError
+    )
+    await expect(client.session.get()).resolves.toBeDefined()
   })
 })

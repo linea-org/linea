@@ -6,6 +6,7 @@ import type {
   DecideApprovalRequest,
 } from "@linealabs/sdk/user"
 import { useLineaUser } from "../provider/linea-user-provider.js"
+import { useSessionRefresh } from "./use-session-refresh.js"
 
 /**
  * What {@link useDecision} returns: `decide`, the ids of requests with a call
@@ -42,8 +43,10 @@ export function useDecision(): DecisionState {
     string[]
   >([])
   const [error, setError] = useState<unknown>()
+  const watchSession = useSessionRefresh(client, setError)
   const decide = useCallback(
     async (approvalRequestId: string, input: DecideApprovalRequest) => {
+      watchSession()
       const decisionSequence = ++latestDecision.current
       pendingCounts.current.set(
         approvalRequestId,
@@ -79,7 +82,7 @@ export function useDecision(): DecisionState {
         setPendingApprovalRequestIds([...pendingCounts.current.keys()])
       }
     },
-    [client]
+    [client, watchSession]
   )
   const reset = useCallback(() => setError(undefined), [])
   return {

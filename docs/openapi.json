@@ -7212,6 +7212,182 @@
         }
       }
     },
+    "/v1/user-sessions/current/refresh": {
+      "post": {
+        "description": "An End User's browser or native environment.",
+        "operationId": "refreshEndUserSession",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "dpop",
+            "required": true,
+            "schema": {
+              "maxLength": 8192,
+              "minLength": 1,
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "origin",
+            "required": false,
+            "schema": {
+              "format": "uri",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "accessToken": {
+                      "format": "starts_with",
+                      "pattern": "^lnu_.*",
+                      "type": "string"
+                    },
+                    "dpopNonce": {
+                      "maxLength": 256,
+                      "minLength": 32,
+                      "type": "string"
+                    },
+                    "expiresAt": {
+                      "format": "date-time",
+                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$",
+                      "type": "string"
+                    },
+                    "tokenType": {
+                      "const": "DPoP",
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "accessToken",
+                    "tokenType",
+                    "dpopNonce",
+                    "expiresAt"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "error": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "code": {
+                          "enum": ["validation_failed"],
+                          "type": "string"
+                        },
+                        "message": {
+                          "minLength": 1,
+                          "type": "string"
+                        }
+                      },
+                      "required": ["code", "message"],
+                      "type": "object"
+                    }
+                  },
+                  "required": ["error"],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Stable errors: validation_failed"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "error": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "authentication_failed",
+                            "session_expired",
+                            "session_revoked",
+                            "session_rotated",
+                            "session_refresh_limit_reached",
+                            "proof_invalid"
+                          ],
+                          "type": "string"
+                        },
+                        "message": {
+                          "minLength": 1,
+                          "type": "string"
+                        }
+                      },
+                      "required": ["code", "message"],
+                      "type": "object"
+                    }
+                  },
+                  "required": ["error"],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Stable errors: authentication_failed, session_expired, session_revoked, session_rotated, session_refresh_limit_reached, proof_invalid"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "error": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "code": {
+                          "enum": ["rate_limited"],
+                          "type": "string"
+                        },
+                        "message": {
+                          "minLength": 1,
+                          "type": "string"
+                        }
+                      },
+                      "required": ["code", "message"],
+                      "type": "object"
+                    }
+                  },
+                  "required": ["error"],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Stable errors: rate_limited"
+          }
+        },
+        "security": [
+          {
+            "endUserSession": []
+          }
+        ],
+        "summary": "Replace the current End-User Session with a new one on the same proof key. Allowed only while the current session is valid; when the API refuses, the End User signs in again.",
+        "tags": ["end_user"],
+        "x-linea-idempotency": "None. The refreshed token is replaced on each call, so a repeated call with the old token is refused.",
+        "x-linea-impact": "write_reversible",
+        "x-linea-rate-limit": "No operation-specific limit; platform protections apply.",
+        "x-linea-sdk": {
+          "client": "LineaUser",
+          "importPath": "@linealabs/sdk/user",
+          "method": "session.refresh"
+        }
+      }
+    },
     "/v1/user-sessions/exchange": {
       "post": {
         "description": "An End User's browser or native environment.",

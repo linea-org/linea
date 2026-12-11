@@ -42,6 +42,12 @@ export function LineaProviders({ children }: { children: ReactNode }) {
 
 `useDecision` sends one idempotency key per approval request and outcome while a call is in flight, so a double click replays the first call instead of failing with `approval_request_already_decided`. The key is released when the call settles.
 
+## Session refresh and signing in again
+
+`useApprovalRequests` and `useDecision` refresh the signed-in session in the last minute before it expires, once, using `session.refresh()` from `@linealabs/sdk/user`. They do nothing when nobody is signed in, try each session once, and stop when the component unmounts. A user who signs in after the hook mounted is picked up on the feed's next poll or reconnect, or on the next `decide`. Hooks that mount together share one request.
+
+When the API refuses a refresh, the session has ended: the hook reports a `LineaUserSessionError` with `code` `session_expired` in its `error` (and `useApprovalRequests` moves `connection` to `error`). Ask the user to sign in again. A session that has already expired is not refreshed, and the next call fails with the same error.
+
 ## CopilotKit adapter
 
 Install CopilotKit and Zod alongside the React SDK, then mount the adapter inside the existing CopilotKit and Linea providers:

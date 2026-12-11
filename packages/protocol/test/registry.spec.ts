@@ -59,6 +59,7 @@ describe("operation registry", () => {
       "startEndUserAuthorization",
       "exchangeEndUserAuthorization",
       "createEndUserSession",
+      "refreshEndUserSession",
       "revokeEndUserSession",
       "provisionEnvironmentSubject",
       "createEnvironmentConversation",
@@ -195,6 +196,43 @@ describe("operation registry", () => {
       grantConnectionAccess: "write_reversible",
       listConnections: "read",
     })
+  })
+  it("registers a session refresh that takes no body and returns a new credential", () => {
+    const refresh = operationRegistry.find(
+      ({ operationId }) => operationId === "refreshEndUserSession"
+    )
+    expect(refresh).toMatchObject({
+      method: "POST",
+      path: "/v1/user-sessions/current/refresh",
+      plane: "end_user",
+      auth: { kind: "end_user_session", scopes: [] },
+      impact: "write_reversible",
+      response: { status: 200 },
+      sdk: {
+        importPath: "@linealabs/sdk/user",
+        client: "LineaUser",
+        method: "session.refresh",
+      },
+    })
+    expect(refresh?.request.body.safeParse(undefined).success).toBe(true)
+    expect(refresh?.request.body.safeParse({}).success).toBe(false)
+    expect(refresh?.errors).toEqual(
+      expect.arrayContaining([
+        "session_expired",
+        "session_revoked",
+        "session_rotated",
+        "session_refresh_limit_reached",
+        "proof_invalid",
+      ])
+    )
+    expect(
+      refresh?.response.body.safeParse({
+        accessToken: `lnu_${"a".repeat(32)}`,
+        tokenType: "DPoP",
+        dpopNonce: "n".repeat(32),
+        expiresAt: "2099-01-01T00:00:00.000Z",
+      }).success
+    ).toBe(true)
   })
   it("refuses to register an operation without an impact class", () => {
     const base = operationRegistry[0]

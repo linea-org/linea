@@ -61,17 +61,22 @@ export class LineaUserProtocolError extends LineaError {
 }
 
 /**
- * There is no usable end-user session. `session_expired` means sign in again;
- * `session_unavailable` means none is stored.
+ * There is no usable end-user session. `session_expired` means sign in again,
+ * including when `session.refresh` was refused (`cause` then holds the API
+ * error); `session_unavailable` means none is stored.
  */
 export class LineaUserSessionError extends LineaError {
   readonly code: "session_expired" | "session_unavailable"
 
-  constructor(code: "session_expired" | "session_unavailable") {
+  constructor(
+    code: "session_expired" | "session_unavailable",
+    options?: ErrorOptions
+  ) {
     super(
       code === "session_expired"
         ? "End-user session expired"
-        : "End-user session is unavailable"
+        : "End-user session is unavailable",
+      options
     )
     this.name = "LineaUserSessionError"
     this.code = code

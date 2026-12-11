@@ -118,5 +118,10 @@ export async function parseJsonResponse<T>(
 }
 
 export function isTerminalSessionCode(code: PublicErrorCode): boolean {
-  return code === "session_expired" || code === "session_revoked"
+  return (
+    code === "session_expired" ||
+    code === "session_revoked" ||
+    code === "session_rotated" ||
+    code === "session_refresh_limit_reached"
+  )
 }

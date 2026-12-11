@@ -7,6 +7,7 @@ import type {
 import {
   createEndUserSessionOperation,
   exchangeEndUserAuthorizationOperation,
+  refreshEndUserSessionOperation,
   revokeEndUserSessionOperation,
   startEndUserAuthorizationOperation,
   streamEndUserEventsOperation,
@@ -14,6 +15,7 @@ import {
 import type {
   ApprovalRequest,
   EndUserAuthorizationResponse,
+  EndUserSessionCredential,
 } from "@linealabs/protocol/resources"
 import {
   ApprovalRequests,
@@ -36,6 +38,7 @@ import {
 } from "./errors.js"
 import { resolveBaseUrl } from "../http/base-url.js"
 import {
+  abortable,
   abortReason,
   sleep,
   type IdempotencyOptions,
@@ -87,6 +90,14 @@ const firstAttempt: SessionAttemptState = { attempt: 1, nonceRetried: false }
 
 function nextAttempt(state: SessionAttemptState): SessionAttemptState {
   return { ...state, attempt: state.attempt + 1 }
+}
+
+// Callers that arrive while a refresh runs share it; the request is cancelled only when every
+// one of them has given up.
+type RefreshFlight = {
+  promise: Promise<LineaUserSession>
+  callers: number
+  controller: AbortController
 }
 
 type StreamConnection =
@@ -184,6 +195,7 @@ type SessionOperations = {
     signal: AbortSignal | undefined
   ): Promise<LineaUserSession>
   current(): Promise<LineaUserSession | undefined>
+  refresh(options: RequestOptions): Promise<LineaUserSession>
   revoke(options: RequestOptions): Promise<void>
 }
 
@@ -214,6 +226,23 @@ class Session {
       exchangeEndUserAuthorizationOperation.path,
       (signal) => this.operations.exchange(input, signal)
     )
+  }
+
+  /**
+   * Swaps the session for a new one on the same proof key, before the current
+   * one expires.
+   *
+   * Callers that overlap share one request. A refused refresh signs the user
+   * out and rejects with a {@link LineaUserSessionError} whose `code` is
+   * `session_expired`: ask them to sign in again. A dropped connection keeps
+   * the session and is not retried.
+   *
+   * @throws {LineaUserSessionError} There is no session, or it has expired or
+   * been refused a refresh.
+   * @throws {LineaUserNetworkError} The request did not complete.
+   */
+  refresh(options: RequestOptions = {}): Promise<LineaUserSession> {
+    return this.operations.refresh(options)
   }
 
   revoke(options: RequestOptions = {}): Promise<void> {
@@ -266,6 +295,7 @@ export class LineaUser {
   private readonly proofKeys: LineaUserProofKeyStore
   private readonly hasDurableStorage: boolean
   private statePromise: Promise<StoredUserState> | undefined
+  private refreshFlight: RefreshFlight | undefined
   private stateMutation = Promise.resolve()
 
   constructor(options: LineaUserOptions) {
@@ -304,6 +334,7 @@ export class LineaUser {
       begin: (input, signal) => this.beginAuthorization(input, signal),
       exchange: (input, signal) => this.exchangeAuthorization(input, signal),
       current: () => this.currentSession(),
+      refresh: (options) => this.refreshSession(options),
       revoke: (options) => this.revokeSession(options),
     })
     this.conversations = new Conversations(requests)
@@ -464,6 +495,107 @@ export class LineaUser {
       return undefined
     }
     return this.publicSession(session)
+  }
+
+  private refreshSession(options: RequestOptions): Promise<LineaUserSession> {
+    return withUserRequestControl(
+      options,
+      refreshEndUserSessionOperation.path,
+      (signal) => this.joinRefresh(signal)
+    )
+  }
+
+  private async joinRefresh(
+    signal: AbortSignal | undefined
+  ): Promise<LineaUserSession> {
+    const flight = (this.refreshFlight ??= this.startRefresh())
+    flight.callers += 1
+    try {
+      return await abortable(flight.promise, signal)
+    } finally {
+      flight.callers -= 1
+      if (flight.callers === 0) {
+        // Nobody is waiting any more: a new caller starts its own request.
+        if (this.refreshFlight === flight) this.refreshFlight = undefined
+        flight.controller.abort()
+      }
+    }
+  }
+
+  private startRefresh(): RefreshFlight {
+    const controller = new AbortController()
+    const flight: RefreshFlight = {
+      promise: this.refreshOnce(controller.signal).finally(() => {
+        if (this.refreshFlight === flight) this.refreshFlight = undefined
+      }),
+      callers: 0,
+      controller,
+    }
+    return flight
+  }
+
+  // One request, never repeated: the server replaces the token on success, so sending it again
+  // could only be refused. The sign-in is cleared by the refusal, not retried.
+  private async refreshOnce(signal: AbortSignal): Promise<LineaUserSession> {
+    const sent = await this.requireSession()
+    let refreshed: { credential: EndUserSessionCredential; nonce: string }
+    try {
+      refreshed = await this.sendWithSession(
+        {
+          method: refreshEndUserSessionOperation.method,
+          path: refreshEndUserSessionOperation.path,
+          query: undefined,
+          body: undefined,
+          lastEventId: undefined,
+          retryable: false,
+          signal,
+          idempotencyKey: undefined,
+        },
+        async (response) => {
+          const credential = await parseJsonResponse(
+            response,
+            refreshEndUserSessionOperation.path,
+            refreshEndUserSessionOperation.response.body
+          )
+          return {
+            credential,
+            nonce: response.headers.get("dpop-nonce") ?? credential.dpopNonce,
+          }
+        }
+      )
+    } catch (error) {
+      // The session was already removed when the server said it is finished.
+      if (
+        error instanceof LineaUserApiError &&
+        isTerminalSessionCode(error.code)
+      ) {
+        throw new LineaUserSessionError("session_expired", { cause: error })
+      }
+      throw error
+    }
+    return this.saveRefreshed(sent.proofKeyId, refreshed)
+  }
+
+  // Not abandoned when the callers have: by now the server has replaced the token, so the old
+  // one is of no use. It only refuses to bring back a session that was ended in the meantime.
+  private async saveRefreshed(
+    proofKeyId: string,
+    refreshed: { credential: EndUserSessionCredential; nonce: string }
+  ): Promise<LineaUserSession> {
+    let saved: StoredUserSession | undefined
+    await this.mutateState(async () => {
+      const state = await this.state()
+      if (state.session?.proofKeyId !== proofKeyId) return
+      saved = {
+        ...state.session,
+        accessToken: refreshed.credential.accessToken,
+        dpopNonce: refreshed.nonce,
+        expiresAt: refreshed.credential.expiresAt,
+      }
+      await this.saveState({ ...state, session: saved })
+    })
+    if (!saved) throw new LineaUserSessionError("session_unavailable")
+    return this.publicSession(saved)
   }
 
   private revokeSession(options: RequestOptions): Promise<void> {
@@ -727,7 +859,7 @@ export class LineaUser {
     } catch (readError) {
       return this.retryAfterNetworkError(readError, request, consume, state)
     }
-    await this.clearTerminalSession(error.code, session.proofKeyId)
+    await this.clearTerminalSession(error.code, session)
     throw error
   }
 
@@ -798,10 +930,11 @@ export class LineaUser {
 
   private async clearTerminalSession(
     code: PublicErrorCode,
-    proofKeyId: string
+    session: StoredUserSession
   ): Promise<void> {
     if (!isTerminalSessionCode(code)) return
-    await this.clearSession(proofKeyId)
+    // The refusal is about the token that was sent: a refresh may have replaced it since.
+    await this.clearSession(session.proofKeyId, session.accessToken)
   }
 
   private updateNonce(dpopNonce: string, proofKeyId: string): Promise<void> {
@@ -815,10 +948,20 @@ export class LineaUser {
     })
   }
 
-  private clearSession(proofKeyId: string): Promise<void> {
+  private clearSession(
+    proofKeyId: string,
+    onlyIfToken?: string
+  ): Promise<void> {
     return this.mutateState(async () => {
       const state = await this.state()
       if (state.session?.proofKeyId === proofKeyId) {
+        // A newer token on the same key is a live session: leave it, and its key, alone.
+        if (
+          onlyIfToken !== undefined &&
+          state.session.accessToken !== onlyIfToken
+        ) {
+          return
+        }
         await this.saveState({ ...state, session: undefined })
       }
       await this.proofKeys.remove(proofKeyId)
