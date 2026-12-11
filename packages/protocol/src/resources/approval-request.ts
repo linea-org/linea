@@ -50,8 +50,8 @@ export const approvalDeciderFields = {
 /**
  * Validates an {@link ApprovalDecision}.
  *
- * `reason` keeps its two values; read `decidedBy` to tell a person from a
- * policy. Both fields are optional.
+ * `reason` keeps its two required values; read the optional `decidedBy` to tell
+ * a person from a policy.
  */
 export const approvalDecisionSchema = z.strictObject({
   id: publicRuntimeIdSchema,
