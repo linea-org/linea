@@ -22,7 +22,7 @@
     "prettier": "^3.10.1",
     "publint": "0.3.25",
     "turbo": "^2.11.12",
-    "typescript": "^6"
+    "typescript": "^7"
   },
   "packageManager": "pnpm@10.33.4",
   "engines": {
