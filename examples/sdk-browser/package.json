@@ -12,6 +12,6 @@
   },
   "devDependencies": {
     "esbuild": "^0.28.2",
-    "typescript": "^6"
+    "typescript": "^7"
   }
 }
