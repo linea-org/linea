@@ -1,5 +1,6 @@
 import type { Rule } from "eslint"
-import ts from "typescript"
+// TypeScript 7 ships no compiler API. Symbol and checker access stays on the 6.0 API.
+import ts from "@typescript/typescript6"
 
 // A comment has to say something the name does not. A linter cannot judge that, so this checks
 // the two cheap ways to fail: a one-or-two word comment, and a comment that is the name again.
@@ -75,6 +76,18 @@ function declaredAt(symbol: ts.Symbol, checker: ts.TypeChecker): string {
   return `${file.fileName.replace(/^.*\/packages\//, "packages/")}:${line + 1}`
 }
 
+function sourceFileFor(
+  program: ts.Program,
+  filename: string
+): ts.SourceFile | undefined {
+  return (
+    program.getSourceFile(filename) ??
+    program
+      .getSourceFiles()
+      .find((file) => file.fileName.endsWith(`/${filename}`))
+  )
+}
+
 function isWorkspaceDeclaration(
   symbol: ts.Symbol,
   checker: ts.TypeChecker
@@ -123,7 +136,7 @@ export const documentedPublicExports: Rule.RuleModule = {
       Program(node) {
         if (!program) return
         const checker = program.getTypeChecker()
-        const sourceFile = program.getSourceFile(context.filename)
+        const sourceFile = sourceFileFor(program, context.filename)
         const moduleSymbol =
           sourceFile && checker.getSymbolAtLocation(sourceFile)
         if (!moduleSymbol) return

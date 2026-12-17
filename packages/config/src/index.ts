@@ -1,1 +1,2 @@
-export { createSharedEslintConfig, globals, sharedEslintRules } from "./eslint"
+export { publicExportsEslintConfig } from "./eslint"
+export { createLineaOxlintConfig } from "./oxlint"

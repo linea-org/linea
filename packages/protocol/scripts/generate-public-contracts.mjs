@@ -1,7 +1,8 @@
 import { readFileSync, writeFileSync } from "node:fs"
 import { resolve } from "node:path"
 import { format, resolveConfig } from "prettier"
-import ts from "typescript"
+// TypeScript 7 ships no compiler API. Parsing the SDK source stays on the 6.0 API.
+import ts from "@typescript/typescript6"
 import { z } from "zod"
 import { publicErrorStatuses } from "../dist/errors.js"
 import { operationImpacts, operationRegistry } from "../dist/operations.js"
