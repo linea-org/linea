@@ -57,7 +57,7 @@
   },
   "scripts": {
     "build": "tsup",
-    "lint": "eslint",
+    "lint": "oxlint --type-aware && eslint src/index.ts src/copilotkit.ts",
     "format": "prettier --write \"**/*.{ts,tsx}\"",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
@@ -92,11 +92,12 @@
     "eslint": "^10",
     "jsdom": "^31.3.0",
     "msw": "^3.0.10",
+    "oxlint": "^1.98.0",
+    "oxlint-tsgolint": "^7.0.2009",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "tsup": "^9.0.0",
-    "@typescript/native": "npm:typescript@^7.0.2",
-    "typescript": "npm:@typescript/typescript6@^6.0.2",
+    "typescript": "^7.0.2",
     "vitest": "^5.1.2",
     "zod": "^4.4.3"
   }

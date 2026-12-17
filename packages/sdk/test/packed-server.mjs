@@ -97,11 +97,9 @@ if (!(userError instanceof sdk.LineaError) || user.LineaError !== sdk.LineaError
     pnpmArguments(["install", "--ignore-scripts", "--no-lockfile"]),
     { cwd: temporary, stdio: "inherit" }
   )
-  // TypeScript 7's compiler is @typescript/native. The `typescript` name is the
-  // 6.x API that eslint and declaration emit still require.
   const typescript = resolve(
     import.meta.dirname,
-    "../node_modules/@typescript/native/bin/tsc"
+    "../node_modules/typescript/bin/tsc"
   )
   execFileSync(process.execPath, [typescript, "--project", "tsconfig.json"], {
     cwd: temporary,

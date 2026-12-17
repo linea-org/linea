@@ -1,10 +1,10 @@
 // @ts-check
 
-import { createSharedEslintConfig } from "@linealabs/config/eslint"
+import { publicExportsEslintConfig } from "@linealabs/config/eslint"
 
-export default createSharedEslintConfig({
-  ignores: ["eslint.config.js", "dist/**", "scripts/**"],
-  publicEntryPoints: [
+export default publicExportsEslintConfig({
+  tsconfigRootDir: import.meta.dirname,
+  files: [
     "src/index.ts",
     "src/errors.ts",
     "src/events.ts",
@@ -13,19 +13,4 @@ export default createSharedEslintConfig({
     "src/shared.ts",
     "src/webhooks.ts",
   ],
-  rules: {
-    "no-restricted-imports": [
-      "error",
-      {
-        patterns: [
-          {
-            group: ["node:*", "react", "react-native"],
-            message:
-              "@linealabs/protocol runtime code must remain browser-safe.",
-          },
-        ],
-      },
-    ],
-    "pnpm/json-enforce-catalog": "off",
-  },
 })

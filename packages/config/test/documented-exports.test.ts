@@ -1,9 +1,8 @@
 import { dirname, join } from "node:path"
 import { fileURLToPath } from "node:url"
 import { ESLint } from "eslint"
-import tseslint from "typescript-eslint"
 import { describe, expect, it } from "vitest"
-import { documentedPublicExports } from "../src/documented-exports"
+import { publicExportsEslintConfig } from "../src/eslint"
 
 const fixtures = join(dirname(fileURLToPath(import.meta.url)), "fixtures")
 
@@ -11,24 +10,10 @@ async function messagesFor(file: string): Promise<string[]> {
   const eslint = new ESLint({
     cwd: fixtures,
     overrideConfigFile: true,
-    overrideConfig: [
-      {
-        files: ["**/*.ts"],
-        languageOptions: {
-          parser: tseslint.parser,
-          parserOptions: {
-            projectService: true,
-            tsconfigRootDir: fixtures,
-          },
-        },
-        plugins: {
-          linea: {
-            rules: { "documented-public-exports": documentedPublicExports },
-          },
-        },
-        rules: { "linea/documented-public-exports": "error" },
-      },
-    ],
+    overrideConfig: publicExportsEslintConfig({
+      tsconfigRootDir: fixtures,
+      files: ["**/*.ts"],
+    }),
   })
   const [result] = await eslint.lintFiles([file])
   return (result?.messages ?? []).map((message) => message.message)

@@ -76,6 +76,18 @@ function declaredAt(symbol: ts.Symbol, checker: ts.TypeChecker): string {
   return `${file.fileName.replace(/^.*\/packages\//, "packages/")}:${line + 1}`
 }
 
+function sourceFileFor(
+  program: ts.Program,
+  filename: string
+): ts.SourceFile | undefined {
+  return (
+    program.getSourceFile(filename) ??
+    program
+      .getSourceFiles()
+      .find((file) => file.fileName.endsWith(`/${filename}`))
+  )
+}
+
 function isWorkspaceDeclaration(
   symbol: ts.Symbol,
   checker: ts.TypeChecker
@@ -124,7 +136,7 @@ export const documentedPublicExports: Rule.RuleModule = {
       Program(node) {
         if (!program) return
         const checker = program.getTypeChecker()
-        const sourceFile = program.getSourceFile(context.filename)
+        const sourceFile = sourceFileFor(program, context.filename)
         const moduleSymbol =
           sourceFile && checker.getSymbolAtLocation(sourceFile)
         if (!moduleSymbol) return

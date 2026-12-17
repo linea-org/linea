@@ -240,7 +240,10 @@ describe("server transport abort, deadline and retry", () => {
     await vi.advanceTimersByTimeAsync(1_000)
     await pending
     const keys = fetchMock.mock.calls.map(
-      ([, init]) => (init?.headers as Record<string, string>)["Idempotency-Key"]
+      ([, init]) =>
+        (init?.headers as Record<string, string> | undefined)?.[
+          "Idempotency-Key"
+        ]
     )
     expect(keys).toEqual(["cancel-1", "cancel-1", "cancel-1"])
   })

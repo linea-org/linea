@@ -356,7 +356,7 @@ console.log("${kind}: imported " + imports.length + " entry points")
   run(
     process.execPath,
     [
-      join(repository, "node_modules/@typescript/native/bin/tsc"),
+      join(repository, "node_modules/typescript/bin/tsc"),
       "--project",
       "tsconfig.json",
     ],

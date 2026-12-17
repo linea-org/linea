@@ -61,7 +61,7 @@ function whileWaiting<T>(
   const interrupted = new Promise<never>((_, reject) => {
     const stop = (reason: unknown) => {
       // An abort reason reaches the caller untouched, as it does from fetch.
-      // eslint-disable-next-line @typescript-eslint/prefer-promise-reject-errors
+      // oxlint-disable-next-line typescript/prefer-promise-reject-errors
       reject(reason)
       reading.abort(reason)
     }

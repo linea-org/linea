@@ -1,4 +1,4 @@
-/* eslint-disable @typescript-eslint/prefer-promise-reject-errors --
+/* oxlint-disable typescript/prefer-promise-reject-errors --
    an abort reason is rethrown exactly as the aborter supplied it, the way fetch does, so it need
    not be an Error. */
 /**
