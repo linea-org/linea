@@ -1,5 +1,6 @@
 import type { Rule } from "eslint"
-import ts from "typescript"
+// TypeScript 7 ships no compiler API. Symbol and checker access stays on the 6.0 API.
+import ts from "@typescript/typescript6"
 
 // A comment has to say something the name does not. A linter cannot judge that, so this checks
 // the two cheap ways to fail: a one-or-two word comment, and a comment that is the name again.
