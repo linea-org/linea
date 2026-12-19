@@ -2030,3 +2030,36 @@ describe("end-user session refresh", () => {
     await expect(client.session.get()).resolves.toBeDefined()
   })
 })
+
+describe("end-user client base URL", () => {
+  async function firstRequestOrigin(baseUrl?: string): Promise<string> {
+    const platform = await reactNativePlatform()
+    const fetch = vi.fn(async (input: string | URL | Request) => {
+      return (
+        authorizationResponse(new URL(requestUrl(input)).pathname) ??
+        jsonResponse({}, 500)
+      )
+    })
+    const client = new LineaUser({
+      environmentId,
+      ...(baseUrl === undefined ? {} : { baseUrl }),
+      fetch,
+      crypto: globalThis.crypto,
+      ...platform,
+    })
+    await client.session.startAuthorization({
+      redirectUri: "linea-app://callback",
+    })
+    return new URL(requestUrl(fetch.mock.calls[0]?.[0] ?? "")).origin
+  }
+
+  it("calls the hosted API when baseUrl is omitted", async () => {
+    await expect(firstRequestOrigin()).resolves.toBe("https://api.getlinea.app")
+  })
+
+  it("calls the explicit baseUrl", async () => {
+    await expect(firstRequestOrigin("http://localhost:3000")).resolves.toBe(
+      "http://localhost:3000"
+    )
+  })
+})

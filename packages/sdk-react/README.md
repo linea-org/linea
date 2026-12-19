@@ -31,7 +31,13 @@ import { LineaUserProvider } from "@linealabs/sdk-react"
 import { useState, type ReactNode } from "react"
 
 export function LineaProviders({ children }: { children: ReactNode }) {
-  const [client] = useState(() => new LineaUser({ environmentId: "env_123" }))
+  const [client] = useState(
+    () =>
+      new LineaUser({
+        environmentId: "env_123",
+        baseUrl: "https://api.getlinea.app", // local stack: "http://localhost:3000"
+      })
+  )
   return <LineaUserProvider client={client}>{children}</LineaUserProvider>
 }
 ```
