@@ -19,7 +19,10 @@ export type LineaUserProviderProps = {
  * Mount it once, near the root of a Client Component.
  *
  * @example
- * const client = new LineaUser({ environmentId: "8f1d6a52-3c1e-4d1b-b6a5-0d9a7f2c4e31" })
+ * const client = new LineaUser({
+ *   environmentId: "8f1d6a52-3c1e-4d1b-b6a5-0d9a7f2c4e31",
+ *   baseUrl: "https://api.getlinea.app", // local stack: "http://localhost:3000"
+ * })
  *
  * function App() {
  *   return (
