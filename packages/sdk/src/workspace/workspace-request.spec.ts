@@ -67,6 +67,22 @@ describe("workspace responses", () => {
       .catch((error: unknown) => error)
     expect(failure).toBeInstanceOf(LineaProtocolError)
     expect((failure as LineaProtocolError).endpoint).toBe("/workflows/wf-1")
+    expect((failure as LineaProtocolError).message).toContain("scratch")
+  })
+
+  it("names the missing field in the message", async () => {
+    vi.spyOn(globalThis, "fetch").mockResolvedValue(json({}))
+    const failure = await linea()
+      .executions.get("exec-1")
+      .catch((error: unknown) => error)
+    expect(failure).toBeInstanceOf(LineaProtocolError)
+    const message = (failure as LineaProtocolError).message
+    expect(
+      message.startsWith(
+        "Invalid protocol response from /workspace/executions/exec-1 ("
+      )
+    ).toBe(true)
+    expect(message).toContain("execution")
   })
 
   it("rejects a list that is not an array", async () => {

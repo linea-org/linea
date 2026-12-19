@@ -85,3 +85,55 @@ describe("error base class", () => {
     expect(userError).not.toBeInstanceOf(LineaNetworkError)
   })
 })
+
+describe("protocol errors", () => {
+  const zodShaped = {
+    issues: [
+      { path: ["data", 0, "id"], message: "expected string" },
+      { path: ["other"], message: "ignored" },
+    ],
+  }
+
+  it("keeps the bare message when the cause has no issues", () => {
+    expect(
+      new LineaProtocolError({ endpoint: "/v1/x", cause: undefined }).message
+    ).toBe("Invalid protocol response from /v1/x")
+    expect(
+      new LineaProtocolError({
+        endpoint: "/v1/x",
+        cause: new Error("Expected HTTP 200"),
+      }).message
+    ).toBe("Invalid protocol response from /v1/x")
+  })
+
+  it("names the first failing field", () => {
+    const error = new LineaProtocolError({
+      endpoint: "/v1/x",
+      cause: zodShaped,
+    })
+    expect(error.message).toBe(
+      "Invalid protocol response from /v1/x (data[0].id: expected string)"
+    )
+    expect(error.cause).toBe(zodShaped)
+  })
+
+  it("names the response body when the path is empty", () => {
+    expect(
+      new LineaProtocolError({
+        endpoint: "/v1/x",
+        cause: { issues: [{ path: [], message: "expected object" }] },
+      }).message
+    ).toBe(
+      "Invalid protocol response from /v1/x (response body: expected object)"
+    )
+  })
+
+  it("does the same for the end-user client", () => {
+    expect(new LineaUserProtocolError("/v1/x", undefined).message).toBe(
+      "Invalid response from /v1/x"
+    )
+    expect(new LineaUserProtocolError("/v1/x", zodShaped).message).toBe(
+      "Invalid response from /v1/x (data[0].id: expected string)"
+    )
+  })
+})

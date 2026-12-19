@@ -1,5 +1,6 @@
 import type { PublicErrorCode } from "@linealabs/protocol/errors"
 import { LineaError, networkErrorMessage } from "../http/errors.js"
+import { withIssueSummary } from "../http/issue-summary.js"
 
 /**
  * The API rejected an end-user call. Branch on `code`; `status` and
@@ -46,14 +47,15 @@ export class LineaUserNetworkError extends LineaError {
 
 /**
  * A response to an end-user call did not match the protocol schema. `cause`
- * holds the validation failure.
+ * holds the validation failure, and the message names the first field that
+ * failed.
  */
 export class LineaUserProtocolError extends LineaError {
   readonly endpoint: string
   override readonly cause: unknown
 
   constructor(endpoint: string, cause: unknown) {
-    super(`Invalid response from ${endpoint}`)
+    super(withIssueSummary(`Invalid response from ${endpoint}`, cause))
     this.name = "LineaUserProtocolError"
     this.endpoint = endpoint
     this.cause = cause
