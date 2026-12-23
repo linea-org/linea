@@ -97,6 +97,19 @@ importers:
         specifier: ^7.0.2
         version: 7.0.2
 
+  examples/hello-agent:
+    dependencies:
+      '@linealabs/sdk':
+        specifier: workspace:*
+        version: link:../../packages/sdk
+    devDependencies:
+      '@types/node':
+        specifier: ^26
+        version: 26.6.12
+      typescript:
+        specifier: ^7.0.2
+        version: 7.0.2
+
   examples/sdk-browser:
     dependencies:
       '@linealabs/sdk':
