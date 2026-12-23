@@ -2,4 +2,4 @@
 "@linealabs/sdk": patch
 ---
 
-`LineaProtocolError` and `LineaUserProtocolError` now name the first field that failed validation in the message, for example `Invalid protocol response from /workspace/executions/exec-1 (execution: Invalid input: expected object, received undefined)`.
+`LineaProtocolError` and `LineaUserProtocolError` now name the first field that failed validation when its path can be safely derived from the response schema. Dynamic keys and array indices are masked, and validation details remain on `cause`.

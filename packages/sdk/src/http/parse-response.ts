@@ -1,4 +1,5 @@
 import type { z } from "zod"
+import { recordIssueSummary } from "./issue-summary.js"
 
 type Issue = z.core.$ZodIssue
 type Path = PropertyKey[]
@@ -13,8 +14,12 @@ export function safeParseResponse<T>(
   const result = schema.safeParse(value)
   if (result.success) return result
   const unknown = result.error.issues.flatMap(unknownFields)
-  if (unknown.length === 0) return result
-  return schema.safeParse(without(value, removals(unknown)))
+  const final =
+    unknown.length === 0
+      ? result
+      : schema.safeParse(without(value, removals(unknown)))
+  if (!final.success) recordIssueSummary(final.error, schema)
+  return final
 }
 
 export function parseResponse<T>(schema: z.ZodType<T>, value: unknown): T {
