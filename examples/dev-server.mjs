@@ -19,7 +19,7 @@ if (command !== "build" && command !== "start") {
 
 const example = basename(process.cwd())
 const environmentId = process.env.LINEA_ENVIRONMENT_ID ?? ""
-const apiUrl = process.env.LINEA_API_URL ?? "https://api.getlinea.app"
+const apiUrl = process.env.LINEA_API_URL || "https://api.getlinea.app"
 const port = Number(process.env.PORT ?? 4100)
 const host = "127.0.0.1"
 // Must be `localhost`, not 127.0.0.1: it is the origin the Environment trusts and the identity provider redirects to.
