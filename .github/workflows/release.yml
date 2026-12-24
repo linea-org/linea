@@ -134,7 +134,7 @@ jobs:
       - name: npm publish --dry-run
         run: |
           set -euo pipefail
-          for tarball in tarballs/linealabs-sdk-[0-9]*.tgz tarballs/linealabs-sdk-react-[0-9]*.tgz; do
+          for tarball in ./tarballs/linealabs-sdk-[0-9]*.tgz ./tarballs/linealabs-sdk-react-[0-9]*.tgz; do
             npm publish "$tarball" --dry-run --provenance --access public --tag "$DIST_TAG"
           done
 
@@ -178,7 +178,7 @@ jobs:
           NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
         run: |
           set -euo pipefail
-          for tarball in tarballs/linealabs-sdk-[0-9]*.tgz tarballs/linealabs-sdk-react-[0-9]*.tgz; do
+          for tarball in ./tarballs/linealabs-sdk-[0-9]*.tgz ./tarballs/linealabs-sdk-react-[0-9]*.tgz; do
             name=$(tar -xzOf "$tarball" package/package.json | node -p 'JSON.parse(require("fs").readFileSync(0, "utf8")).name')
             version=$(tar -xzOf "$tarball" package/package.json | node -p 'JSON.parse(require("fs").readFileSync(0, "utf8")).version')
             if npm view "$name@$version" version >/dev/null 2>&1; then

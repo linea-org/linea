@@ -10,6 +10,7 @@
   "ignore": [
     "@linealabs/config",
     "linea-company-app-example",
+    "linea-hello-agent-example",
     "linea-sdk-browser-example",
     "linea-sdk-react-copilotkit-example",
     "linea-sdk-react-example"

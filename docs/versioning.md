@@ -22,11 +22,10 @@ From then on, breaking changes need a new major version.
 
 ## API availability
 
-The SDKs call the Linea public API at `https://api.getlinea.app`. That API is
-**not live yet**: it is expected to open between 20 December 2026 and
-4 January 2027, and that window can move. Until it opens the packages install
-and import, but there is nothing hosted for them to call. Pass `baseUrl` to
-point a client at a different API.
+The hosted `/v1` API at `https://api.getlinea.app` opens to early-access
+workspaces on 14 January 2027. Until launch, there is no hosted API for the SDKs
+to call. [Join the waitlist](https://platform.getlinea.app) for early access,
+or pass `baseUrl` to point a client at a different API.
 
 ## One version for every package
 
