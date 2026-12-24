@@ -8,6 +8,7 @@ export {
   type UserEventUpdate,
 } from "./user.js"
 export { ExecutionHandle } from "./execution-handle.js"
+export { connectionFailureMessages } from "./connection-failure-messages.js"
 export type {
   IdempotencyOptions,
   RequestOptions,
@@ -30,6 +31,7 @@ export type {
   ApprovalRequest,
   Connection,
   ConnectionAuthorization,
+  ConnectionAuthorizationFailureReason,
   ConnectionAuthorizationResponse,
   LaunchConnectionAuthorization,
   ConnectionUse,
