@@ -6,9 +6,9 @@
 > deprecated for at least one minor release before they are removed. Read the
 > [versioning and deprecation policy](https://github.com/linea-org/linea/blob/main/docs/versioning.md).
 >
-> **API availability.** The Linea public API at `https://api.getlinea.app` is not live yet.
-> It is expected between 20 December 2026 and 4 January 2027, and that can move. Until
-> then these clients install and import, but there is no hosted API for them to call.
+> **API availability.** The hosted `/v1` API at `https://api.getlinea.app` opens
+> to early-access workspaces on 14 January 2027. Until launch, there is no hosted
+> API for these clients to call. [Join the waitlist](https://platform.getlinea.app).
 
 ```sh
 npm install @linealabs/sdk
@@ -223,8 +223,8 @@ const version = await linea.workflows.createVersion(workflow.id, {
 })
 ```
 
-Publishing a version and binding it to an Environment need a signed-in
-workspace admin, so they happen in the dashboard, not through an API key.
+Publishing a version and binding it to an Environment are dashboard-only.
+Both require a signed-in workspace admin, not an API key.
 
 ### Run a Workflow and wait for the result
 
