@@ -1,4 +1,5 @@
 import type { PublicErrorCode } from "@linealabs/protocol/errors"
+import { withIssueSummary } from "./issue-summary.js"
 
 /**
  * The base of every error the SDK throws on purpose, from both the workspace/environment classes
@@ -76,7 +77,8 @@ export class LineaNetworkError extends LineaError {
  * A response arrived but did not match the protocol schema, as after a version
  * mismatch.
  *
- * `cause` holds the validation failure. Retrying the same call will not help;
+ * `cause` holds the validation failure, and the message names the first field
+ * that failed. Retrying the same call will not help;
  * update the SDK.
  */
 export class LineaProtocolError extends LineaError {
@@ -84,7 +86,12 @@ export class LineaProtocolError extends LineaError {
   override readonly cause: unknown
 
   constructor(params: { endpoint: string; cause: unknown }) {
-    super(`Invalid protocol response from ${params.endpoint}`)
+    super(
+      withIssueSummary(
+        `Invalid protocol response from ${params.endpoint}`,
+        params.cause
+      )
+    )
     this.name = "LineaProtocolError"
     this.endpoint = params.endpoint
     this.cause = params.cause

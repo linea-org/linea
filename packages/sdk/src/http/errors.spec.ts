@@ -1,4 +1,6 @@
 import { describe, expect, it } from "vitest"
+import { z } from "zod"
+import { safeParseResponse } from "./parse-response.js"
 import {
   LineaApiError,
   LineaError,
@@ -83,5 +85,72 @@ describe("error base class", () => {
   it("keeps the two families apart", () => {
     const userError = new LineaUserNetworkError("/v1/x", undefined)
     expect(userError).not.toBeInstanceOf(LineaNetworkError)
+  })
+})
+
+describe("protocol errors", () => {
+  function failure(schema: z.ZodType, value: unknown): z.ZodError {
+    const result = safeParseResponse(schema, value)
+    if (result.success) throw new Error("expected validation failure")
+    return result.error
+  }
+
+  it("keeps the bare message when the cause has no issues", () => {
+    expect(
+      new LineaProtocolError({ endpoint: "/v1/x", cause: undefined }).message
+    ).toBe("Invalid protocol response from /v1/x")
+    expect(
+      new LineaProtocolError({
+        endpoint: "/v1/x",
+        cause: new Error("Expected HTTP 200"),
+      }).message
+    ).toBe("Invalid protocol response from /v1/x")
+  })
+
+  it("names the first failing field", () => {
+    const cause = failure(
+      z.object({ data: z.array(z.object({ id: z.string() })) }),
+      { data: [{ id: 1 }] }
+    )
+    const error = new LineaProtocolError({
+      endpoint: "/v1/x",
+      cause,
+    })
+    expect(error.message).toBe(
+      "Invalid protocol response from /v1/x (data[i].id)"
+    )
+    expect(error.cause).toBe(cause)
+  })
+
+  it("masks record keys and never includes issue messages or values", () => {
+    const secret = "secret-looking-hostile-key"
+    const cause = failure(
+      z.object({ data: z.record(z.string(), z.object({ id: z.string() })) }),
+      { data: { [secret]: { id: 3 } } }
+    )
+    const error = new LineaProtocolError({ endpoint: "/v1/x", cause })
+    expect(error.message).toBe(
+      "Invalid protocol response from /v1/x (data.<key>.id)"
+    )
+    expect(error.message).not.toContain(secret)
+    expect(error.message).not.toContain(cause.issues[0]?.message)
+    expect(error.cause).toBe(cause)
+  })
+
+  it("does not trust arbitrary issue-shaped causes", () => {
+    const cause = { issues: [{ path: ["secret"], message: "secret" }] }
+    expect(new LineaProtocolError({ endpoint: "/v1/x", cause }).message).toBe(
+      "Invalid protocol response from /v1/x"
+    )
+  })
+
+  it("does the same for the end-user client", () => {
+    expect(new LineaUserProtocolError("/v1/x", undefined).message).toBe(
+      "Invalid response from /v1/x"
+    )
+    const cause = failure(z.object({ id: z.string() }), { id: 1 })
+    expect(new LineaUserProtocolError("/v1/x", cause).message).toBe(
+      "Invalid response from /v1/x (id)"
+    )
   })
 })
