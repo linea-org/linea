@@ -120,12 +120,15 @@ them ships a mock API.
 
 | Example                                                 | What it shows                                                                       |
 | ------------------------------------------------------- | ----------------------------------------------------------------------------------- |
+| [`hello-agent`](examples/hello-agent)                   | Start here: one script that runs a deployed Agent and prints its result             |
 | [`company-app`](examples/company-app)                   | A server that starts an Agent through an Environment key and a page that follows it |
 | [`sdk-browser`](examples/sdk-browser)                   | `LineaUser` from plain browser code: sign in, connect GitHub, decide                |
 | [`sdk-react`](examples/sdk-react)                       | The same flow with `@linealabs/sdk-react` hooks and `ApprovalRequestCard`           |
 | [`sdk-react-copilotkit`](examples/sdk-react-copilotkit) | `CopilotKitApprovalAction` mounted in an existing CopilotKit app                    |
 
-How to run them, and what each needs, is in the [examples README](examples).
+Run [`hello-agent`](examples/hello-agent) first; `company-app` is the guide to
+read after it. `hello-agent` has its own README. How to run the others, and what
+each needs, is in the [examples README](examples).
 
 ## Status and roadmap
 
