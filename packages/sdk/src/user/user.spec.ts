@@ -2,6 +2,7 @@ import type { ApprovalRequest } from "@linealabs/protocol/resources"
 import { afterEach, describe, expect, it, vi } from "vitest"
 import { hangUntilAborted } from "../test-support/hang-until-aborted.js"
 import {
+  connectionFailureMessages,
   LineaUser,
   LineaUserNetworkError,
   LineaUserProtocolError,
@@ -796,6 +797,26 @@ describe("browser end-user client", () => {
       conversationId
     )
     await stream.return(undefined)
+  })
+  it("says why a polled Connection authorization failed", async () => {
+    const authorizationId = "60000000-0000-4000-8000-000000000006"
+    const { client } = await authenticatedClient(() =>
+      jsonResponse({
+        id: authorizationId,
+        provider: "test",
+        scopes: ["profile"],
+        status: "failed",
+        failureReason: "consent_denied",
+        connectionId: null,
+        createdAt: "2026-09-18T00:00:00.000Z",
+        expiresAt: "2026-09-18T00:05:00.000Z",
+        completedAt: "2026-09-18T00:01:00.000Z",
+      })
+    )
+    const authorization =
+      await client.connections.getAuthorization(authorizationId)
+    expect(authorization.failureReason).toBe("consent_denied")
+    expect(connectionFailureMessages.consent_denied).toMatch(/access/)
   })
   it("starts, lists, inspects, and revokes Connections", async () => {
     const connectionId = "50000000-0000-4000-8000-000000000005"

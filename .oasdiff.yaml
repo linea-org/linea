@@ -1,0 +1,2 @@
+# docs/versioning.md: a new optional response field is not breaking, because the SDK ignores it.
+severity-levels: .github/oasdiff-severity-levels.txt

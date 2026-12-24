@@ -52,12 +52,28 @@ export const connectionAuthorizationStatusSchema = z.enum([
   "expired",
 ])
 
+/**
+ * Validates why an authorization attempt failed: `consent_denied`,
+ * `scope_mismatch`, `account_not_accepted`, `expired`, `provider_error`,
+ * `configuration_error` or `unknown`.
+ */
+export const connectionAuthorizationFailureReasonSchema = z.enum([
+  "consent_denied",
+  "scope_mismatch",
+  "account_not_accepted",
+  "expired",
+  "provider_error",
+  "configuration_error",
+  "unknown",
+])
+
 /** Validates a {@link ConnectionAuthorization}. */
 export const connectionAuthorizationSchema = z.strictObject({
   id: identifierSchema,
   provider: connectionProviderSchema,
   scopes: z.array(connectionScopeSchema).max(50),
   status: connectionAuthorizationStatusSchema,
+  failureReason: connectionAuthorizationFailureReasonSchema.optional(),
   connectionId: identifierSchema.nullable(),
   createdAt: timestampSchema,
   expiresAt: timestampSchema,
@@ -177,9 +193,14 @@ export type StartConnectionAuthorization = z.infer<
 export type ConnectionAuthorizationResponse = z.infer<
   typeof connectionAuthorizationResponseSchema
 >
+/** Why an authorization attempt failed, as a fixed code without provider text. */
+export type ConnectionAuthorizationFailureReason = z.infer<
+  typeof connectionAuthorizationFailureReasonSchema
+>
 /**
  * One provider sign-in attempt. Poll it until `status` leaves `pending`; on
- * success `connectionId` names the new Connection.
+ * success `connectionId` names the new Connection, and on failure
+ * `failureReason` says why.
  */
 export type ConnectionAuthorization = z.infer<
   typeof connectionAuthorizationSchema

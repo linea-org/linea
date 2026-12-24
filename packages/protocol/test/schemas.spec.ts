@@ -3,6 +3,7 @@ import {
   approvalDecidedBySchema,
   approvalDecisionSchema,
   approvalRequestSchema,
+  connectionAuthorizationSchema,
   createEndUserConversationSchema,
   createEnvironmentConversationSchema,
   environmentKeyScopeSchema,
@@ -429,6 +430,44 @@ describe("public protocol schemas", () => {
       workspaceExecutionDetailSchema.safeParse({
         ...detail,
         nestedAgents: [{ ...detail.nestedAgents[0], status: "unknown" }],
+      }).success
+    ).toBe(false)
+  })
+
+  it("accepts only the closed set of Connection authorization failure reasons", () => {
+    const authorization = {
+      id: "authorization_123",
+      provider: "github",
+      scopes: ["repo"],
+      status: "failed",
+      connectionId: null,
+      createdAt: "2026-09-18T00:00:00.000Z",
+      expiresAt: "2026-09-18T00:05:00.000Z",
+      completedAt: "2026-09-18T00:01:00.000Z",
+    }
+    expect(connectionAuthorizationSchema.parse(authorization)).toEqual(
+      authorization
+    )
+    for (const failureReason of [
+      "consent_denied",
+      "scope_mismatch",
+      "account_not_accepted",
+      "expired",
+      "provider_error",
+      "configuration_error",
+      "unknown",
+    ]) {
+      expect(
+        connectionAuthorizationSchema.parse({
+          ...authorization,
+          failureReason,
+        }).failureReason
+      ).toBe(failureReason)
+    }
+    expect(
+      connectionAuthorizationSchema.safeParse({
+        ...authorization,
+        failureReason: "access_denied",
       }).success
     ).toBe(false)
   })
