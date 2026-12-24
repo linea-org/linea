@@ -19,7 +19,7 @@ if (command !== "build" && command !== "start") {
 
 const example = basename(process.cwd())
 const environmentId = process.env.LINEA_ENVIRONMENT_ID ?? ""
-const apiUrl = process.env.LINEA_API_URL ?? ""
+const apiUrl = process.env.LINEA_API_URL?.trim() || "https://api.getlinea.app"
 const port = Number(process.env.PORT ?? 4100)
 const host = "127.0.0.1"
 // Must be `localhost`, not 127.0.0.1: it is the origin the Environment trusts and the identity provider redirects to.
@@ -32,7 +32,7 @@ if (command === "start" && !environmentId) {
       "  LINEA_ENVIRONMENT_ID  the Environment ID, shown in the Linea UI",
       "",
       "Optional:",
-      "  LINEA_API_URL  the Linea API to call (default: the SDK's own default, https://api.getlinea.app); http is accepted for localhost only",
+      "  LINEA_API_URL  the Linea API to call (default: https://api.getlinea.app); http is accepted for localhost only",
       "  PORT           where to listen (default: 4100)",
       "",
       `In that Environment's trust settings, add ${origin} to Allowed browser origins and Allowed redirect origins,`,
@@ -109,4 +109,5 @@ if (command === "build") {
   console.log(
     `Serving ${example} at ${origin} (listening on ${server.hosts[0]}:${server.port})`
   )
+  console.log(`Calling ${apiUrl}`)
 }

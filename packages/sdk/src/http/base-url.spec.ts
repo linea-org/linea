@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest"
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { resolveBaseUrl } from "./base-url.js"
 
 describe("resolveBaseUrl", () => {
@@ -30,5 +30,33 @@ describe("resolveBaseUrl", () => {
 
   it("refuses a value that is not a URL", () => {
     expect(() => resolveBaseUrl("api.getlinea.app")).toThrow(TypeError)
+  })
+})
+
+describe("resolveBaseUrl default warning", () => {
+  beforeEach(() => {
+    vi.resetModules()
+  })
+
+  afterEach(() => {
+    vi.restoreAllMocks()
+  })
+
+  it("warns once, naming the hosted default, when baseUrl is omitted", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {})
+    const { resolveBaseUrl: resolve } = await import("./base-url.js")
+    resolve(undefined)
+    resolve(undefined)
+    expect(warn).toHaveBeenCalledTimes(1)
+    expect(String(warn.mock.calls[0]?.[0])).toContain(
+      "https://api.getlinea.app"
+    )
+  })
+
+  it("does not warn when baseUrl is given", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {})
+    const { resolveBaseUrl: resolve } = await import("./base-url.js")
+    resolve("https://linea.example.com")
+    expect(warn).not.toHaveBeenCalled()
   })
 })

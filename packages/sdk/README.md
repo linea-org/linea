@@ -54,7 +54,10 @@ runtimes, and React Native. It never accepts an API key.
 ```ts
 import { LineaUser } from "@linealabs/sdk/user"
 
-const client = new LineaUser({ environmentId: "env_123" })
+const client = new LineaUser({
+  environmentId: "env_123",
+  baseUrl: "https://api.getlinea.app", // local stack: "http://localhost:3000"
+})
 
 const authorization = await client.session.startAuthorization({
   redirectUri: `${location.origin}/oidc/callback`,

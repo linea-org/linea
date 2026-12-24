@@ -6,7 +6,7 @@ import { CopilotKitApprovalAction } from "@linealabs/sdk-react/copilotkit"
 
 const client = new LineaUser({
   environmentId: LINEA_ENVIRONMENT_ID,
-  baseUrl: LINEA_API_URL || undefined,
+  baseUrl: LINEA_API_URL,
 })
 
 function ExistingCopilotApplication() {

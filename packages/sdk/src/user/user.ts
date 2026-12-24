@@ -135,8 +135,9 @@ function shouldRetryStatus(
 }
 
 /**
- * The `environmentId` of a {@link LineaUser}, plus optional `baseUrl`,
- * `fetch`, `crypto` and durable `storage` and `proofKeys` for runtimes without
+ * The `environmentId` of a {@link LineaUser}, plus optional `baseUrl`
+ * (defaults to the hosted API, `https://api.getlinea.app`; pass it explicitly,
+ * for example `http://localhost:3000` for a local stack), `fetch`, `crypto` and durable `storage` and `proofKeys` for runtimes without
  * browser defaults.
  */
 export type LineaUserOptions = {
