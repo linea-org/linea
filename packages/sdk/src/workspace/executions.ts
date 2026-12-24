@@ -6,12 +6,19 @@ import type {
   StartWorkspaceExecution,
   WorkspaceExecutionPage,
 } from "../types/index.js"
+import {
+  countWorkspaceExecutionsOperation,
+  getWorkspaceExecutionOperation,
+  listWorkflowExecutionsOperation,
+  listWorkspaceExecutionsOperation,
+  startWorkflowExecutionOperation,
+} from "@linealabs/protocol/operations"
 import type {
   IdempotencyOptions,
   RequestOptions,
 } from "../http/request-control.js"
 import { waitUntilFinished, type WaitOptions } from "../wait-until-finished.js"
-import { path, type WorkspaceRequest } from "./workspace-request.js"
+import type { WorkspaceRequest } from "./workspace-request.js"
 
 export class Executions {
   constructor(private readonly send: WorkspaceRequest) {}
@@ -20,9 +27,8 @@ export class Executions {
     executionId: string,
     options: RequestOptions = {}
   ): Promise<WorkspaceExecutionDetail> {
-    return this.send({
-      method: "GET",
-      path: path`/workspace/executions/${executionId}`,
+    return this.send(getWorkspaceExecutionOperation, {
+      path: { id: executionId },
       ...options,
     })
   }
@@ -33,9 +39,7 @@ export class Executions {
     params: ListWorkspaceExecutionsQuery = {},
     options: RequestOptions = {}
   ): Promise<WorkspaceExecutionPage> {
-    return this.send({
-      method: "GET",
-      path: "/executions",
+    return this.send(listWorkspaceExecutionsOperation, {
       query: {
         status: params.status,
         trigger: params.trigger,
@@ -54,9 +58,8 @@ export class Executions {
     options: IdempotencyOptions & RequestOptions = {}
   ): Promise<WorkspaceExecution> {
     const { idempotencyKey, ...requestOptions } = options
-    return this.send({
-      method: "POST",
-      path: path`/workflows/${workflowId}/executions`,
+    return this.send(startWorkflowExecutionOperation, {
+      path: { workflowId },
       idempotencyKey,
       body: {
         triggerPayload: input.input,
@@ -72,9 +75,8 @@ export class Executions {
     workflowId: string,
     options: RequestOptions = {}
   ): Promise<WorkspaceExecution[]> {
-    return this.send({
-      method: "GET",
-      path: path`/workflows/${workflowId}/executions`,
+    return this.send(listWorkflowExecutionsOperation, {
+      path: { workflowId },
       ...options,
     })
   }
@@ -83,9 +85,7 @@ export class Executions {
     params: CountWorkspaceExecutionsQuery,
     options: RequestOptions = {}
   ): Promise<number> {
-    return this.send({
-      method: "GET",
-      path: "/executions/new-count",
+    return this.send(countWorkspaceExecutionsOperation, {
       query: {
         since: params.since,
         status: params.status,

@@ -11649,3 +11649,3877 @@ await client.regressions.getRun(/* typed arguments */)
 curl --request GET "https://api.getlinea.app/v1/workflows/$WORKFLOW_ID/regression-runs/$ID" \
   --header "Authorization: Bearer $LINEA_WORKSPACE_KEY"
 ```
+
+<!-- operation:listWorkflows -->
+
+## listWorkflows
+
+List the Workflows of one workspace.
+
+- Caller plane: `control`
+- Intended caller: A trusted Operator backend acting for one workspace.
+- Authentication: workspace_key; scopes: workflows:read
+- Impact: `read`
+- Method and path: `GET /v1/workflows`
+- Idempotency: None.
+- Rate limits: No operation-specific limit; platform protections apply.
+- Pagination or event resumption: None.
+- Emitted events/webhooks: None.
+- SDK method: `Linea.workflows.list` from `@linealabs/sdk/server`
+
+### Request
+
+Path parameters:
+
+```json
+{
+  "additionalProperties": false,
+  "properties": {},
+  "type": "object"
+}
+```
+
+Query parameters:
+
+```json
+{
+  "additionalProperties": false,
+  "properties": {},
+  "type": "object"
+}
+```
+
+Header parameters:
+
+```json
+{
+  "additionalProperties": false,
+  "properties": {
+    "authorization": {
+      "format": "starts_with",
+      "pattern": "^Bearer .*",
+      "type": "string"
+    }
+  },
+  "required": ["authorization"],
+  "type": "object"
+}
+```
+
+Body:
+
+None.
+
+### Response
+
+Status: `200`
+
+```json
+{
+  "items": {
+    "properties": {
+      "applicationId": {
+        "type": "string"
+      },
+      "archivedAt": {
+        "type": ["string", "null"]
+      },
+      "createdAt": {
+        "type": "string"
+      },
+      "description": {
+        "type": ["string", "null"]
+      },
+      "draftGraph": {
+        "anyOf": [
+          {
+            "additionalProperties": {},
+            "propertyNames": {
+              "type": "string"
+            },
+            "type": "object"
+          },
+          {
+            "type": "null"
+          }
+        ]
+      },
+      "draftUpdatedAt": {
+        "type": ["string", "null"]
+      },
+      "id": {
+        "type": "string"
+      },
+      "name": {
+        "type": "string"
+      },
+      "publishedVersionId": {
+        "type": ["string", "null"]
+      },
+      "scratch": {
+        "type": "boolean"
+      },
+      "slug": {
+        "type": "string"
+      },
+      "updatedAt": {
+        "type": "string"
+      },
+      "workspaceId": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "id",
+      "workspaceId",
+      "applicationId",
+      "name",
+      "slug",
+      "description",
+      "publishedVersionId",
+      "draftGraph",
+      "draftUpdatedAt",
+      "archivedAt",
+      "scratch",
+      "createdAt",
+      "updatedAt"
+    ],
+    "type": "object"
+  },
+  "type": "array"
+}
+```
+
+### Stable errors
+
+Builder routes usually answer with `{ statusCode, message, error }` and no code; the SDK derives the code from the status.
+
+| Code                    | Status | Retryability                |
+| ----------------------- | -----: | --------------------------- |
+| `validation_failed`     |    400 | not automatically retryable |
+| `authentication_failed` |    401 | not automatically retryable |
+| `scope_denied`          |    403 | not automatically retryable |
+| `resource_not_found`    |    404 | not automatically retryable |
+| `rate_limited`          |    429 | retryable                   |
+
+### TypeScript
+
+```ts
+import { Linea } from "@linealabs/sdk/server"
+
+await client.workflows.list(/* typed arguments */)
+```
+
+### cURL
+
+```sh
+curl --request GET "https://api.getlinea.app/v1/workflows" \
+  --header "Authorization: Bearer $LINEA_WORKSPACE_KEY"
+```
+
+<!-- operation:createWorkflow -->
+
+## createWorkflow
+
+Create a Workflow in an Application.
+
+- Caller plane: `control`
+- Intended caller: A trusted Operator backend acting for one workspace.
+- Authentication: workspace_key; scopes: workflows:write
+- Impact: `write_reversible`
+- Method and path: `POST /v1/workflows`
+- Idempotency: None.
+- Rate limits: No operation-specific limit; platform protections apply.
+- Pagination or event resumption: None.
+- Emitted events/webhooks: None.
+- SDK method: `Linea.workflows.create` from `@linealabs/sdk/server`
+
+### Request
+
+Path parameters:
+
+```json
+{
+  "additionalProperties": false,
+  "properties": {},
+  "type": "object"
+}
+```
+
+Query parameters:
+
+```json
+{
+  "additionalProperties": false,
+  "properties": {},
+  "type": "object"
+}
+```
+
+Header parameters:
+
+```json
+{
+  "additionalProperties": false,
+  "properties": {
+    "authorization": {
+      "format": "starts_with",
+      "pattern": "^Bearer .*",
+      "type": "string"
+    }
+  },
+  "required": ["authorization"],
+  "type": "object"
+}
+```
+
+Body:
+
+```json
+{
+  "additionalProperties": false,
+  "properties": {
+    "applicationId": {
+      "format": "uuid",
+      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+      "type": "string"
+    },
+    "description": {
+      "maxLength": 2000,
+      "type": "string"
+    },
+    "graph": {
+      "additionalProperties": {},
+      "propertyNames": {
+        "type": "string"
+      },
+      "type": "object"
+    },
+    "name": {
+      "maxLength": 200,
+      "minLength": 1,
+      "type": "string"
+    },
+    "slug": {
+      "maxLength": 100,
+      "minLength": 1,
+      "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+      "type": "string"
+    }
+  },
+  "required": ["applicationId", "name", "slug"],
+  "type": "object"
+}
+```
+
+### Response
+
+Status: `201`
+
+```json
+{
+  "properties": {
+    "applicationId": {
+      "type": "string"
+    },
+    "archivedAt": {
+      "type": ["string", "null"]
+    },
+    "createdAt": {
+      "type": "string"
+    },
+    "description": {
+      "type": ["string", "null"]
+    },
+    "draftGraph": {
+      "anyOf": [
+        {
+          "additionalProperties": {},
+          "propertyNames": {
+            "type": "string"
+          },
+          "type": "object"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "draftUpdatedAt": {
+      "type": ["string", "null"]
+    },
+    "id": {
+      "type": "string"
+    },
+    "name": {
+      "type": "string"
+    },
+    "publishedVersionId": {
+      "type": ["string", "null"]
+    },
+    "scratch": {
+      "type": "boolean"
+    },
+    "slug": {
+      "type": "string"
+    },
+    "updatedAt": {
+      "type": "string"
+    },
+    "workspaceId": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "id",
+    "workspaceId",
+    "applicationId",
+    "name",
+    "slug",
+    "description",
+    "publishedVersionId",
+    "draftGraph",
+    "draftUpdatedAt",
+    "archivedAt",
+    "scratch",
+    "createdAt",
+    "updatedAt"
+  ],
+  "type": "object"
+}
+```
+
+### Stable errors
+
+Builder routes usually answer with `{ statusCode, message, error }` and no code; the SDK derives the code from the status.
+
+| Code                    | Status | Retryability                |
+| ----------------------- | -----: | --------------------------- |
+| `validation_failed`     |    400 | not automatically retryable |
+| `authentication_failed` |    401 | not automatically retryable |
+| `scope_denied`          |    403 | not automatically retryable |
+| `resource_not_found`    |    404 | not automatically retryable |
+| `rate_limited`          |    429 | retryable                   |
+
+### TypeScript
+
+```ts
+import { Linea } from "@linealabs/sdk/server"
+
+await client.workflows.create(/* typed arguments */)
+```
+
+### cURL
+
+```sh
+curl --request POST "https://api.getlinea.app/v1/workflows" \
+  --header "Authorization: Bearer $LINEA_WORKSPACE_KEY" \
+  --header 'Content-Type: application/json' \
+  --data "$REQUEST_JSON"
+```
+
+<!-- operation:getWorkflow -->
+
+## getWorkflow
+
+Get one Workflow with its draft.
+
+- Caller plane: `control`
+- Intended caller: A trusted Operator backend acting for one workspace.
+- Authentication: workspace_key; scopes: workflows:read
+- Impact: `read`
+- Method and path: `GET /v1/workflows/{id}`
+- Idempotency: None.
+- Rate limits: No operation-specific limit; platform protections apply.
+- Pagination or event resumption: None.
+- Emitted events/webhooks: None.
+- SDK method: `Linea.workflows.get` from `@linealabs/sdk/server`
+
+### Request
+
+Path parameters:
+
+```json
+{
+  "additionalProperties": false,
+  "properties": {
+    "id": {
+      "type": "string"
+    }
+  },
+  "required": ["id"],
+  "type": "object"
+}
+```
+
+Query parameters:
+
+```json
+{
+  "additionalProperties": false,
+  "properties": {},
+  "type": "object"
+}
+```
+
+Header parameters:
+
+```json
+{
+  "additionalProperties": false,
+  "properties": {
+    "authorization": {
+      "format": "starts_with",
+      "pattern": "^Bearer .*",
+      "type": "string"
+    }
+  },
+  "required": ["authorization"],
+  "type": "object"
+}
+```
+
+Body:
+
+None.
+
+### Response
+
+Status: `200`
+
+```json
+{
+  "properties": {
+    "applicationId": {
+      "type": "string"
+    },
+    "archivedAt": {
+      "type": ["string", "null"]
+    },
+    "createdAt": {
+      "type": "string"
+    },
+    "description": {
+      "type": ["string", "null"]
+    },
+    "draftGraph": {
+      "anyOf": [
+        {
+          "additionalProperties": {},
+          "propertyNames": {
+            "type": "string"
+          },
+          "type": "object"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "draftUpdatedAt": {
+      "type": ["string", "null"]
+    },
+    "id": {
+      "type": "string"
+    },
+    "name": {
+      "type": "string"
+    },
+    "publishedVersionId": {
+      "type": ["string", "null"]
+    },
+    "scratch": {
+      "type": "boolean"
+    },
+    "slug": {
+      "type": "string"
+    },
+    "updatedAt": {
+      "type": "string"
+    },
+    "workspaceId": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "id",
+    "workspaceId",
+    "applicationId",
+    "name",
+    "slug",
+    "description",
+    "publishedVersionId",
+    "draftGraph",
+    "draftUpdatedAt",
+    "archivedAt",
+    "scratch",
+    "createdAt",
+    "updatedAt"
+  ],
+  "type": "object"
+}
+```
+
+### Stable errors
+
+Builder routes usually answer with `{ statusCode, message, error }` and no code; the SDK derives the code from the status.
+
+| Code                    | Status | Retryability                |
+| ----------------------- | -----: | --------------------------- |
+| `validation_failed`     |    400 | not automatically retryable |
+| `authentication_failed` |    401 | not automatically retryable |
+| `scope_denied`          |    403 | not automatically retryable |
+| `resource_not_found`    |    404 | not automatically retryable |
+| `rate_limited`          |    429 | retryable                   |
+
+### TypeScript
+
+```ts
+import { Linea } from "@linealabs/sdk/server"
+
+await client.workflows.get(/* typed arguments */)
+```
+
+### cURL
+
+```sh
+curl --request GET "https://api.getlinea.app/v1/workflows/$ID" \
+  --header "Authorization: Bearer $LINEA_WORKSPACE_KEY"
+```
+
+<!-- operation:updateWorkflow -->
+
+## updateWorkflow
+
+Rename, describe, archive or restore a Workflow.
+
+- Caller plane: `control`
+- Intended caller: A trusted Operator backend acting for one workspace.
+- Authentication: workspace_key; scopes: workflows:write
+- Impact: `write_reversible`
+- Method and path: `PATCH /v1/workflows/{id}`
+- Idempotency: None.
+- Rate limits: No operation-specific limit; platform protections apply.
+- Pagination or event resumption: None.
+- Emitted events/webhooks: None.
+- SDK method: `Linea.workflows.update` from `@linealabs/sdk/server`
+
+### Request
+
+Path parameters:
+
+```json
+{
+  "additionalProperties": false,
+  "properties": {
+    "id": {
+      "type": "string"
+    }
+  },
+  "required": ["id"],
+  "type": "object"
+}
+```
+
+Query parameters:
+
+```json
+{
+  "additionalProperties": false,
+  "properties": {},
+  "type": "object"
+}
+```
+
+Header parameters:
+
+```json
+{
+  "additionalProperties": false,
+  "properties": {
+    "authorization": {
+      "format": "starts_with",
+      "pattern": "^Bearer .*",
+      "type": "string"
+    }
+  },
+  "required": ["authorization"],
+  "type": "object"
+}
+```
+
+Body:
+
+```json
+{
+  "additionalProperties": false,
+  "properties": {
+    "archived": {
+      "type": "boolean"
+    },
+    "description": {
+      "maxLength": 2000,
+      "type": "string"
+    },
+    "name": {
+      "maxLength": 200,
+      "minLength": 1,
+      "type": "string"
+    },
+    "slug": {
+      "maxLength": 100,
+      "minLength": 1,
+      "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+      "type": "string"
+    }
+  },
+  "type": "object"
+}
+```
+
+### Response
+
+Status: `200`
+
+```json
+{
+  "properties": {
+    "applicationId": {
+      "type": "string"
+    },
+    "archivedAt": {
+      "type": ["string", "null"]
+    },
+    "createdAt": {
+      "type": "string"
+    },
+    "description": {
+      "type": ["string", "null"]
+    },
+    "draftGraph": {
+      "anyOf": [
+        {
+          "additionalProperties": {},
+          "propertyNames": {
+            "type": "string"
+          },
+          "type": "object"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "draftUpdatedAt": {
+      "type": ["string", "null"]
+    },
+    "id": {
+      "type": "string"
+    },
+    "name": {
+      "type": "string"
+    },
+    "publishedVersionId": {
+      "type": ["string", "null"]
+    },
+    "scratch": {
+      "type": "boolean"
+    },
+    "slug": {
+      "type": "string"
+    },
+    "updatedAt": {
+      "type": "string"
+    },
+    "workspaceId": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "id",
+    "workspaceId",
+    "applicationId",
+    "name",
+    "slug",
+    "description",
+    "publishedVersionId",
+    "draftGraph",
+    "draftUpdatedAt",
+    "archivedAt",
+    "scratch",
+    "createdAt",
+    "updatedAt"
+  ],
+  "type": "object"
+}
+```
+
+### Stable errors
+
+Builder routes usually answer with `{ statusCode, message, error }` and no code; the SDK derives the code from the status.
+
+| Code                    | Status | Retryability                |
+| ----------------------- | -----: | --------------------------- |
+| `validation_failed`     |    400 | not automatically retryable |
+| `authentication_failed` |    401 | not automatically retryable |
+| `scope_denied`          |    403 | not automatically retryable |
+| `resource_not_found`    |    404 | not automatically retryable |
+| `rate_limited`          |    429 | retryable                   |
+
+### TypeScript
+
+```ts
+import { Linea } from "@linealabs/sdk/server"
+
+await client.workflows.update(/* typed arguments */)
+```
+
+### cURL
+
+```sh
+curl --request PATCH "https://api.getlinea.app/v1/workflows/$ID" \
+  --header "Authorization: Bearer $LINEA_WORKSPACE_KEY" \
+  --header 'Content-Type: application/json' \
+  --data "$REQUEST_JSON"
+```
+
+<!-- operation:replaceWorkflowDraft -->
+
+## replaceWorkflowDraft
+
+Replace the unpublished draft graph of a Workflow.
+
+- Caller plane: `control`
+- Intended caller: A trusted Operator backend acting for one workspace.
+- Authentication: workspace_key; scopes: workflows:write
+- Impact: `write_irreversible`
+- Method and path: `PUT /v1/workflows/{id}/draft`
+- Idempotency: The same graph can be saved again.
+- Rate limits: No operation-specific limit; platform protections apply.
+- Pagination or event resumption: None.
+- Emitted events/webhooks: None.
+- SDK method: `Linea.workflows.replaceDraft` from `@linealabs/sdk/server`
+
+### Request
+
+Path parameters:
+
+```json
+{
+  "additionalProperties": false,
+  "properties": {
+    "id": {
+      "type": "string"
+    }
+  },
+  "required": ["id"],
+  "type": "object"
+}
+```
+
+Query parameters:
+
+```json
+{
+  "additionalProperties": false,
+  "properties": {},
+  "type": "object"
+}
+```
+
+Header parameters:
+
+```json
+{
+  "additionalProperties": false,
+  "properties": {
+    "authorization": {
+      "format": "starts_with",
+      "pattern": "^Bearer .*",
+      "type": "string"
+    }
+  },
+  "required": ["authorization"],
+  "type": "object"
+}
+```
+
+Body:
+
+```json
+{
+  "additionalProperties": false,
+  "properties": {
+    "graph": {
+      "additionalProperties": {},
+      "propertyNames": {
+        "type": "string"
+      },
+      "type": "object"
+    }
+  },
+  "required": ["graph"],
+  "type": "object"
+}
+```
+
+### Response
+
+Status: `200`
+
+```json
+{
+  "properties": {
+    "applicationId": {
+      "type": "string"
+    },
+    "archivedAt": {
+      "type": ["string", "null"]
+    },
+    "createdAt": {
+      "type": "string"
+    },
+    "description": {
+      "type": ["string", "null"]
+    },
+    "draftGraph": {
+      "anyOf": [
+        {
+          "additionalProperties": {},
+          "propertyNames": {
+            "type": "string"
+          },
+          "type": "object"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "draftUpdatedAt": {
+      "type": ["string", "null"]
+    },
+    "id": {
+      "type": "string"
+    },
+    "name": {
+      "type": "string"
+    },
+    "publishedVersionId": {
+      "type": ["string", "null"]
+    },
+    "scratch": {
+      "type": "boolean"
+    },
+    "slug": {
+      "type": "string"
+    },
+    "updatedAt": {
+      "type": "string"
+    },
+    "workspaceId": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "id",
+    "workspaceId",
+    "applicationId",
+    "name",
+    "slug",
+    "description",
+    "publishedVersionId",
+    "draftGraph",
+    "draftUpdatedAt",
+    "archivedAt",
+    "scratch",
+    "createdAt",
+    "updatedAt"
+  ],
+  "type": "object"
+}
+```
+
+### Stable errors
+
+Builder routes usually answer with `{ statusCode, message, error }` and no code; the SDK derives the code from the status.
+
+| Code                    | Status | Retryability                |
+| ----------------------- | -----: | --------------------------- |
+| `validation_failed`     |    400 | not automatically retryable |
+| `authentication_failed` |    401 | not automatically retryable |
+| `scope_denied`          |    403 | not automatically retryable |
+| `resource_not_found`    |    404 | not automatically retryable |
+| `rate_limited`          |    429 | retryable                   |
+
+### TypeScript
+
+```ts
+import { Linea } from "@linealabs/sdk/server"
+
+await client.workflows.replaceDraft(/* typed arguments */)
+```
+
+### cURL
+
+```sh
+curl --request PUT "https://api.getlinea.app/v1/workflows/$ID/draft" \
+  --header "Authorization: Bearer $LINEA_WORKSPACE_KEY" \
+  --header 'Content-Type: application/json' \
+  --data "$REQUEST_JSON"
+```
+
+<!-- operation:createWorkflowVersion -->
+
+## createWorkflowVersion
+
+Save a graph as a new Workflow version.
+
+- Caller plane: `control`
+- Intended caller: A trusted Operator backend acting for one workspace.
+- Authentication: workspace_key; scopes: workflows:write
+- Impact: `write_irreversible`
+- Method and path: `POST /v1/workflows/{id}/versions`
+- Idempotency: Saving an unchanged graph returns the newest version.
+- Rate limits: No operation-specific limit; platform protections apply.
+- Pagination or event resumption: None.
+- Emitted events/webhooks: None.
+- SDK method: `Linea.workflows.createVersion` from `@linealabs/sdk/server`
+
+### Request
+
+Path parameters:
+
+```json
+{
+  "additionalProperties": false,
+  "properties": {
+    "id": {
+      "type": "string"
+    }
+  },
+  "required": ["id"],
+  "type": "object"
+}
+```
+
+Query parameters:
+
+```json
+{
+  "additionalProperties": false,
+  "properties": {},
+  "type": "object"
+}
+```
+
+Header parameters:
+
+```json
+{
+  "additionalProperties": false,
+  "properties": {
+    "authorization": {
+      "format": "starts_with",
+      "pattern": "^Bearer .*",
+      "type": "string"
+    }
+  },
+  "required": ["authorization"],
+  "type": "object"
+}
+```
+
+Body:
+
+```json
+{
+  "additionalProperties": false,
+  "properties": {
+    "graph": {
+      "properties": {
+        "edges": {
+          "items": {
+            "properties": {
+              "condition": {
+                "type": "string"
+              },
+              "from": {
+                "minLength": 1,
+                "type": "string"
+              },
+              "to": {
+                "minLength": 1,
+                "type": "string"
+              }
+            },
+            "required": ["from", "to"],
+            "type": "object"
+          },
+          "type": "array"
+        },
+        "entryNodeId": {
+          "minLength": 1,
+          "type": "string"
+        },
+        "nodes": {
+          "items": {
+            "properties": {
+              "config": {
+                "additionalProperties": {},
+                "propertyNames": {
+                  "type": "string"
+                },
+                "type": "object"
+              },
+              "id": {
+                "minLength": 1,
+                "type": "string"
+              },
+              "position": {
+                "properties": {
+                  "x": {
+                    "type": "number"
+                  },
+                  "y": {
+                    "type": "number"
+                  }
+                },
+                "required": ["x", "y"],
+                "type": "object"
+              },
+              "type": {
+                "enum": [
+                  "start",
+                  "end",
+                  "http",
+                  "connector",
+                  "transform",
+                  "branch",
+                  "ai",
+                  "agent",
+                  "extract",
+                  "evaluator",
+                  "approval",
+                  "memory",
+                  "wait",
+                  "datetime",
+                  "filter",
+                  "merge",
+                  "variables"
+                ],
+                "type": "string"
+              }
+            },
+            "required": ["id", "type"],
+            "type": "object"
+          },
+          "minItems": 1,
+          "type": "array"
+        },
+        "trigger": {
+          "oneOf": [
+            {
+              "properties": {
+                "type": {
+                  "const": "manual",
+                  "type": "string"
+                }
+              },
+              "required": ["type"],
+              "type": "object"
+            },
+            {
+              "properties": {
+                "cron": {
+                  "type": "string"
+                },
+                "timezone": {
+                  "type": "string"
+                },
+                "type": {
+                  "const": "schedule",
+                  "type": "string"
+                }
+              },
+              "required": ["type", "cron", "timezone"],
+              "type": "object"
+            },
+            {
+              "properties": {
+                "type": {
+                  "const": "webhook",
+                  "type": "string"
+                }
+              },
+              "required": ["type"],
+              "type": "object"
+            },
+            {
+              "properties": {
+                "type": {
+                  "const": "api",
+                  "type": "string"
+                }
+              },
+              "required": ["type"],
+              "type": "object"
+            }
+          ]
+        },
+        "version": {
+          "const": 1,
+          "type": "number"
+        }
+      },
+      "required": ["version", "trigger", "entryNodeId", "nodes", "edges"],
+      "type": "object"
+    },
+    "message": {
+      "maxLength": 500,
+      "type": "string"
+    },
+    "workflowContractRevisionId": {
+      "format": "uuid",
+      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+      "type": "string"
+    }
+  },
+  "required": ["graph"],
+  "type": "object"
+}
+```
+
+### Response
+
+Status: `201`
+
+```json
+{
+  "properties": {
+    "contentHash": {
+      "type": "string"
+    },
+    "createdAt": {
+      "type": "string"
+    },
+    "graph": {
+      "additionalProperties": {},
+      "properties": {
+        "edges": {
+          "items": {
+            "additionalProperties": {},
+            "properties": {
+              "from": {
+                "type": "string"
+              },
+              "to": {
+                "type": "string"
+              }
+            },
+            "required": ["from", "to"],
+            "type": "object"
+          },
+          "type": "array"
+        },
+        "nodes": {
+          "items": {
+            "additionalProperties": {},
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "type": {
+                "type": "string"
+              }
+            },
+            "required": ["id", "type"],
+            "type": "object"
+          },
+          "type": "array"
+        }
+      },
+      "required": ["nodes", "edges"],
+      "type": "object"
+    },
+    "id": {
+      "type": "string"
+    },
+    "message": {
+      "type": ["string", "null"]
+    },
+    "publishedAt": {
+      "type": ["string", "null"]
+    },
+    "version": {
+      "maximum": 9007199254740991,
+      "minimum": -9007199254740991,
+      "type": "integer"
+    },
+    "workflowContractRevisionId": {
+      "type": ["string", "null"]
+    },
+    "workflowId": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "id",
+    "workflowId",
+    "version",
+    "graph",
+    "contentHash",
+    "workflowContractRevisionId",
+    "message",
+    "publishedAt",
+    "createdAt"
+  ],
+  "type": "object"
+}
+```
+
+### Stable errors
+
+Builder routes usually answer with `{ statusCode, message, error }` and no code; the SDK derives the code from the status.
+
+| Code                    | Status | Retryability                |
+| ----------------------- | -----: | --------------------------- |
+| `validation_failed`     |    400 | not automatically retryable |
+| `authentication_failed` |    401 | not automatically retryable |
+| `scope_denied`          |    403 | not automatically retryable |
+| `resource_not_found`    |    404 | not automatically retryable |
+| `rate_limited`          |    429 | retryable                   |
+
+### TypeScript
+
+```ts
+import { Linea } from "@linealabs/sdk/server"
+
+await client.workflows.createVersion(/* typed arguments */)
+```
+
+### cURL
+
+```sh
+curl --request POST "https://api.getlinea.app/v1/workflows/$ID/versions" \
+  --header "Authorization: Bearer $LINEA_WORKSPACE_KEY" \
+  --header 'Content-Type: application/json' \
+  --data "$REQUEST_JSON"
+```
+
+<!-- operation:listWorkflowVersions -->
+
+## listWorkflowVersions
+
+List the saved versions of a Workflow.
+
+- Caller plane: `control`
+- Intended caller: A trusted Operator backend acting for one workspace.
+- Authentication: workspace_key; scopes: workflows:read
+- Impact: `read`
+- Method and path: `GET /v1/workflows/{id}/versions`
+- Idempotency: None.
+- Rate limits: No operation-specific limit; platform protections apply.
+- Pagination or event resumption: None.
+- Emitted events/webhooks: None.
+- SDK method: `Linea.workflows.listVersions` from `@linealabs/sdk/server`
+
+### Request
+
+Path parameters:
+
+```json
+{
+  "additionalProperties": false,
+  "properties": {
+    "id": {
+      "type": "string"
+    }
+  },
+  "required": ["id"],
+  "type": "object"
+}
+```
+
+Query parameters:
+
+```json
+{
+  "additionalProperties": false,
+  "properties": {},
+  "type": "object"
+}
+```
+
+Header parameters:
+
+```json
+{
+  "additionalProperties": false,
+  "properties": {
+    "authorization": {
+      "format": "starts_with",
+      "pattern": "^Bearer .*",
+      "type": "string"
+    }
+  },
+  "required": ["authorization"],
+  "type": "object"
+}
+```
+
+Body:
+
+None.
+
+### Response
+
+Status: `200`
+
+```json
+{
+  "items": {
+    "properties": {
+      "contentHash": {
+        "type": "string"
+      },
+      "createdAt": {
+        "type": "string"
+      },
+      "graph": {
+        "additionalProperties": {},
+        "properties": {
+          "edges": {
+            "items": {
+              "additionalProperties": {},
+              "properties": {
+                "from": {
+                  "type": "string"
+                },
+                "to": {
+                  "type": "string"
+                }
+              },
+              "required": ["from", "to"],
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "nodes": {
+            "items": {
+              "additionalProperties": {},
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "type": {
+                  "type": "string"
+                }
+              },
+              "required": ["id", "type"],
+              "type": "object"
+            },
+            "type": "array"
+          }
+        },
+        "required": ["nodes", "edges"],
+        "type": "object"
+      },
+      "id": {
+        "type": "string"
+      },
+      "message": {
+        "type": ["string", "null"]
+      },
+      "publishedAt": {
+        "type": ["string", "null"]
+      },
+      "version": {
+        "maximum": 9007199254740991,
+        "minimum": -9007199254740991,
+        "type": "integer"
+      },
+      "workflowContractRevisionId": {
+        "type": ["string", "null"]
+      },
+      "workflowId": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "id",
+      "workflowId",
+      "version",
+      "graph",
+      "contentHash",
+      "workflowContractRevisionId",
+      "message",
+      "publishedAt",
+      "createdAt"
+    ],
+    "type": "object"
+  },
+  "type": "array"
+}
+```
+
+### Stable errors
+
+Builder routes usually answer with `{ statusCode, message, error }` and no code; the SDK derives the code from the status.
+
+| Code                    | Status | Retryability                |
+| ----------------------- | -----: | --------------------------- |
+| `validation_failed`     |    400 | not automatically retryable |
+| `authentication_failed` |    401 | not automatically retryable |
+| `scope_denied`          |    403 | not automatically retryable |
+| `resource_not_found`    |    404 | not automatically retryable |
+| `rate_limited`          |    429 | retryable                   |
+
+### TypeScript
+
+```ts
+import { Linea } from "@linealabs/sdk/server"
+
+await client.workflows.listVersions(/* typed arguments */)
+```
+
+### cURL
+
+```sh
+curl --request GET "https://api.getlinea.app/v1/workflows/$ID/versions" \
+  --header "Authorization: Bearer $LINEA_WORKSPACE_KEY"
+```
+
+<!-- operation:getWorkflowVersion -->
+
+## getWorkflowVersion
+
+Get one saved version of a Workflow.
+
+- Caller plane: `control`
+- Intended caller: A trusted Operator backend acting for one workspace.
+- Authentication: workspace_key; scopes: workflows:read
+- Impact: `read`
+- Method and path: `GET /v1/workflows/{id}/versions/{versionId}`
+- Idempotency: None.
+- Rate limits: No operation-specific limit; platform protections apply.
+- Pagination or event resumption: None.
+- Emitted events/webhooks: None.
+- SDK method: `Linea.workflows.getVersion` from `@linealabs/sdk/server`
+
+### Request
+
+Path parameters:
+
+```json
+{
+  "additionalProperties": false,
+  "properties": {
+    "id": {
+      "type": "string"
+    },
+    "versionId": {
+      "type": "string"
+    }
+  },
+  "required": ["id", "versionId"],
+  "type": "object"
+}
+```
+
+Query parameters:
+
+```json
+{
+  "additionalProperties": false,
+  "properties": {},
+  "type": "object"
+}
+```
+
+Header parameters:
+
+```json
+{
+  "additionalProperties": false,
+  "properties": {
+    "authorization": {
+      "format": "starts_with",
+      "pattern": "^Bearer .*",
+      "type": "string"
+    }
+  },
+  "required": ["authorization"],
+  "type": "object"
+}
+```
+
+Body:
+
+None.
+
+### Response
+
+Status: `200`
+
+```json
+{
+  "properties": {
+    "contentHash": {
+      "type": "string"
+    },
+    "createdAt": {
+      "type": "string"
+    },
+    "graph": {
+      "additionalProperties": {},
+      "properties": {
+        "edges": {
+          "items": {
+            "additionalProperties": {},
+            "properties": {
+              "from": {
+                "type": "string"
+              },
+              "to": {
+                "type": "string"
+              }
+            },
+            "required": ["from", "to"],
+            "type": "object"
+          },
+          "type": "array"
+        },
+        "nodes": {
+          "items": {
+            "additionalProperties": {},
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "type": {
+                "type": "string"
+              }
+            },
+            "required": ["id", "type"],
+            "type": "object"
+          },
+          "type": "array"
+        }
+      },
+      "required": ["nodes", "edges"],
+      "type": "object"
+    },
+    "id": {
+      "type": "string"
+    },
+    "message": {
+      "type": ["string", "null"]
+    },
+    "publishedAt": {
+      "type": ["string", "null"]
+    },
+    "version": {
+      "maximum": 9007199254740991,
+      "minimum": -9007199254740991,
+      "type": "integer"
+    },
+    "workflowContractRevisionId": {
+      "type": ["string", "null"]
+    },
+    "workflowId": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "id",
+    "workflowId",
+    "version",
+    "graph",
+    "contentHash",
+    "workflowContractRevisionId",
+    "message",
+    "publishedAt",
+    "createdAt"
+  ],
+  "type": "object"
+}
+```
+
+### Stable errors
+
+Builder routes usually answer with `{ statusCode, message, error }` and no code; the SDK derives the code from the status.
+
+| Code                    | Status | Retryability                |
+| ----------------------- | -----: | --------------------------- |
+| `validation_failed`     |    400 | not automatically retryable |
+| `authentication_failed` |    401 | not automatically retryable |
+| `scope_denied`          |    403 | not automatically retryable |
+| `resource_not_found`    |    404 | not automatically retryable |
+| `rate_limited`          |    429 | retryable                   |
+
+### TypeScript
+
+```ts
+import { Linea } from "@linealabs/sdk/server"
+
+await client.workflows.getVersion(/* typed arguments */)
+```
+
+### cURL
+
+```sh
+curl --request GET "https://api.getlinea.app/v1/workflows/$ID/versions/$VERSION_ID" \
+  --header "Authorization: Bearer $LINEA_WORKSPACE_KEY"
+```
+
+<!-- operation:startWorkflowExecution -->
+
+## startWorkflowExecution
+
+Start an Execution of a published Workflow.
+
+- Caller plane: `control`
+- Intended caller: A trusted Operator backend acting for one workspace.
+- Authentication: workspace_key; scopes: executions:start
+- Impact: `write_irreversible`
+- Method and path: `POST /v1/workflows/{workflowId}/executions`
+- Idempotency: Optional Idempotency-Key; replay returns the first Execution in its current state and conflicting input fails.
+- Rate limits: Starts are limited to 60 per caller and 300 per workspace each minute.
+- Pagination or event resumption: None.
+- Emitted events/webhooks: May emit execution and approval events and configured webhooks.
+- SDK method: `Linea.executions.start` from `@linealabs/sdk/server`
+
+### Request
+
+Path parameters:
+
+```json
+{
+  "additionalProperties": false,
+  "properties": {
+    "workflowId": {
+      "type": "string"
+    }
+  },
+  "required": ["workflowId"],
+  "type": "object"
+}
+```
+
+Query parameters:
+
+```json
+{
+  "additionalProperties": false,
+  "properties": {},
+  "type": "object"
+}
+```
+
+Header parameters:
+
+```json
+{
+  "additionalProperties": false,
+  "properties": {
+    "authorization": {
+      "format": "starts_with",
+      "pattern": "^Bearer .*",
+      "type": "string"
+    },
+    "idempotency-key": {
+      "maxLength": 255,
+      "minLength": 1,
+      "pattern": "^[!-~]+$",
+      "type": "string"
+    }
+  },
+  "required": ["authorization"],
+  "type": "object"
+}
+```
+
+Body:
+
+```json
+{
+  "properties": {
+    "environment": {
+      "enum": ["dev", "production"],
+      "type": "string"
+    },
+    "externalSubjectId": {
+      "type": "string"
+    },
+    "triggerPayload": {
+      "additionalProperties": {},
+      "propertyNames": {
+        "type": "string"
+      },
+      "type": "object"
+    }
+  },
+  "type": "object"
+}
+```
+
+### Response
+
+Status: `201`
+
+```json
+{
+  "properties": {
+    "agentId": {
+      "type": ["string", "null"]
+    },
+    "completedAt": {
+      "type": ["string", "null"]
+    },
+    "costMicros": {
+      "type": "string"
+    },
+    "costUnpriced": {
+      "type": ["boolean", "null"]
+    },
+    "createdAt": {
+      "type": "string"
+    },
+    "environment": {
+      "enum": ["draft", "dev", "production"],
+      "type": "string"
+    },
+    "environmentId": {
+      "type": ["string", "null"]
+    },
+    "error": {
+      "anyOf": [
+        {
+          "properties": {
+            "message": {
+              "type": "string"
+            },
+            "stepId": {
+              "type": "string"
+            }
+          },
+          "required": ["message"],
+          "type": "object"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "externalSubjectId": {
+      "type": ["string", "null"]
+    },
+    "id": {
+      "type": "string"
+    },
+    "origin": {
+      "enum": ["native", "ingested"],
+      "type": "string"
+    },
+    "startedAt": {
+      "type": ["string", "null"]
+    },
+    "status": {
+      "enum": [
+        "queued",
+        "running",
+        "paused",
+        "succeeded",
+        "failed",
+        "cancelled"
+      ],
+      "type": "string"
+    },
+    "tokensInput": {
+      "maximum": 9007199254740991,
+      "minimum": -9007199254740991,
+      "type": "integer"
+    },
+    "tokensOutput": {
+      "maximum": 9007199254740991,
+      "minimum": -9007199254740991,
+      "type": "integer"
+    },
+    "trigger": {
+      "enum": ["manual", "schedule", "webhook", "api"],
+      "type": "string"
+    },
+    "triggeredByUserId": {
+      "type": ["string", "null"]
+    },
+    "triggerPayload": {
+      "anyOf": [
+        {
+          "additionalProperties": {},
+          "propertyNames": {
+            "type": "string"
+          },
+          "type": "object"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "workflowContractRevisionId": {
+      "type": ["string", "null"]
+    },
+    "workflowId": {
+      "type": ["string", "null"]
+    },
+    "workflowVersionId": {
+      "type": ["string", "null"]
+    },
+    "workspaceId": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "id",
+    "workspaceId",
+    "workflowId",
+    "workflowVersionId",
+    "environmentId",
+    "workflowContractRevisionId",
+    "status",
+    "origin",
+    "trigger",
+    "triggerPayload",
+    "environment",
+    "triggeredByUserId",
+    "externalSubjectId",
+    "error",
+    "costMicros",
+    "costUnpriced",
+    "tokensInput",
+    "tokensOutput",
+    "startedAt",
+    "completedAt",
+    "createdAt"
+  ],
+  "type": "object"
+}
+```
+
+### Stable errors
+
+Builder routes usually answer with `{ statusCode, message, error }` and no code; the SDK derives the code from the status.
+
+| Code                    | Status | Retryability                |
+| ----------------------- | -----: | --------------------------- |
+| `validation_failed`     |    400 | not automatically retryable |
+| `authentication_failed` |    401 | not automatically retryable |
+| `scope_denied`          |    403 | not automatically retryable |
+| `resource_not_found`    |    404 | not automatically retryable |
+| `rate_limited`          |    429 | retryable                   |
+| `idempotency_conflict`  |    409 | not automatically retryable |
+
+### TypeScript
+
+```ts
+import { Linea } from "@linealabs/sdk/server"
+
+await client.executions.start(/* typed arguments */)
+```
+
+### cURL
+
+```sh
+curl --request POST "https://api.getlinea.app/v1/workflows/$WORKFLOW_ID/executions" \
+  --header "Authorization: Bearer $LINEA_WORKSPACE_KEY" \
+  --header 'Content-Type: application/json' \
+  --data "$REQUEST_JSON"
+```
+
+<!-- operation:listWorkflowExecutions -->
+
+## listWorkflowExecutions
+
+List the newest Executions of one Workflow.
+
+- Caller plane: `control`
+- Intended caller: A trusted Operator backend acting for one workspace.
+- Authentication: workspace_key; scopes: executions:read
+- Impact: `read`
+- Method and path: `GET /v1/workflows/{workflowId}/executions`
+- Idempotency: None.
+- Rate limits: No operation-specific limit; platform protections apply.
+- Pagination or event resumption: The 50 newest; no continuation cursor.
+- Emitted events/webhooks: None.
+- SDK method: `Linea.executions.listForWorkflow` from `@linealabs/sdk/server`
+
+### Request
+
+Path parameters:
+
+```json
+{
+  "additionalProperties": false,
+  "properties": {
+    "workflowId": {
+      "type": "string"
+    }
+  },
+  "required": ["workflowId"],
+  "type": "object"
+}
+```
+
+Query parameters:
+
+```json
+{
+  "additionalProperties": false,
+  "properties": {},
+  "type": "object"
+}
+```
+
+Header parameters:
+
+```json
+{
+  "additionalProperties": false,
+  "properties": {
+    "authorization": {
+      "format": "starts_with",
+      "pattern": "^Bearer .*",
+      "type": "string"
+    }
+  },
+  "required": ["authorization"],
+  "type": "object"
+}
+```
+
+Body:
+
+None.
+
+### Response
+
+Status: `200`
+
+```json
+{
+  "items": {
+    "properties": {
+      "agentId": {
+        "type": ["string", "null"]
+      },
+      "completedAt": {
+        "type": ["string", "null"]
+      },
+      "costMicros": {
+        "type": "string"
+      },
+      "costUnpriced": {
+        "type": ["boolean", "null"]
+      },
+      "createdAt": {
+        "type": "string"
+      },
+      "environment": {
+        "enum": ["draft", "dev", "production"],
+        "type": "string"
+      },
+      "environmentId": {
+        "type": ["string", "null"]
+      },
+      "error": {
+        "anyOf": [
+          {
+            "properties": {
+              "message": {
+                "type": "string"
+              },
+              "stepId": {
+                "type": "string"
+              }
+            },
+            "required": ["message"],
+            "type": "object"
+          },
+          {
+            "type": "null"
+          }
+        ]
+      },
+      "externalSubjectId": {
+        "type": ["string", "null"]
+      },
+      "id": {
+        "type": "string"
+      },
+      "origin": {
+        "enum": ["native", "ingested"],
+        "type": "string"
+      },
+      "startedAt": {
+        "type": ["string", "null"]
+      },
+      "status": {
+        "enum": [
+          "queued",
+          "running",
+          "paused",
+          "succeeded",
+          "failed",
+          "cancelled"
+        ],
+        "type": "string"
+      },
+      "tokensInput": {
+        "maximum": 9007199254740991,
+        "minimum": -9007199254740991,
+        "type": "integer"
+      },
+      "tokensOutput": {
+        "maximum": 9007199254740991,
+        "minimum": -9007199254740991,
+        "type": "integer"
+      },
+      "trigger": {
+        "enum": ["manual", "schedule", "webhook", "api"],
+        "type": "string"
+      },
+      "triggeredByUserId": {
+        "type": ["string", "null"]
+      },
+      "triggerPayload": {
+        "anyOf": [
+          {
+            "additionalProperties": {},
+            "propertyNames": {
+              "type": "string"
+            },
+            "type": "object"
+          },
+          {
+            "type": "null"
+          }
+        ]
+      },
+      "workflowContractRevisionId": {
+        "type": ["string", "null"]
+      },
+      "workflowId": {
+        "type": ["string", "null"]
+      },
+      "workflowVersionId": {
+        "type": ["string", "null"]
+      },
+      "workspaceId": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "id",
+      "workspaceId",
+      "workflowId",
+      "workflowVersionId",
+      "environmentId",
+      "workflowContractRevisionId",
+      "status",
+      "origin",
+      "trigger",
+      "triggerPayload",
+      "environment",
+      "triggeredByUserId",
+      "externalSubjectId",
+      "error",
+      "costMicros",
+      "costUnpriced",
+      "tokensInput",
+      "tokensOutput",
+      "startedAt",
+      "completedAt",
+      "createdAt"
+    ],
+    "type": "object"
+  },
+  "type": "array"
+}
+```
+
+### Stable errors
+
+Builder routes usually answer with `{ statusCode, message, error }` and no code; the SDK derives the code from the status.
+
+| Code                    | Status | Retryability                |
+| ----------------------- | -----: | --------------------------- |
+| `validation_failed`     |    400 | not automatically retryable |
+| `authentication_failed` |    401 | not automatically retryable |
+| `scope_denied`          |    403 | not automatically retryable |
+| `resource_not_found`    |    404 | not automatically retryable |
+| `rate_limited`          |    429 | retryable                   |
+
+### TypeScript
+
+```ts
+import { Linea } from "@linealabs/sdk/server"
+
+await client.executions.listForWorkflow(/* typed arguments */)
+```
+
+### cURL
+
+```sh
+curl --request GET "https://api.getlinea.app/v1/workflows/$WORKFLOW_ID/executions" \
+  --header "Authorization: Bearer $LINEA_WORKSPACE_KEY"
+```
+
+<!-- operation:listWorkspaceExecutions -->
+
+## listWorkspaceExecutions
+
+List the Executions of one workspace.
+
+- Caller plane: `control`
+- Intended caller: A trusted Operator backend acting for one workspace.
+- Authentication: workspace_key; scopes: executions:read
+- Impact: `read`
+- Method and path: `GET /v1/executions`
+- Idempotency: None.
+- Rate limits: No operation-specific limit; platform protections apply.
+- Pagination or event resumption: Cursor pagination through the cursor query parameter and the nextCursor of the page.
+- Emitted events/webhooks: None.
+- SDK method: `Linea.executions.list` from `@linealabs/sdk/server`
+
+### Request
+
+Path parameters:
+
+```json
+{
+  "additionalProperties": false,
+  "properties": {},
+  "type": "object"
+}
+```
+
+Query parameters:
+
+```json
+{
+  "properties": {
+    "cursor": {
+      "type": "string"
+    },
+    "sort": {
+      "pattern": "^(workflow|status|trigger|duration|cost|when)\\.(asc|desc)$",
+      "type": "string"
+    },
+    "status": {
+      "enum": [
+        "queued",
+        "running",
+        "paused",
+        "succeeded",
+        "failed",
+        "cancelled"
+      ],
+      "type": "string"
+    },
+    "trigger": {
+      "enum": ["manual", "schedule", "webhook", "api"],
+      "type": "string"
+    }
+  },
+  "type": "object"
+}
+```
+
+Header parameters:
+
+```json
+{
+  "additionalProperties": false,
+  "properties": {
+    "authorization": {
+      "format": "starts_with",
+      "pattern": "^Bearer .*",
+      "type": "string"
+    }
+  },
+  "required": ["authorization"],
+  "type": "object"
+}
+```
+
+Body:
+
+None.
+
+### Response
+
+Status: `200`
+
+```json
+{
+  "properties": {
+    "changed": {
+      "type": "boolean"
+    },
+    "executions": {
+      "items": {
+        "properties": {
+          "agentId": {
+            "type": ["string", "null"]
+          },
+          "completedAt": {
+            "type": ["string", "null"]
+          },
+          "costMicros": {
+            "type": "string"
+          },
+          "costUnpriced": {
+            "type": ["boolean", "null"]
+          },
+          "createdAt": {
+            "type": "string"
+          },
+          "environment": {
+            "enum": ["draft", "dev", "production"],
+            "type": "string"
+          },
+          "environmentId": {
+            "type": ["string", "null"]
+          },
+          "error": {
+            "anyOf": [
+              {
+                "properties": {
+                  "message": {
+                    "type": "string"
+                  },
+                  "stepId": {
+                    "type": "string"
+                  }
+                },
+                "required": ["message"],
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "externalSubjectId": {
+            "type": ["string", "null"]
+          },
+          "id": {
+            "type": "string"
+          },
+          "origin": {
+            "enum": ["native", "ingested"],
+            "type": "string"
+          },
+          "startedAt": {
+            "type": ["string", "null"]
+          },
+          "status": {
+            "enum": [
+              "queued",
+              "running",
+              "paused",
+              "succeeded",
+              "failed",
+              "cancelled"
+            ],
+            "type": "string"
+          },
+          "tokensInput": {
+            "maximum": 9007199254740991,
+            "minimum": -9007199254740991,
+            "type": "integer"
+          },
+          "tokensOutput": {
+            "maximum": 9007199254740991,
+            "minimum": -9007199254740991,
+            "type": "integer"
+          },
+          "trigger": {
+            "enum": ["manual", "schedule", "webhook", "api"],
+            "type": "string"
+          },
+          "triggeredByUserId": {
+            "type": ["string", "null"]
+          },
+          "triggerPayload": {
+            "anyOf": [
+              {
+                "additionalProperties": {},
+                "propertyNames": {
+                  "type": "string"
+                },
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "workflowContractRevisionId": {
+            "type": ["string", "null"]
+          },
+          "workflowId": {
+            "type": ["string", "null"]
+          },
+          "workflowName": {
+            "type": "string"
+          },
+          "workflowSlug": {
+            "type": "string"
+          },
+          "workflowVersionId": {
+            "type": ["string", "null"]
+          },
+          "workspaceId": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "workspaceId",
+          "workflowId",
+          "workflowVersionId",
+          "environmentId",
+          "workflowContractRevisionId",
+          "status",
+          "origin",
+          "trigger",
+          "triggerPayload",
+          "environment",
+          "triggeredByUserId",
+          "externalSubjectId",
+          "error",
+          "costMicros",
+          "costUnpriced",
+          "tokensInput",
+          "tokensOutput",
+          "startedAt",
+          "completedAt",
+          "createdAt",
+          "workflowName",
+          "workflowSlug"
+        ],
+        "type": "object"
+      },
+      "type": "array"
+    },
+    "hasMore": {
+      "type": "boolean"
+    },
+    "nextCursor": {
+      "type": ["string", "null"]
+    },
+    "total": {
+      "maximum": 9007199254740991,
+      "minimum": 0,
+      "type": "integer"
+    }
+  },
+  "required": ["executions", "hasMore", "nextCursor", "changed", "total"],
+  "type": "object"
+}
+```
+
+### Stable errors
+
+Builder routes usually answer with `{ statusCode, message, error }` and no code; the SDK derives the code from the status.
+
+| Code                    | Status | Retryability                |
+| ----------------------- | -----: | --------------------------- |
+| `validation_failed`     |    400 | not automatically retryable |
+| `authentication_failed` |    401 | not automatically retryable |
+| `scope_denied`          |    403 | not automatically retryable |
+| `resource_not_found`    |    404 | not automatically retryable |
+| `rate_limited`          |    429 | retryable                   |
+
+### TypeScript
+
+```ts
+import { Linea } from "@linealabs/sdk/server"
+
+await client.executions.list(/* typed arguments */)
+```
+
+### cURL
+
+```sh
+curl --request GET "https://api.getlinea.app/v1/executions" \
+  --header "Authorization: Bearer $LINEA_WORKSPACE_KEY"
+```
+
+<!-- operation:countWorkspaceExecutions -->
+
+## countWorkspaceExecutions
+
+Count the Executions created after a position.
+
+- Caller plane: `control`
+- Intended caller: A trusted Operator backend acting for one workspace.
+- Authentication: workspace_key; scopes: executions:read
+- Impact: `read`
+- Method and path: `GET /v1/executions/new-count`
+- Idempotency: None.
+- Rate limits: No operation-specific limit; platform protections apply.
+- Pagination or event resumption: None.
+- Emitted events/webhooks: None.
+- SDK method: `Linea.executions.count` from `@linealabs/sdk/server`
+
+### Request
+
+Path parameters:
+
+```json
+{
+  "additionalProperties": false,
+  "properties": {},
+  "type": "object"
+}
+```
+
+Query parameters:
+
+```json
+{
+  "properties": {
+    "since": {
+      "type": "string"
+    },
+    "status": {
+      "enum": [
+        "queued",
+        "running",
+        "paused",
+        "succeeded",
+        "failed",
+        "cancelled"
+      ],
+      "type": "string"
+    },
+    "trigger": {
+      "enum": ["manual", "schedule", "webhook", "api"],
+      "type": "string"
+    }
+  },
+  "required": ["since"],
+  "type": "object"
+}
+```
+
+Header parameters:
+
+```json
+{
+  "additionalProperties": false,
+  "properties": {
+    "authorization": {
+      "format": "starts_with",
+      "pattern": "^Bearer .*",
+      "type": "string"
+    }
+  },
+  "required": ["authorization"],
+  "type": "object"
+}
+```
+
+Body:
+
+None.
+
+### Response
+
+Status: `200`
+
+```json
+{
+  "type": "number"
+}
+```
+
+### Stable errors
+
+Builder routes usually answer with `{ statusCode, message, error }` and no code; the SDK derives the code from the status.
+
+| Code                    | Status | Retryability                |
+| ----------------------- | -----: | --------------------------- |
+| `validation_failed`     |    400 | not automatically retryable |
+| `authentication_failed` |    401 | not automatically retryable |
+| `scope_denied`          |    403 | not automatically retryable |
+| `resource_not_found`    |    404 | not automatically retryable |
+| `rate_limited`          |    429 | retryable                   |
+
+### TypeScript
+
+```ts
+import { Linea } from "@linealabs/sdk/server"
+
+await client.executions.count(/* typed arguments */)
+```
+
+### cURL
+
+```sh
+curl --request GET "https://api.getlinea.app/v1/executions/new-count?since=$SINCE" \
+  --header "Authorization: Bearer $LINEA_WORKSPACE_KEY"
+```
+
+<!-- operation:getWorkspaceExecution -->
+
+## getWorkspaceExecution
+
+Get one Execution with its trace steps.
+
+- Caller plane: `control`
+- Intended caller: A trusted Operator backend acting for one workspace.
+- Authentication: workspace_key; scopes: executions:read
+- Impact: `read`
+- Method and path: `GET /v1/workspace/executions/{id}`
+- Idempotency: None.
+- Rate limits: No operation-specific limit; platform protections apply.
+- Pagination or event resumption: None.
+- Emitted events/webhooks: None.
+- SDK method: `Linea.executions.get` from `@linealabs/sdk/server`
+
+### Request
+
+Path parameters:
+
+```json
+{
+  "additionalProperties": false,
+  "properties": {
+    "id": {
+      "type": "string"
+    }
+  },
+  "required": ["id"],
+  "type": "object"
+}
+```
+
+Query parameters:
+
+```json
+{
+  "additionalProperties": false,
+  "properties": {},
+  "type": "object"
+}
+```
+
+Header parameters:
+
+```json
+{
+  "additionalProperties": false,
+  "properties": {
+    "authorization": {
+      "format": "starts_with",
+      "pattern": "^Bearer .*",
+      "type": "string"
+    }
+  },
+  "required": ["authorization"],
+  "type": "object"
+}
+```
+
+Body:
+
+None.
+
+### Response
+
+Status: `200`
+
+```json
+{
+  "properties": {
+    "execution": {
+      "properties": {
+        "agentId": {
+          "type": ["string", "null"]
+        },
+        "completedAt": {
+          "type": ["string", "null"]
+        },
+        "costMicros": {
+          "type": "string"
+        },
+        "costUnpriced": {
+          "type": ["boolean", "null"]
+        },
+        "createdAt": {
+          "type": "string"
+        },
+        "environment": {
+          "enum": ["draft", "dev", "production"],
+          "type": "string"
+        },
+        "environmentId": {
+          "type": ["string", "null"]
+        },
+        "error": {
+          "anyOf": [
+            {
+              "properties": {
+                "message": {
+                  "type": "string"
+                },
+                "stepId": {
+                  "type": "string"
+                }
+              },
+              "required": ["message"],
+              "type": "object"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "externalSubjectId": {
+          "type": ["string", "null"]
+        },
+        "id": {
+          "type": "string"
+        },
+        "origin": {
+          "enum": ["native", "ingested"],
+          "type": "string"
+        },
+        "startedAt": {
+          "type": ["string", "null"]
+        },
+        "status": {
+          "enum": [
+            "queued",
+            "running",
+            "paused",
+            "succeeded",
+            "failed",
+            "cancelled"
+          ],
+          "type": "string"
+        },
+        "tokensInput": {
+          "maximum": 9007199254740991,
+          "minimum": -9007199254740991,
+          "type": "integer"
+        },
+        "tokensOutput": {
+          "maximum": 9007199254740991,
+          "minimum": -9007199254740991,
+          "type": "integer"
+        },
+        "trigger": {
+          "enum": ["manual", "schedule", "webhook", "api"],
+          "type": "string"
+        },
+        "triggeredByUserId": {
+          "type": ["string", "null"]
+        },
+        "triggerPayload": {
+          "anyOf": [
+            {
+              "additionalProperties": {},
+              "propertyNames": {
+                "type": "string"
+              },
+              "type": "object"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "workflowContractRevisionId": {
+          "type": ["string", "null"]
+        },
+        "workflowId": {
+          "type": ["string", "null"]
+        },
+        "workflowVersionId": {
+          "type": ["string", "null"]
+        },
+        "workspaceId": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "workspaceId",
+        "workflowId",
+        "workflowVersionId",
+        "environmentId",
+        "workflowContractRevisionId",
+        "status",
+        "origin",
+        "trigger",
+        "triggerPayload",
+        "environment",
+        "triggeredByUserId",
+        "externalSubjectId",
+        "error",
+        "costMicros",
+        "costUnpriced",
+        "tokensInput",
+        "tokensOutput",
+        "startedAt",
+        "completedAt",
+        "createdAt"
+      ],
+      "type": "object"
+    },
+    "nestedAgents": {
+      "items": {
+        "properties": {
+          "agentId": {
+            "type": "string"
+          },
+          "agentVersionId": {
+            "type": "string"
+          },
+          "executionId": {
+            "type": "string"
+          },
+          "nodeId": {
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "queued",
+              "running",
+              "paused",
+              "succeeded",
+              "failed",
+              "cancelled"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "nodeId",
+          "executionId",
+          "agentId",
+          "agentVersionId",
+          "status"
+        ],
+        "type": "object"
+      },
+      "type": "array"
+    },
+    "nodeConfigs": {
+      "additionalProperties": {
+        "additionalProperties": {},
+        "propertyNames": {
+          "type": "string"
+        },
+        "type": "object"
+      },
+      "propertyNames": {
+        "type": "string"
+      },
+      "type": "object"
+    },
+    "pausedAtNode": {
+      "properties": {
+        "nodeId": {
+          "type": "string"
+        },
+        "type": {
+          "type": "string"
+        }
+      },
+      "required": ["nodeId", "type"],
+      "type": "object"
+    },
+    "replayable": {
+      "type": "boolean"
+    },
+    "steps": {
+      "items": {
+        "properties": {
+          "attempt": {
+            "maximum": 9007199254740991,
+            "minimum": -9007199254740991,
+            "type": "integer"
+          },
+          "attributes": {
+            "anyOf": [
+              {
+                "additionalProperties": {},
+                "propertyNames": {
+                  "type": "string"
+                },
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "costMicros": {
+            "type": "string"
+          },
+          "createdAt": {
+            "type": "string"
+          },
+          "endedAt": {
+            "type": ["string", "null"]
+          },
+          "error": {
+            "anyOf": [
+              {
+                "properties": {
+                  "message": {
+                    "type": "string"
+                  },
+                  "stack": {
+                    "type": "string"
+                  }
+                },
+                "required": ["message"],
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "executionId": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "idempotencyKey": {
+            "type": ["string", "null"]
+          },
+          "input": {
+            "anyOf": [
+              {
+                "additionalProperties": {},
+                "propertyNames": {
+                  "type": "string"
+                },
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "isSystemEvent": {
+            "type": "boolean"
+          },
+          "model": {
+            "type": ["string", "null"]
+          },
+          "name": {
+            "type": "string"
+          },
+          "nodeId": {
+            "type": "string"
+          },
+          "output": {
+            "anyOf": [
+              {
+                "additionalProperties": {},
+                "propertyNames": {
+                  "type": "string"
+                },
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "parentSpanId": {
+            "type": ["string", "null"]
+          },
+          "provider": {
+            "type": ["string", "null"]
+          },
+          "replayedFromStepId": {
+            "type": ["string", "null"]
+          },
+          "sequence": {
+            "maximum": 9007199254740991,
+            "minimum": -9007199254740991,
+            "type": "integer"
+          },
+          "spanId": {
+            "type": "string"
+          },
+          "startedAt": {
+            "type": "string"
+          },
+          "status": {
+            "enum": ["running", "succeeded", "failed", "skipped"],
+            "type": "string"
+          },
+          "tokensInput": {
+            "maximum": 9007199254740991,
+            "minimum": -9007199254740991,
+            "type": "integer"
+          },
+          "tokensOutput": {
+            "maximum": 9007199254740991,
+            "minimum": -9007199254740991,
+            "type": "integer"
+          },
+          "traceId": {
+            "type": "string"
+          },
+          "workspaceId": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "executionId",
+          "workspaceId",
+          "traceId",
+          "spanId",
+          "parentSpanId",
+          "name",
+          "startedAt",
+          "endedAt",
+          "status",
+          "attributes",
+          "nodeId",
+          "sequence",
+          "attempt",
+          "input",
+          "output",
+          "error",
+          "idempotencyKey",
+          "costMicros",
+          "tokensInput",
+          "tokensOutput",
+          "model",
+          "provider",
+          "replayedFromStepId",
+          "createdAt",
+          "isSystemEvent"
+        ],
+        "type": "object"
+      },
+      "type": "array"
+    },
+    "traceContentRestricted": {
+      "type": "boolean"
+    },
+    "waitingNodes": {
+      "items": {
+        "properties": {
+          "nodeId": {
+            "type": "string"
+          },
+          "type": {
+            "type": "string"
+          }
+        },
+        "required": ["nodeId", "type"],
+        "type": "object"
+      },
+      "type": "array"
+    }
+  },
+  "required": [
+    "execution",
+    "steps",
+    "nodeConfigs",
+    "replayable",
+    "waitingNodes",
+    "nestedAgents",
+    "traceContentRestricted"
+  ],
+  "type": "object"
+}
+```
+
+### Stable errors
+
+Builder routes usually answer with `{ statusCode, message, error }` and no code; the SDK derives the code from the status.
+
+| Code                    | Status | Retryability                |
+| ----------------------- | -----: | --------------------------- |
+| `validation_failed`     |    400 | not automatically retryable |
+| `authentication_failed` |    401 | not automatically retryable |
+| `scope_denied`          |    403 | not automatically retryable |
+| `resource_not_found`    |    404 | not automatically retryable |
+| `rate_limited`          |    429 | retryable                   |
+
+### TypeScript
+
+```ts
+import { Linea } from "@linealabs/sdk/server"
+
+await client.executions.get(/* typed arguments */)
+```
+
+### cURL
+
+```sh
+curl --request GET "https://api.getlinea.app/v1/workspace/executions/$ID" \
+  --header "Authorization: Bearer $LINEA_WORKSPACE_KEY"
+```
+
+<!-- operation:listSignals -->
+
+## listSignals
+
+List the Signals of one workspace.
+
+- Caller plane: `control`
+- Intended caller: A trusted Operator backend acting for one workspace.
+- Authentication: workspace_key; scopes: signals:read
+- Impact: `read`
+- Method and path: `GET /v1/signals`
+- Idempotency: None.
+- Rate limits: No operation-specific limit; platform protections apply.
+- Pagination or event resumption: None.
+- Emitted events/webhooks: None.
+- SDK method: `Linea.signals.list` from `@linealabs/sdk/server`
+
+### Request
+
+Path parameters:
+
+```json
+{
+  "additionalProperties": false,
+  "properties": {},
+  "type": "object"
+}
+```
+
+Query parameters:
+
+```json
+{
+  "additionalProperties": false,
+  "properties": {
+    "workflowId": {
+      "type": "string"
+    }
+  },
+  "type": "object"
+}
+```
+
+Header parameters:
+
+```json
+{
+  "additionalProperties": false,
+  "properties": {
+    "authorization": {
+      "format": "starts_with",
+      "pattern": "^Bearer .*",
+      "type": "string"
+    }
+  },
+  "required": ["authorization"],
+  "type": "object"
+}
+```
+
+Body:
+
+None.
+
+### Response
+
+Status: `200`
+
+```json
+{
+  "items": {
+    "properties": {
+      "createdAt": {
+        "type": "string"
+      },
+      "firstFlaggedAt": {
+        "type": "string"
+      },
+      "flagType": {
+        "enum": [
+          "retry_storm",
+          "branch_never_taken",
+          "cost_jump",
+          "excess_resumes",
+          "tool_error",
+          "empty_response",
+          "refusal",
+          "repeated_replay",
+          "user_frustration",
+          "hallucination_suspected",
+          "repetition_loop",
+          "inappropriate_refusal"
+        ],
+        "type": "string"
+      },
+      "id": {
+        "type": "string"
+      },
+      "lastFlaggedAt": {
+        "type": "string"
+      },
+      "nodeId": {
+        "type": ["string", "null"]
+      },
+      "occurrenceCount": {
+        "maximum": 9007199254740991,
+        "minimum": -9007199254740991,
+        "type": "integer"
+      },
+      "regressedAt": {
+        "type": ["string", "null"]
+      },
+      "resolvedAt": {
+        "type": ["string", "null"]
+      },
+      "signalKey": {
+        "type": "string"
+      },
+      "status": {
+        "enum": ["open", "resolved", "regressed"],
+        "type": "string"
+      },
+      "workflowId": {
+        "type": ["string", "null"]
+      },
+      "workspaceId": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "id",
+      "workspaceId",
+      "workflowId",
+      "nodeId",
+      "flagType",
+      "signalKey",
+      "resolvedAt",
+      "regressedAt",
+      "createdAt",
+      "status",
+      "occurrenceCount",
+      "firstFlaggedAt",
+      "lastFlaggedAt"
+    ],
+    "type": "object"
+  },
+  "type": "array"
+}
+```
+
+### Stable errors
+
+Builder routes usually answer with `{ statusCode, message, error }` and no code; the SDK derives the code from the status.
+
+| Code                    | Status | Retryability                |
+| ----------------------- | -----: | --------------------------- |
+| `validation_failed`     |    400 | not automatically retryable |
+| `authentication_failed` |    401 | not automatically retryable |
+| `scope_denied`          |    403 | not automatically retryable |
+| `resource_not_found`    |    404 | not automatically retryable |
+| `rate_limited`          |    429 | retryable                   |
+
+### TypeScript
+
+```ts
+import { Linea } from "@linealabs/sdk/server"
+
+await client.signals.list(/* typed arguments */)
+```
+
+### cURL
+
+```sh
+curl --request GET "https://api.getlinea.app/v1/signals" \
+  --header "Authorization: Bearer $LINEA_WORKSPACE_KEY"
+```
+
+<!-- operation:getSignalTrend -->
+
+## getSignalTrend
+
+Get daily Flag counts across Signals.
+
+- Caller plane: `control`
+- Intended caller: A trusted Operator backend acting for one workspace.
+- Authentication: workspace_key; scopes: signals:read
+- Impact: `read`
+- Method and path: `GET /v1/signals/trend`
+- Idempotency: None.
+- Rate limits: No operation-specific limit; platform protections apply.
+- Pagination or event resumption: None.
+- Emitted events/webhooks: None.
+- SDK method: `Linea.signals.getTrend` from `@linealabs/sdk/server`
+
+### Request
+
+Path parameters:
+
+```json
+{
+  "additionalProperties": false,
+  "properties": {},
+  "type": "object"
+}
+```
+
+Query parameters:
+
+```json
+{
+  "additionalProperties": false,
+  "properties": {
+    "workflowId": {
+      "type": "string"
+    }
+  },
+  "type": "object"
+}
+```
+
+Header parameters:
+
+```json
+{
+  "additionalProperties": false,
+  "properties": {
+    "authorization": {
+      "format": "starts_with",
+      "pattern": "^Bearer .*",
+      "type": "string"
+    }
+  },
+  "required": ["authorization"],
+  "type": "object"
+}
+```
+
+Body:
+
+None.
+
+### Response
+
+Status: `200`
+
+```json
+{
+  "items": {
+    "properties": {
+      "count": {
+        "maximum": 9007199254740991,
+        "minimum": -9007199254740991,
+        "type": "integer"
+      },
+      "day": {
+        "type": "string"
+      }
+    },
+    "required": ["day", "count"],
+    "type": "object"
+  },
+  "type": "array"
+}
+```
+
+### Stable errors
+
+Builder routes usually answer with `{ statusCode, message, error }` and no code; the SDK derives the code from the status.
+
+| Code                    | Status | Retryability                |
+| ----------------------- | -----: | --------------------------- |
+| `validation_failed`     |    400 | not automatically retryable |
+| `authentication_failed` |    401 | not automatically retryable |
+| `scope_denied`          |    403 | not automatically retryable |
+| `resource_not_found`    |    404 | not automatically retryable |
+| `rate_limited`          |    429 | retryable                   |
+
+### TypeScript
+
+```ts
+import { Linea } from "@linealabs/sdk/server"
+
+await client.signals.getTrend(/* typed arguments */)
+```
+
+### cURL
+
+```sh
+curl --request GET "https://api.getlinea.app/v1/signals/trend" \
+  --header "Authorization: Bearer $LINEA_WORKSPACE_KEY"
+```
+
+<!-- operation:getSignal -->
+
+## getSignal
+
+Get one Signal with its Flags and per-model rates.
+
+- Caller plane: `control`
+- Intended caller: A trusted Operator backend acting for one workspace.
+- Authentication: workspace_key; scopes: signals:read
+- Impact: `read`
+- Method and path: `GET /v1/signals/{id}`
+- Idempotency: None.
+- Rate limits: No operation-specific limit; platform protections apply.
+- Pagination or event resumption: None.
+- Emitted events/webhooks: None.
+- SDK method: `Linea.signals.get` from `@linealabs/sdk/server`
+
+### Request
+
+Path parameters:
+
+```json
+{
+  "additionalProperties": false,
+  "properties": {
+    "id": {
+      "type": "string"
+    }
+  },
+  "required": ["id"],
+  "type": "object"
+}
+```
+
+Query parameters:
+
+```json
+{
+  "additionalProperties": false,
+  "properties": {
+    "environment": {
+      "enum": ["production", "dev", "draft"],
+      "type": "string"
+    }
+  },
+  "type": "object"
+}
+```
+
+Header parameters:
+
+```json
+{
+  "additionalProperties": false,
+  "properties": {
+    "authorization": {
+      "format": "starts_with",
+      "pattern": "^Bearer .*",
+      "type": "string"
+    }
+  },
+  "required": ["authorization"],
+  "type": "object"
+}
+```
+
+Body:
+
+None.
+
+### Response
+
+Status: `200`
+
+```json
+{
+  "properties": {
+    "affectedExecutions": {
+      "maximum": 9007199254740991,
+      "minimum": -9007199254740991,
+      "type": "integer"
+    },
+    "attributedRuns": {
+      "maximum": 9007199254740991,
+      "minimum": -9007199254740991,
+      "type": "integer"
+    },
+    "createdAt": {
+      "type": "string"
+    },
+    "dimensions": {
+      "items": {
+        "properties": {
+          "baselineOccurrences": {
+            "maximum": 9007199254740991,
+            "minimum": -9007199254740991,
+            "type": "integer"
+          },
+          "baselineRate": {
+            "type": ["number", "null"]
+          },
+          "baselineRuns": {
+            "maximum": 9007199254740991,
+            "minimum": -9007199254740991,
+            "type": "integer"
+          },
+          "comparison": {
+            "enum": [
+              "available",
+              "only-model-observed",
+              "no-baseline-occurrences"
+            ],
+            "type": "string"
+          },
+          "lift": {
+            "type": ["number", "null"]
+          },
+          "model": {
+            "type": "string"
+          },
+          "occurrences": {
+            "maximum": 9007199254740991,
+            "minimum": -9007199254740991,
+            "type": "integer"
+          },
+          "provider": {
+            "type": ["string", "null"]
+          },
+          "rate": {
+            "type": "number"
+          },
+          "sampleStatus": {
+            "enum": ["sufficient", "limited"],
+            "type": "string"
+          },
+          "totalRuns": {
+            "maximum": 9007199254740991,
+            "minimum": -9007199254740991,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "model",
+          "provider",
+          "occurrences",
+          "totalRuns",
+          "rate",
+          "baselineOccurrences",
+          "baselineRuns",
+          "baselineRate",
+          "lift",
+          "comparison",
+          "sampleStatus"
+        ],
+        "type": "object"
+      },
+      "type": "array"
+    },
+    "dimensionsApplicable": {
+      "type": "boolean"
+    },
+    "dimensionScope": {
+      "properties": {
+        "environment": {
+          "enum": ["production", "dev", "draft"],
+          "type": "string"
+        },
+        "windowDays": {
+          "maximum": 9007199254740991,
+          "minimum": -9007199254740991,
+          "type": "integer"
+        }
+      },
+      "required": ["environment", "windowDays"],
+      "type": "object"
+    },
+    "firstFlaggedAt": {
+      "type": "string"
+    },
+    "flags": {
+      "items": {
+        "properties": {
+          "conversationFindingId": {
+            "type": ["string", "null"]
+          },
+          "createdAt": {
+            "type": "string"
+          },
+          "dedupeKey": {
+            "type": "string"
+          },
+          "detail": {
+            "anyOf": [
+              {
+                "additionalProperties": {},
+                "propertyNames": {
+                  "type": "string"
+                },
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "executionId": {
+            "type": ["string", "null"]
+          },
+          "externalSubjectId": {
+            "type": ["string", "null"]
+          },
+          "flagType": {
+            "enum": [
+              "retry_storm",
+              "branch_never_taken",
+              "cost_jump",
+              "excess_resumes",
+              "tool_error",
+              "empty_response",
+              "refusal",
+              "repeated_replay",
+              "user_frustration",
+              "hallucination_suspected",
+              "repetition_loop",
+              "inappropriate_refusal"
+            ],
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "model": {
+            "type": ["string", "null"]
+          },
+          "nodeId": {
+            "type": ["string", "null"]
+          },
+          "provider": {
+            "type": ["string", "null"]
+          },
+          "signalId": {
+            "type": ["string", "null"]
+          },
+          "workflowId": {
+            "type": ["string", "null"]
+          },
+          "workspaceId": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "workspaceId",
+          "workflowId",
+          "executionId",
+          "nodeId",
+          "flagType",
+          "detail",
+          "dedupeKey",
+          "signalId",
+          "conversationFindingId",
+          "externalSubjectId",
+          "model",
+          "provider",
+          "createdAt"
+        ],
+        "type": "object"
+      },
+      "type": "array"
+    },
+    "flagType": {
+      "enum": [
+        "retry_storm",
+        "branch_never_taken",
+        "cost_jump",
+        "excess_resumes",
+        "tool_error",
+        "empty_response",
+        "refusal",
+        "repeated_replay",
+        "user_frustration",
+        "hallucination_suspected",
+        "repetition_loop",
+        "inappropriate_refusal"
+      ],
+      "type": "string"
+    },
+    "id": {
+      "type": "string"
+    },
+    "lastFlaggedAt": {
+      "type": "string"
+    },
+    "nodeId": {
+      "type": ["string", "null"]
+    },
+    "occurrenceCount": {
+      "maximum": 9007199254740991,
+      "minimum": -9007199254740991,
+      "type": "integer"
+    },
+    "regressedAt": {
+      "type": ["string", "null"]
+    },
+    "resolvedAt": {
+      "type": ["string", "null"]
+    },
+    "signalKey": {
+      "type": "string"
+    },
+    "status": {
+      "enum": ["open", "resolved", "regressed"],
+      "type": "string"
+    },
+    "totalRuns": {
+      "maximum": 9007199254740991,
+      "minimum": -9007199254740991,
+      "type": "integer"
+    },
+    "trend": {
+      "items": {
+        "properties": {
+          "count": {
+            "maximum": 9007199254740991,
+            "minimum": -9007199254740991,
+            "type": "integer"
+          },
+          "day": {
+            "type": "string"
+          }
+        },
+        "required": ["day", "count"],
+        "type": "object"
+      },
+      "type": "array"
+    },
+    "workflowId": {
+      "type": ["string", "null"]
+    },
+    "workspaceId": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "id",
+    "workspaceId",
+    "workflowId",
+    "nodeId",
+    "flagType",
+    "signalKey",
+    "resolvedAt",
+    "regressedAt",
+    "createdAt",
+    "status",
+    "occurrenceCount",
+    "firstFlaggedAt",
+    "lastFlaggedAt",
+    "flags",
+    "affectedExecutions",
+    "trend",
+    "dimensionsApplicable",
+    "attributedRuns",
+    "totalRuns",
+    "dimensions",
+    "dimensionScope"
+  ],
+  "type": "object"
+}
+```
+
+### Stable errors
+
+Builder routes usually answer with `{ statusCode, message, error }` and no code; the SDK derives the code from the status.
+
+| Code                    | Status | Retryability                |
+| ----------------------- | -----: | --------------------------- |
+| `validation_failed`     |    400 | not automatically retryable |
+| `authentication_failed` |    401 | not automatically retryable |
+| `scope_denied`          |    403 | not automatically retryable |
+| `resource_not_found`    |    404 | not automatically retryable |
+| `rate_limited`          |    429 | retryable                   |
+
+### TypeScript
+
+```ts
+import { Linea } from "@linealabs/sdk/server"
+
+await client.signals.get(/* typed arguments */)
+```
+
+### cURL
+
+```sh
+curl --request GET "https://api.getlinea.app/v1/signals/$ID" \
+  --header "Authorization: Bearer $LINEA_WORKSPACE_KEY"
+```
+
+<!-- operation:resolveSignal -->
+
+## resolveSignal
+
+Mark a Signal as resolved.
+
+- Caller plane: `control`
+- Intended caller: A trusted Operator backend acting for one workspace.
+- Authentication: workspace_key; scopes: signals:write
+- Impact: `write_irreversible`
+- Method and path: `POST /v1/signals/{id}/resolve`
+- Idempotency: Resolving again records the newer time.
+- Rate limits: No operation-specific limit; platform protections apply.
+- Pagination or event resumption: None.
+- Emitted events/webhooks: None.
+- SDK method: `Linea.signals.resolve` from `@linealabs/sdk/server`
+
+### Request
+
+Path parameters:
+
+```json
+{
+  "additionalProperties": false,
+  "properties": {
+    "id": {
+      "type": "string"
+    }
+  },
+  "required": ["id"],
+  "type": "object"
+}
+```
+
+Query parameters:
+
+```json
+{
+  "additionalProperties": false,
+  "properties": {},
+  "type": "object"
+}
+```
+
+Header parameters:
+
+```json
+{
+  "additionalProperties": false,
+  "properties": {
+    "authorization": {
+      "format": "starts_with",
+      "pattern": "^Bearer .*",
+      "type": "string"
+    }
+  },
+  "required": ["authorization"],
+  "type": "object"
+}
+```
+
+Body:
+
+None.
+
+### Response
+
+Status: `201`
+
+```json
+{
+  "properties": {
+    "createdAt": {
+      "type": "string"
+    },
+    "flagType": {
+      "enum": [
+        "retry_storm",
+        "branch_never_taken",
+        "cost_jump",
+        "excess_resumes",
+        "tool_error",
+        "empty_response",
+        "refusal",
+        "repeated_replay",
+        "user_frustration",
+        "hallucination_suspected",
+        "repetition_loop",
+        "inappropriate_refusal"
+      ],
+      "type": "string"
+    },
+    "id": {
+      "type": "string"
+    },
+    "nodeId": {
+      "type": ["string", "null"]
+    },
+    "regressedAt": {
+      "type": ["string", "null"]
+    },
+    "resolvedAt": {
+      "type": ["string", "null"]
+    },
+    "signalKey": {
+      "type": "string"
+    },
+    "workflowId": {
+      "type": ["string", "null"]
+    },
+    "workspaceId": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "id",
+    "workspaceId",
+    "workflowId",
+    "nodeId",
+    "flagType",
+    "signalKey",
+    "resolvedAt",
+    "regressedAt",
+    "createdAt"
+  ],
+  "type": "object"
+}
+```
+
+### Stable errors
+
+Builder routes usually answer with `{ statusCode, message, error }` and no code; the SDK derives the code from the status.
+
+| Code                    | Status | Retryability                |
+| ----------------------- | -----: | --------------------------- |
+| `validation_failed`     |    400 | not automatically retryable |
+| `authentication_failed` |    401 | not automatically retryable |
+| `scope_denied`          |    403 | not automatically retryable |
+| `resource_not_found`    |    404 | not automatically retryable |
+| `rate_limited`          |    429 | retryable                   |
+
+### TypeScript
+
+```ts
+import { Linea } from "@linealabs/sdk/server"
+
+await client.signals.resolve(/* typed arguments */)
+```
+
+### cURL
+
+```sh
+curl --request POST "https://api.getlinea.app/v1/signals/$ID/resolve" \
+  --header "Authorization: Bearer $LINEA_WORKSPACE_KEY"
+```
