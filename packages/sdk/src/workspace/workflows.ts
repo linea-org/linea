@@ -5,20 +5,29 @@ import type {
   Workflow,
   WorkflowVersion,
 } from "../types/workflow.js"
+import {
+  createWorkflowOperation,
+  createWorkflowVersionOperation,
+  getWorkflowOperation,
+  getWorkflowVersionOperation,
+  listWorkflowsOperation,
+  listWorkflowVersionsOperation,
+  replaceWorkflowDraftOperation,
+  updateWorkflowOperation,
+} from "@linealabs/protocol/operations"
 import type { RequestOptions } from "../http/request-control.js"
-import { path, type WorkspaceRequest } from "./workspace-request.js"
+import type { WorkspaceRequest } from "./workspace-request.js"
 
 export class Workflows {
   constructor(private readonly send: WorkspaceRequest) {}
 
   list(options: RequestOptions = {}): Promise<Workflow[]> {
-    return this.send({ method: "GET", path: "/workflows", ...options })
+    return this.send(listWorkflowsOperation, options)
   }
 
   get(workflowId: string, options: RequestOptions = {}): Promise<Workflow> {
-    return this.send({
-      method: "GET",
-      path: path`/workflows/${workflowId}`,
+    return this.send(getWorkflowOperation, {
+      path: { id: workflowId },
       ...options,
     })
   }
@@ -27,12 +36,7 @@ export class Workflows {
     input: CreateWorkflow,
     options: RequestOptions = {}
   ): Promise<Workflow> {
-    return this.send({
-      method: "POST",
-      path: "/workflows",
-      body: input,
-      ...options,
-    })
+    return this.send(createWorkflowOperation, { body: input, ...options })
   }
 
   update(
@@ -40,18 +44,16 @@ export class Workflows {
     input: UpdateWorkflow,
     options: RequestOptions = {}
   ): Promise<Workflow> {
-    return this.send({
-      method: "PATCH",
-      path: path`/workflows/${workflowId}`,
+    return this.send(updateWorkflowOperation, {
+      path: { id: workflowId },
       body: input,
       ...options,
     })
   }
 
   archive(workflowId: string, options: RequestOptions = {}): Promise<Workflow> {
-    return this.send({
-      method: "PATCH",
-      path: path`/workflows/${workflowId}`,
+    return this.send(updateWorkflowOperation, {
+      path: { id: workflowId },
       body: { archived: true },
       ...options,
     })
@@ -64,9 +66,8 @@ export class Workflows {
     graph: Record<string, unknown>,
     options: RequestOptions = {}
   ): Promise<Workflow> {
-    return this.send({
-      method: "PUT",
-      path: path`/workflows/${workflowId}/draft`,
+    return this.send(replaceWorkflowDraftOperation, {
+      path: { id: workflowId },
       body: { graph },
       ...options,
     })
@@ -77,9 +78,8 @@ export class Workflows {
     input: CreateWorkflowVersion,
     options: RequestOptions = {}
   ): Promise<WorkflowVersion> {
-    return this.send({
-      method: "POST",
-      path: path`/workflows/${workflowId}/versions`,
+    return this.send(createWorkflowVersionOperation, {
+      path: { id: workflowId },
       body: input,
       ...options,
     })
@@ -89,9 +89,8 @@ export class Workflows {
     workflowId: string,
     options: RequestOptions = {}
   ): Promise<WorkflowVersion[]> {
-    return this.send({
-      method: "GET",
-      path: path`/workflows/${workflowId}/versions`,
+    return this.send(listWorkflowVersionsOperation, {
+      path: { id: workflowId },
       ...options,
     })
   }
@@ -101,9 +100,8 @@ export class Workflows {
     versionId: string,
     options: RequestOptions = {}
   ): Promise<WorkflowVersion> {
-    return this.send({
-      method: "GET",
-      path: path`/workflows/${workflowId}/versions/${versionId}`,
+    return this.send(getWorkflowVersionOperation, {
+      path: { id: workflowId, versionId },
       ...options,
     })
   }

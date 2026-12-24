@@ -83,6 +83,9 @@ export type OperationDefinition = {
       }
   /** A workspace session is accepted in addition to the credential in `auth`. */
   readonly alsoAcceptsWorkspaceSession?: true
+  /** A route the dashboard builder also calls: it keeps the framework error
+   * body and may return unlisted fields. */
+  readonly surface?: "builder"
   readonly request: OperationRequestSchemas
   readonly response: OperationResponseSchema
   readonly errors: readonly PublicErrorCode[]

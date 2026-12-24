@@ -1,0 +1,83 @@
+import { z } from "zod"
+import { describe, expect, expectTypeOf, it } from "vitest"
+import openapi from "../../../docs/openapi.json"
+import { operationRegistry } from "../src/registry"
+import { workflowGraphSchema, type WorkflowGraph } from "../src/resources"
+
+type Documented = {
+  operationId: string
+  responses: Record<string, { content?: unknown }>
+}
+
+const documented: Documented[] = Object.values<Record<string, unknown>>(
+  openapi.paths
+).flatMap((path) => Object.values(path) as Documented[])
+const builderIds: string[] = operationRegistry
+  .filter((operation) => "surface" in operation)
+  .map(({ operationId }) => operationId)
+
+function response(operationId: string, status: string): string {
+  const operation = documented.find(
+    (candidate) => candidate.operationId === operationId
+  )
+  return JSON.stringify(operation?.responses[status]?.content)
+}
+
+describe("builder contract", () => {
+  it("covers the routes behind the workflow, execution and signal clients", () => {
+    expect(builderIds).toEqual([
+      "listWorkflows",
+      "createWorkflow",
+      "getWorkflow",
+      "updateWorkflow",
+      "replaceWorkflowDraft",
+      "createWorkflowVersion",
+      "listWorkflowVersions",
+      "getWorkflowVersion",
+      "startWorkflowExecution",
+      "listWorkflowExecutions",
+      "listWorkspaceExecutions",
+      "countWorkspaceExecutions",
+      "getWorkspaceExecution",
+      "listSignals",
+      "getSignalTrend",
+      "getSignal",
+      "resolveSignal",
+    ])
+  })
+
+  it("lets builder responses carry unlisted fields and keeps the others closed", () => {
+    for (const operationId of builderIds) {
+      const operation = operationRegistry.find(
+        (candidate) => candidate.operationId === operationId
+      )
+      const status = String(operation?.response.status)
+      expect(response(operationId, status), operationId).not.toContain(
+        '"additionalProperties":false'
+      )
+    }
+    expect(response("getRegressionRun", "200")).toContain(
+      '"additionalProperties":false'
+    )
+  })
+
+  it("documents the framework error body on builder routes only", () => {
+    expect(response("startWorkflowExecution", "404")).toContain("statusCode")
+    expect(response("getRegressionRun", "404")).not.toContain("statusCode")
+  })
+
+  it("names the workspace ID under builder operations only", () => {
+    for (const operation of documented) {
+      if (builderIds.includes(operation.operationId)) continue
+      expect(JSON.stringify(operation), operation.operationId).not.toContain(
+        "workspaceId"
+      )
+    }
+  })
+
+  it("keeps the workflow graph schema in step with its type", () => {
+    expectTypeOf<
+      z.input<typeof workflowGraphSchema>
+    >().toEqualTypeOf<WorkflowGraph>()
+  })
+})

@@ -25,7 +25,8 @@ export type RequestOptions = {
  * write you do not give one, and reuse it on every retry inside that call. That
  * does not cover a call you repeat after a crash or restart: store your own key
  * to survive those. {@link Linea} sends no key unless you pass one, so pass
- * `idempotencyKey` to `executions.start` if you may retry it.
+ * `idempotencyKey` to `executions.start` if you may retry it: a repeated key
+ * returns the first Execution.
  *
  * @example
  * await environment.executions.start(input, {

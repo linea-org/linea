@@ -67,6 +67,29 @@ import {
   listEndUserConnectorAuditEventsOperation,
   listWorkspaceConnectorAuditEventsOperation,
 } from "./operations/connector-audit"
+import {
+  listWorkflowsOperation,
+  createWorkflowOperation,
+  getWorkflowOperation,
+  updateWorkflowOperation,
+  replaceWorkflowDraftOperation,
+  createWorkflowVersionOperation,
+  listWorkflowVersionsOperation,
+  getWorkflowVersionOperation,
+} from "./operations/workflows"
+import {
+  startWorkflowExecutionOperation,
+  listWorkflowExecutionsOperation,
+  listWorkspaceExecutionsOperation,
+  countWorkspaceExecutionsOperation,
+  getWorkspaceExecutionOperation,
+} from "./operations/workspace-executions"
+import {
+  listSignalsOperation,
+  getSignalTrendOperation,
+  getSignalOperation,
+  resolveSignalOperation,
+} from "./operations/signals"
 
 function routeIdentity(operation: OperationDefinition): string {
   const path = operation.path.replace(/\{[^/{}]+\}/g, "{}")
@@ -316,4 +339,48 @@ export const operationRegistry = createOperationRegistry([
     getRegressionRunOperation,
     operationMetadata.getRegressionRun
   ),
+  registerOperation(listWorkflowsOperation, operationMetadata.listWorkflows),
+  registerOperation(createWorkflowOperation, operationMetadata.createWorkflow),
+  registerOperation(getWorkflowOperation, operationMetadata.getWorkflow),
+  registerOperation(updateWorkflowOperation, operationMetadata.updateWorkflow),
+  registerOperation(
+    replaceWorkflowDraftOperation,
+    operationMetadata.replaceWorkflowDraft
+  ),
+  registerOperation(
+    createWorkflowVersionOperation,
+    operationMetadata.createWorkflowVersion
+  ),
+  registerOperation(
+    listWorkflowVersionsOperation,
+    operationMetadata.listWorkflowVersions
+  ),
+  registerOperation(
+    getWorkflowVersionOperation,
+    operationMetadata.getWorkflowVersion
+  ),
+  registerOperation(
+    startWorkflowExecutionOperation,
+    operationMetadata.startWorkflowExecution
+  ),
+  registerOperation(
+    listWorkflowExecutionsOperation,
+    operationMetadata.listWorkflowExecutions
+  ),
+  registerOperation(
+    listWorkspaceExecutionsOperation,
+    operationMetadata.listWorkspaceExecutions
+  ),
+  registerOperation(
+    countWorkspaceExecutionsOperation,
+    operationMetadata.countWorkspaceExecutions
+  ),
+  registerOperation(
+    getWorkspaceExecutionOperation,
+    operationMetadata.getWorkspaceExecution
+  ),
+  registerOperation(listSignalsOperation, operationMetadata.listSignals),
+  registerOperation(getSignalTrendOperation, operationMetadata.getSignalTrend),
+  registerOperation(getSignalOperation, operationMetadata.getSignal),
+  registerOperation(resolveSignalOperation, operationMetadata.resolveSignal),
 ])

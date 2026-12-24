@@ -88,6 +88,23 @@ describe("operation registry", () => {
       "listRegressionRuns",
       "triggerRegressionRun",
       "getRegressionRun",
+      "listWorkflows",
+      "createWorkflow",
+      "getWorkflow",
+      "updateWorkflow",
+      "replaceWorkflowDraft",
+      "createWorkflowVersion",
+      "listWorkflowVersions",
+      "getWorkflowVersion",
+      "startWorkflowExecution",
+      "listWorkflowExecutions",
+      "listWorkspaceExecutions",
+      "countWorkspaceExecutions",
+      "getWorkspaceExecution",
+      "listSignals",
+      "getSignalTrend",
+      "getSignal",
+      "resolveSignal",
     ])
   })
   it("retains complete versioned operation definitions", () => {

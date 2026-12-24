@@ -36,7 +36,7 @@ type ParseableOperation<TResponse> = Omit<OperationDefinition, "response"> & {
   }
 }
 
-function operationPath(
+export function operationPath(
   template: string,
   values: Record<string, string> | undefined
 ): string {

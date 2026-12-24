@@ -244,8 +244,9 @@ second until the execution succeeds, fails or is cancelled, and throws
 Pass `idempotencyKey` in the options argument of `executions.start` to send an
 `Idempotency-Key` header. The client
 does not retry, so reuse the key yourself when repeating a run whose response
-was lost. Responses from `workflows`, `executions` and `signals` are checked
-against their schemas; one that does not match throws `LineaProtocolError`.
+was lost: a repeated key returns the first run. Responses from `workflows`,
+`executions` and `signals` are checked against their schemas; one that does not
+match throws `LineaProtocolError`.
 
 ### Run in production
 
@@ -354,7 +355,8 @@ try {
 } catch (error) {
   if (error instanceof LineaApiError) {
     // The server responded, but with an error status.
-    console.error(error.status, error.message)
+    // `code` follows the status when the API sends none, so `message` has the reason.
+    console.error(error.status, error.code, error.message)
     // error.body is the best-effort parsed response body — its shape isn't
     // uniform (a validation failure's `message` can be an array of issues
     // rather than a string), so treat it as `unknown` if you need to inspect it.

@@ -21,6 +21,10 @@ export class LineaError extends Error {
  * validation produces `{ statusCode, message }` where `message` is an array of Zod issue objects,
  * not a string. Treat `body` as `unknown` and inspect it defensively; `message` on this error
  * itself is always a plain, readable string regardless of which shape the body was.
+ *
+ * `code` is the one the API sent. On `Linea` workflows, executions and signals, where most
+ * responses carry none, it follows from the status, so read `message` for the reason: any 403
+ * is `scope_denied`, also when the key's scopes are fine.
  */
 export class LineaApiError extends LineaError {
   readonly status: number

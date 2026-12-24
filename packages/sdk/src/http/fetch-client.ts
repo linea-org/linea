@@ -1,4 +1,10 @@
+import {
+  publicErrorResponseSchema,
+  type PublicErrorCode,
+} from "@linealabs/protocol/errors"
+import type { HttpMethod } from "@linealabs/protocol/operations"
 import { LineaApiError, LineaNetworkError } from "./errors.js"
+import { safeParseResponse } from "./parse-response.js"
 import {
   abortable,
   throwIfInterrupted,
@@ -10,7 +16,7 @@ import {
 export type RequestConfig = RequestOptions & {
   baseUrl: string
   apiKey: string
-  method: "GET" | "POST" | "PATCH" | "PUT"
+  method: HttpMethod
   path: string
   query?: Record<string, string | undefined>
   body?: unknown
@@ -28,6 +34,16 @@ function buildQueryString(
   }
   const serialized = params.toString()
   return serialized ? `?${serialized}` : ""
+}
+
+// The builder routes usually answer without a code, so the status stands in for it.
+const codeForStatus: Partial<Record<number, PublicErrorCode>> = {
+  400: "validation_failed",
+  401: "authentication_failed",
+  403: "scope_denied",
+  404: "resource_not_found",
+  429: "rate_limited",
+  503: "service_unavailable",
 }
 
 // A Nest exception body's `message` is a plain string in the common case, but a request rejected
@@ -130,11 +146,15 @@ async function send<T>(
     } catch {
       parsedBody = { raw: text }
     }
+    const publicBody = safeParseResponse(publicErrorResponseSchema, parsedBody)
+    const sent = publicBody.success ? publicBody.data.error : undefined
     throw new LineaApiError({
       status: response.status,
       endpoint: config.path,
       body: parsedBody,
-      message: extractErrorMessage(parsedBody, response.statusText),
+      message:
+        sent?.message ?? extractErrorMessage(parsedBody, response.statusText),
+      code: sent?.code ?? codeForStatus[response.status],
     })
   }
 

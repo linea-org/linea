@@ -1,37 +1,39 @@
+import type { OperationDefinition } from "@linealabs/protocol/operations"
 import { LineaProtocolError } from "../http/errors.js"
 import { request, type RequestConfig } from "../http/fetch-client.js"
 import { parseResponse } from "../http/parse-response.js"
-import { responseSchema } from "./response-schemas.js"
+import { operationPath } from "../server/transport.js"
+
+type WorkspaceCall = Omit<
+  RequestConfig,
+  "baseUrl" | "apiKey" | "method" | "path"
+> & {
+  path?: Record<string, string>
+}
 
 export type WorkspaceRequest = <T>(
-  config: Omit<RequestConfig, "baseUrl" | "apiKey">
+  operation: OperationDefinition,
+  call: WorkspaceCall
 ) => Promise<T>
 
 export function workspaceRequest(
   baseUrl: string,
   apiKey: string
 ): WorkspaceRequest {
-  return async <T>(config: Omit<RequestConfig, "baseUrl" | "apiKey">) => {
-    const schema = responseSchema(config.method, config.path)
-    if (!schema) {
-      throw new Error(`No response schema for ${config.method} ${config.path}`)
-    }
-    const body = await request<unknown>({ baseUrl, apiKey, ...config })
+  return async <T>(operation: OperationDefinition, call: WorkspaceCall) => {
+    // `request` adds the version prefix itself, and errors name the path without it.
+    const path = operationPath(operation.path, call.path).slice("/v1".length)
+    const body = await request<unknown>({
+      ...call,
+      baseUrl,
+      apiKey,
+      method: operation.method,
+      path,
+    })
     try {
-      return parseResponse(schema, body) as T
+      return parseResponse(operation.response.body, body) as T
     } catch (cause) {
-      throw new LineaProtocolError({ endpoint: config.path, cause })
+      throw new LineaProtocolError({ endpoint: path, cause })
     }
   }
-}
-
-/** Builds a request path, URL-encoding every interpolated segment. */
-export function path(
-  strings: TemplateStringsArray,
-  ...segments: string[]
-): string {
-  return strings.reduce(
-    (built, part, index) =>
-      built + encodeURIComponent(segments[index - 1] ?? "") + part
-  )
 }

@@ -24,8 +24,20 @@ function ordered(value) {
   )
 }
 
-function jsonSchema(schema, io = "output") {
-  const result = z.toJSONSchema(schema, { unrepresentable: "any", io })
+// A builder route sends columns its schema does not list, so only a strict object stays closed there.
+function allowUnlistedFields({ zodSchema, jsonSchema }) {
+  const definition = zodSchema._zod.def
+  if (definition.type === "object" && !definition.catchall) {
+    delete jsonSchema.additionalProperties
+  }
+}
+
+function jsonSchema(schema, io = "output", open = false) {
+  const result = z.toJSONSchema(schema, {
+    unrepresentable: "any",
+    io,
+    ...(open ? { override: allowUnlistedFields } : {}),
+  })
   delete result.$schema
   return ordered(result)
 }
@@ -46,8 +58,8 @@ function rewriteDefinitionReferences(value, names) {
   )
 }
 
-function openapiSchema(schema, definitions, prefix, io) {
-  const document = jsonSchema(schema, io)
+function openapiSchema(schema, definitions, prefix, io, open) {
+  const document = jsonSchema(schema, io, open)
   const localDefinitions = document.$defs ?? {}
   delete document.$defs
   const names = Object.fromEntries(
@@ -96,30 +108,51 @@ function security(operation) {
   return accepted
 }
 
+const frameworkErrorNote =
+  "Builder routes usually answer with `{ statusCode, message, error }` and no code; the SDK derives the code from the status."
+
+// What the server framework sends; `message` is a list of issues when request validation fails.
+const frameworkErrorSchema = {
+  type: "object",
+  required: ["statusCode", "message"],
+  properties: {
+    statusCode: { type: "integer" },
+    message: {
+      anyOf: [{ type: "string" }, { type: "array", items: { type: "object" } }],
+    },
+    error: { type: "string" },
+  },
+}
+
 function errorResponse(operation, status) {
   const codes = operation.errors.filter(
     (code) => publicErrorStatuses[code] === status
   )
+  const publicBody = {
+    type: "object",
+    additionalProperties: false,
+    required: ["error"],
+    properties: {
+      error: {
+        type: "object",
+        additionalProperties: false,
+        required: ["code", "message"],
+        properties: {
+          code: { type: "string", enum: codes },
+          message: { type: "string", minLength: 1 },
+        },
+      },
+    },
+  }
+  const builder = operation.surface === "builder"
+  const note = builder ? `. ${frameworkErrorNote}` : ""
   return {
-    description: `Stable errors: ${codes.join(", ")}`,
+    description: `Stable errors: ${codes.join(", ")}${note}`,
     content: {
       "application/json": {
-        schema: {
-          type: "object",
-          additionalProperties: false,
-          required: ["error"],
-          properties: {
-            error: {
-              type: "object",
-              additionalProperties: false,
-              required: ["code", "message"],
-              properties: {
-                code: { type: "string", enum: codes },
-                message: { type: "string", minLength: 1 },
-              },
-            },
-          },
-        },
+        schema: builder
+          ? { anyOf: [publicBody, frameworkErrorSchema] }
+          : publicBody,
       },
     },
   }
@@ -134,7 +167,8 @@ function openapiOperation(operation, definitions) {
           operation.response.body,
           definitions,
           `${operation.operationId}_response`,
-          "output"
+          "output",
+          operation.surface === "builder"
         ),
       },
     }
@@ -195,10 +229,10 @@ function openapiOperation(operation, definitions) {
   return result
 }
 
-function generateOpenapi() {
+function generateOpenapi(operations) {
   const paths = {}
   const schemas = {}
-  for (const operation of operationRegistry) {
+  for (const operation of operations) {
     paths[operation.path] ??= {}
     paths[operation.path][operation.method.toLowerCase()] = openapiOperation(
       operation,
@@ -265,9 +299,9 @@ function sdkMethod(operation) {
   return `\`${operation.sdk.client}.${operation.sdk.method}\` from \`${operation.sdk.importPath}\``
 }
 
-function schemaBlock(schema, io) {
+function schemaBlock(schema, io, open) {
   if (acceptsUndefined(schema)) return "None."
-  return `\`\`\`json\n${JSON.stringify(jsonSchema(schema, io), null, 2)}\n\`\`\``
+  return `\`\`\`json\n${JSON.stringify(jsonSchema(schema, io, open), null, 2)}\n\`\`\``
 }
 
 function retryability(code) {
@@ -371,11 +405,11 @@ ${schemaBlock(operation.request.body, "input")}
 
 Status: \`${operation.response.status}\`
 
-${schemaBlock(operation.response.body, "output")}
+${schemaBlock(operation.response.body, "output", operation.surface === "builder")}
 
 ### Stable errors
 
-| Code | Status | Retryability |
+${operation.surface === "builder" ? `${frameworkErrorNote}\n\n` : ""}| Code | Status | Retryability |
 | --- | ---: | --- |
 ${errors}
 
@@ -389,8 +423,8 @@ ${curlExample(operation)}
 `
 }
 
-function generateRoutes() {
-  const entries = operationRegistry.map(routeEntry).join("\n")
+function generateRoutes(operations) {
+  const entries = operations.map(routeEntry).join("\n")
   return `# Public route reference
 
 Generated from \`@linealabs/protocol\`. Do not edit this file directly.
@@ -504,8 +538,20 @@ function assertCoverage(openapi, routes) {
     assertSdk(operation)
   }
   assertReferences(openapiDocument)
+  // Builder records carry their workspace ID; no other operation may.
+  const others = operationRegistry.filter(
+    (operation) => operation.surface !== "builder"
+  )
+  if (
+    [generateOpenapi(others), generateRoutes(others)].some((document) =>
+      document.includes("workspaceId")
+    )
+  ) {
+    throw new Error(
+      "Generated public contracts expose forbidden internal data: workspaceId"
+    )
+  }
   for (const forbidden of [
-    "workspaceId",
     "sessionId",
     "secretHash",
     "tokenHash",
@@ -550,11 +596,11 @@ function checkFile(path, expected) {
 
 const prettierOptions = await resolveConfig(routesPath)
 if (!prettierOptions) throw new Error("Prettier configuration is unavailable")
-const openapi = await format(generateOpenapi(), {
+const openapi = await format(generateOpenapi(operationRegistry), {
   ...prettierOptions,
   filepath: openapiPath,
 })
-const routes = await format(generateRoutes(), {
+const routes = await format(generateRoutes(operationRegistry), {
   ...prettierOptions,
   filepath: routesPath,
 })

@@ -41,9 +41,6 @@ export const workspaceExecutionSchema = z.object({
   environment: workspaceExecutionEnvironmentSchema,
   triggeredByUserId: z.string().nullable(),
   externalSubjectId: z.string().nullable(),
-  leasedBy: z.string().nullable(),
-  leaseExpiresAt: z.string().nullable(),
-  enqueueAttempts: z.number().int(),
   error: z
     .object({ message: z.string(), stepId: z.string().optional() })
     .nullable(),

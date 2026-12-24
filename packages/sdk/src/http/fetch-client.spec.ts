@@ -93,6 +93,61 @@ describe("request", () => {
     })
   })
 
+  it.each([
+    [400, "validation_failed"],
+    [401, "authentication_failed"],
+    [403, "scope_denied"],
+    [404, "resource_not_found"],
+    [429, "rate_limited"],
+    [503, "service_unavailable"],
+    [409, undefined],
+    [500, undefined],
+  ])("sets code from a %s without one in the body", async (status, code) => {
+    vi.spyOn(globalThis, "fetch").mockResolvedValue(
+      jsonResponse({ statusCode: status, message: "Refused" }, status)
+    )
+
+    await expect(
+      request({ ...baseConfig, method: "GET", path: "/workflows" })
+    ).rejects.toMatchObject({ status, code, message: "Refused" })
+  })
+
+  it("keeps the reason a 403 gives alongside its code", async () => {
+    const message =
+      "Enable backend starts on the Environment Workflow Binding before running this Workflow"
+    vi.spyOn(globalThis, "fetch").mockResolvedValue(
+      jsonResponse({ statusCode: 403, message, error: "Forbidden" }, 403)
+    )
+
+    await expect(
+      request({
+        ...baseConfig,
+        method: "POST",
+        path: "/workflows/w/executions",
+      })
+    ).rejects.toMatchObject({ code: "scope_denied", message })
+  })
+
+  it("prefers the code and message the body sends over the status", async () => {
+    vi.spyOn(globalThis, "fetch").mockResolvedValue(
+      jsonResponse(
+        { error: { code: "idempotency_conflict", message: "Key reused" } },
+        409
+      )
+    )
+
+    await expect(
+      request({
+        ...baseConfig,
+        method: "POST",
+        path: "/workflows/w/executions",
+      })
+    ).rejects.toMatchObject({
+      code: "idempotency_conflict",
+      message: "Key reused",
+    })
+  })
+
   it("joins a Zod validation issues array into one readable message", async () => {
     vi.spyOn(globalThis, "fetch").mockResolvedValue(
       jsonResponse(
