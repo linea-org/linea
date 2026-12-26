@@ -15,6 +15,7 @@ export default defineConfig({
     user: "src/user.ts",
     webhooks: "src/webhooks.ts",
     server: "src/server.ts",
+    testing: "src/testing.ts",
   },
   format: ["esm", "cjs"],
   dts: {

@@ -22,6 +22,8 @@ export type RequestConfig = RequestOptions & {
   body?: unknown
   /** Sent as `Idempotency-Key`, so a repeat of the same call can be recognised. */
   idempotencyKey?: string
+  /** Used instead of the global `fetch`. */
+  fetch?: typeof fetch
 }
 
 function buildQueryString(
@@ -116,6 +118,7 @@ async function send<T>(
   // the response is just as much a "never got a usable response" case as fetch() itself
   // rejecting, and callers should only ever see LineaNetworkError/LineaApiError, never a raw
   // fetch/stream error.
+  const fetchImplementation = config.fetch ?? fetch
   let response: Response
   let text: string
   throwIfInterrupted(
@@ -125,7 +128,7 @@ async function send<T>(
   try {
     ;({ response, text } = await abortable(
       (async () => {
-        const received = await fetch(url, init)
+        const received = await fetchImplementation(url, init)
         return { response: received, text: await received.text() }
       })(),
       control.signal

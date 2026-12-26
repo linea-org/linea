@@ -45,8 +45,8 @@ export class Linea {
     assertServerRuntime("Linea", options)
     const apiKey = workspaceKey(options.apiKey).value
     const baseUrl = resolveBaseUrl(options.baseUrl)
-    const send = workspaceRequest(baseUrl, apiKey)
-    const transport = new ServerTransport(baseUrl, apiKey)
+    const send = workspaceRequest(baseUrl, apiKey, options.fetch)
+    const transport = new ServerTransport(baseUrl, apiKey, options.fetch)
     this.workflows = new Workflows(send)
     this.executions = new Executions(send)
     this.signals = new Signals(send)

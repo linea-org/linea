@@ -73,11 +73,21 @@
         "types": "./dist/server.d.cts",
         "default": "./dist/server.cjs"
       }
+    },
+    "./testing": {
+      "import": {
+        "types": "./dist/testing.d.ts",
+        "default": "./dist/testing.js"
+      },
+      "require": {
+        "types": "./dist/testing.d.cts",
+        "default": "./dist/testing.cjs"
+      }
     }
   },
   "scripts": {
     "build": "tsup",
-    "lint": "oxlint --type-aware && eslint src/index.ts src/user.ts src/server.ts src/webhooks.ts",
+    "lint": "oxlint --type-aware && eslint src/index.ts src/user.ts src/server.ts src/webhooks.ts src/testing.ts",
     "format": "prettier --write \"**/*.ts\"",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",

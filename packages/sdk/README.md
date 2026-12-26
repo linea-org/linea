@@ -26,6 +26,7 @@ Typed clients for Linea's public `/v1` protocol:
   (`@linealabs/sdk/server`).
 - `@linealabs/sdk/user` is the browser, edge and native End-User client.
 - `@linealabs/sdk/webhooks` verifies webhook deliveries.
+- `@linealabs/sdk/testing` is an in-memory fake Environment for your tests.
 
 Every client talks to `https://api.getlinea.app` unless you pass `baseUrl`.
 Set it to reach another API, such as a local one. It must use `https`; plain `http`
@@ -509,6 +510,42 @@ return new Response(null, { status: 204 })
 `webhookDeliveries.list` uses the same rule. It returns
 `ReceivedWebhookDelivery` (`envelope` may be null), not protocol
 `WebhookDelivery`, whose envelope is always present.
+
+## Testing without a server
+
+`createFakeEnvironment` returns a real `LineaEnvironment` whose requests are
+answered in memory, so a test needs no server, network or key:
+
+```ts
+import { createFakeEnvironment } from "@linealabs/sdk/testing"
+
+const fake = createFakeEnvironment({
+  outcome: () => ({ status: "succeeded", output: "hello" }),
+})
+const subject = await fake.environment.subjects.provision({
+  issuerSubject: "user_1",
+})
+const run = await fake.environment.executions.start({
+  workflowId: crypto.randomUUID(),
+  externalSubjectId: subject.id,
+  input: {},
+})
+const finished = await fake.environment.executions.wait(run.id) // output: "hello"
+```
+
+Hand `fake.environment` to the code under test. If that code builds its own
+client, give it `fetch: fake.fetch` and `environmentId: fake.environmentId`;
+every server client takes a `fetch` option.
+
+Return `{ status: "paused" }` from `outcome` to test an approval, then call
+`fake.approve(run.id)` or `fake.reject(run.id)`. Approval succeeds the run and
+rejection fails it with `error.code` `approval_rejected`. `fake.webhookEvents` lists the events a webhook endpoint
+would have received, in order.
+
+The fake covers `LineaEnvironment` only. It applies the API's schemas, so ids
+must be UUIDs and a subject must be provisioned before it starts a run, but it
+accepts any Workflow or Agent id and checks no key, binding or rate limit.
+Audit events and webhook deliveries are always empty.
 
 ## A note on `costMicros`
 

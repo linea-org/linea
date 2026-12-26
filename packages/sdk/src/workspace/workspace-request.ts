@@ -6,7 +6,7 @@ import { operationPath } from "../server/transport.js"
 
 type WorkspaceCall = Omit<
   RequestConfig,
-  "baseUrl" | "apiKey" | "method" | "path"
+  "baseUrl" | "apiKey" | "method" | "path" | "fetch"
 > & {
   path?: Record<string, string>
 }
@@ -18,7 +18,8 @@ export type WorkspaceRequest = <T>(
 
 export function workspaceRequest(
   baseUrl: string,
-  apiKey: string
+  apiKey: string,
+  fetchImplementation?: typeof fetch
 ): WorkspaceRequest {
   return async <T>(operation: OperationDefinition, call: WorkspaceCall) => {
     // `request` adds the version prefix itself, and errors name the path without it.
@@ -29,6 +30,7 @@ export function workspaceRequest(
       apiKey,
       method: operation.method,
       path,
+      fetch: fetchImplementation,
     })
     try {
       return parseResponse(operation.response.body, body) as T
