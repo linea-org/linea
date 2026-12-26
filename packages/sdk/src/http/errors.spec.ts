@@ -45,7 +45,7 @@ describe("network errors", () => {
 
 describe("error base class", () => {
   it("is shared by the workspace and the End User error classes", () => {
-    const errors = [
+    const errors: LineaError[] = [
       new LineaApiError({
         status: 500,
         endpoint: "/v1/x",
@@ -54,7 +54,7 @@ describe("error base class", () => {
       }),
       new LineaNetworkError({ endpoint: "/v1/x", cause: undefined }),
       new LineaProtocolError({ endpoint: "/v1/x", cause: undefined }),
-      new LineaTimeoutError({ executionId: "e", status: undefined }),
+      new LineaTimeoutError({ executionId: "e", status: "running" }),
       new LineaUserApiError({
         code: "rate_limited",
         status: 429,
@@ -64,7 +64,7 @@ describe("error base class", () => {
       }),
       new LineaUserNetworkError("/v1/x", undefined),
       new LineaUserProtocolError("/v1/x", "invalid"),
-      new LineaUserSessionError("session_expired"),
+      new LineaUserSessionError("session_unavailable"),
     ]
     for (const error of errors) {
       expect(error).toBeInstanceOf(LineaError)
@@ -80,6 +80,36 @@ describe("error base class", () => {
       "LineaUserProtocolError",
       "LineaUserSessionError",
     ])
+    expect(
+      errors.map(({ code, status, endpoint }) => [code, status, endpoint])
+    ).toEqual([
+      [undefined, 500, "/v1/x"],
+      [undefined, undefined, "/v1/x"],
+      [undefined, undefined, "/v1/x"],
+      [undefined, "running", undefined],
+      ["rate_limited", 429, "/v1/x"],
+      [undefined, undefined, "/v1/x"],
+      [undefined, undefined, "/v1/x"],
+      ["session_unavailable", undefined, undefined],
+    ])
+  })
+
+  it("keeps the HTTP metadata from a refused session refresh", () => {
+    const cause = new LineaUserApiError({
+      code: "session_revoked",
+      status: 401,
+      endpoint: "/v1/user-sessions/refresh",
+      message: "Session revoked",
+      retryAfter: undefined,
+    })
+    const error: LineaError = new LineaUserSessionError("session_expired", {
+      cause,
+    })
+    expect(error).toBeInstanceOf(LineaUserSessionError)
+    expect(error.code).toBe("session_expired")
+    expect(error.status).toBe(401)
+    expect(error.endpoint).toBe(cause.endpoint)
+    expect(error.cause).toBe(cause)
   })
 
   it("keeps the two families apart", () => {
@@ -135,6 +165,35 @@ describe("protocol errors", () => {
     expect(error.message).not.toContain(secret)
     expect(error.message).not.toContain(cause.issues[0]?.message)
     expect(error.cause).toBe(cause)
+  })
+
+  it("names the field of the closest union member", () => {
+    const schema = z.object({
+      data: z.array(
+        z.union([
+          z.strictObject({ id: z.string(), workflowId: z.string() }),
+          z.strictObject({
+            id: z.string(),
+            workflowId: z.null(),
+            agentId: z.string(),
+          }),
+        ])
+      ),
+    })
+    const message = (value: unknown) =>
+      new LineaProtocolError({
+        endpoint: "/v1/x",
+        cause: failure(schema, value),
+      }).message
+    expect(message({ data: [{}] })).toBe(
+      "Invalid protocol response from /v1/x (data[i].id)"
+    )
+    expect(
+      message({ data: [{ id: "e", workflowId: null, agentId: 1, added: 1 }] })
+    ).toBe("Invalid protocol response from /v1/x (data[i].agentId)")
+    expect(message({ data: [1] })).toBe(
+      "Invalid protocol response from /v1/x (data[i])"
+    )
   })
 
   it("does not trust arbitrary issue-shaped causes", () => {

@@ -9,9 +9,9 @@ import { withIssueSummary } from "../http/issue-summary.js"
  * @see {@link LineaUserSessionError}
  */
 export class LineaUserApiError extends LineaError {
-  readonly code: PublicErrorCode
-  readonly status: number
-  readonly endpoint: string
+  override readonly code: PublicErrorCode
+  override readonly status: number
+  override readonly endpoint: string
   readonly retryAfter: number | undefined
 
   constructor(input: {
@@ -34,7 +34,7 @@ export class LineaUserApiError extends LineaError {
  * deadline, in which case `cause.name` is `TimeoutError`. A call ended by the caller's `signal`
  * rejects with the signal's own reason instead. */
 export class LineaUserNetworkError extends LineaError {
-  readonly endpoint: string
+  override readonly endpoint: string
   override readonly cause: unknown
 
   constructor(endpoint: string, cause: unknown) {
@@ -51,7 +51,7 @@ export class LineaUserNetworkError extends LineaError {
  * failed.
  */
 export class LineaUserProtocolError extends LineaError {
-  readonly endpoint: string
+  override readonly endpoint: string
   override readonly cause: unknown
 
   constructor(endpoint: string, cause: unknown) {
@@ -68,7 +68,9 @@ export class LineaUserProtocolError extends LineaError {
  * error); `session_unavailable` means none is stored.
  */
 export class LineaUserSessionError extends LineaError {
-  readonly code: "session_expired" | "session_unavailable"
+  override readonly code: "session_expired" | "session_unavailable"
+  override readonly status: number | undefined
+  override readonly endpoint: string | undefined
 
   constructor(
     code: "session_expired" | "session_unavailable",
@@ -82,5 +84,9 @@ export class LineaUserSessionError extends LineaError {
     )
     this.name = "LineaUserSessionError"
     this.code = code
+    const apiError =
+      options?.cause instanceof LineaUserApiError ? options.cause : undefined
+    this.status = apiError?.status
+    this.endpoint = apiError?.endpoint
   }
 }
