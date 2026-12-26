@@ -19,7 +19,7 @@ const environmentCaller =
   "A trusted Operator backend acting for one Environment."
 const workspaceCaller = "A trusted Operator backend acting for one workspace."
 const workspaceKeyOrSessionCaller =
-  "A trusted Operator backend with a connections:admin workspace key, or a workspace administrator with an Operator session."
+  "A trusted Operator backend with a connections:admin workspace API key, or a workspace administrator with an Operator session."
 
 function environmentSdk(method: string): OperationSdkCoverage {
   return {

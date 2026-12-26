@@ -19,7 +19,8 @@ Node.js 20 or later, or any runtime with `fetch` and Web Crypto. Ships ESM and C
 Typed clients for Linea's public `/v1` protocol:
 
 - `Linea` builds, runs and monitors Workflows with a workspace API key.
-- `LineaEnvironment` starts production runs with an Environment key.
+- `LineaEnvironment` starts Agents and production Workflow runs with an
+  Environment key.
 - `LineaOperator` lists shared Connections and grants access to them with a
   workspace API key that has the `connections:admin` scope
   (`@linealabs/sdk/server`).
@@ -194,7 +195,7 @@ follows the same shape, so the same operation has the same name on each:
 Method names come from one verb list: `create`, `get`, `list`, `update`,
 `replace`, `archive`, `start`, `wait`, `cancel`, `provision`, `decide`,
 `resolve`, `revoke` and `count`, plus `grant`, `assign`, `launch`, `open`,
-`stream` and `complete` where nothing in that list fits.
+`stream`, `complete` and `run` where nothing in that list fits.
 
 ### Create a Workflow
 
@@ -268,6 +269,45 @@ const started = await production.executions.start({
 const result = await production.executions.wait(started.id)
 console.log(result.status, result.output)
 ```
+
+### Start an Agent
+
+An Agent and a Workflow are different things and start differently. A Workflow
+starts with `executions.start`. A deployed Agent starts with `agents.start` on
+`LineaEnvironment`, which needs an Environment key. A workspace API key cannot
+start an Agent, so `Linea` has no `agents`.
+
+```ts
+type ReviewInput = { repository: string }
+
+const started = await production.agents.start<ReviewInput>(
+  "5f0c8c4e-8b1a-4f3b-9d55-2a6c1c0e7a10", // the Agent ID
+  { externalSubjectId: subject.id, input: { repository: "acme/demo" } }
+)
+```
+
+The type argument is the shape of the Agent's input contract, written by you: the
+SDK cannot read the contract. A missing or mistyped field then fails to compile.
+Without the type argument `input` is a `Record<string, unknown>`. The API checks
+the input against the contract either way.
+
+`agents.run` starts the Agent and waits for it to finish:
+
+```ts
+const finished = await production.agents.run<ReviewInput>(agentId, {
+  externalSubjectId: subject.id,
+  input: { repository: "acme/demo" },
+})
+if (finished.status === "succeeded") console.log(finished.output)
+```
+
+It returns a failed or cancelled Execution without throwing, so check `status`.
+A paused Execution keeps waiting. `timeoutMs` (default five minutes) covers the
+start and the wait, `signal` stops both, and neither cancels the Execution. A
+`LineaTimeoutError` carries the `executionId` to pass to `executions.wait`.
+
+Both use the route behind `executions.start`, and passing it an `agentId` still
+works.
 
 ### List executions with cursor pagination
 

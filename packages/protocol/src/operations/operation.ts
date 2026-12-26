@@ -30,7 +30,7 @@ export type HttpMethod = z.infer<typeof httpMethodSchema>
  */
 export type OperationPlane = z.infer<typeof operationPlaneSchema>
 /**
- * Credential an operation needs: none, an Operator session, a workspace key,
+ * Credential an operation needs: none, an Operator session, a workspace API key,
  * an Environment key or an end-user session.
  */
 export type OperationAuthKind = z.infer<typeof operationAuthKindSchema>

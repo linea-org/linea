@@ -30,7 +30,7 @@ const startBodySchema = z.object({
  *
  * `POST /v1/workflows/{workflowId}/executions`
  *
- * Needs a workspace key with the `executions:start` scope. In the SDK:
+ * Needs a workspace API key with the `executions:start` scope. In the SDK:
  * `executions.start` on `Linea`.
  */
 export const startWorkflowExecutionOperation = {
@@ -55,7 +55,7 @@ export const startWorkflowExecutionOperation = {
  *
  * `GET /v1/workflows/{workflowId}/executions`
  *
- * Needs a workspace key with the `executions:read` scope. In the SDK:
+ * Needs a workspace API key with the `executions:read` scope. In the SDK:
  * `executions.listForWorkflow` on `Linea`.
  */
 export const listWorkflowExecutionsOperation = {
@@ -80,7 +80,7 @@ export const listWorkflowExecutionsOperation = {
  *
  * `GET /v1/executions`
  *
- * Needs a workspace key with the `executions:read` scope. In the SDK:
+ * Needs a workspace API key with the `executions:read` scope. In the SDK:
  * `executions.list` on `Linea`.
  */
 export const listWorkspaceExecutionsOperation = {
@@ -105,7 +105,7 @@ export const listWorkspaceExecutionsOperation = {
  *
  * `GET /v1/executions/new-count`
  *
- * Needs a workspace key with the `executions:read` scope. In the SDK:
+ * Needs a workspace API key with the `executions:read` scope. In the SDK:
  * `executions.count` on `Linea`.
  */
 export const countWorkspaceExecutionsOperation = {
@@ -130,7 +130,7 @@ export const countWorkspaceExecutionsOperation = {
  *
  * `GET /v1/workspace/executions/{id}`
  *
- * Needs a workspace key with the `executions:read` scope. In the SDK:
+ * Needs a workspace API key with the `executions:read` scope. In the SDK:
  * `executions.get` on `Linea`.
  */
 export const getWorkspaceExecutionOperation = {

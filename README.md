@@ -56,7 +56,7 @@ and apps) is hosted and is not in this repository.
 1. **Your backend** uses a workspace or Environment key to create, start and
    watch runs.
 2. **Your web or mobile app** signs an End User in and shows their runs and
-   approvals. It never holds a workspace key.
+   approvals. It never holds a workspace API key.
 3. **The platform** runs the published version, calls models and connected
    services, and pauses where a person has to decide.
 4. **Your webhook endpoint** receives signed events, which the SDK verifies.

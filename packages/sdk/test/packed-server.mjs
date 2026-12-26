@@ -63,6 +63,9 @@ import { LineaEnvironment, Linea as ServerLinea, environmentKey } from "@lineala
 const environment = new LineaEnvironment({ environmentId: "app", environmentKey: environmentKey("lin_env_secret") })
 const linea = new Linea({ apiKey: "lin_secret" })
 const runs: Promise<unknown>[] = [linea.executions.start("workflow-id", { input: {} }), linea.executions.wait("execution-id")]
+environment.agents.start<{ repository: string }>("agent-id", { externalSubjectId: "subject-id", input: { repository: "acme/demo" } })
+// @ts-expect-error the named input shape is checked in the packed types
+environment.agents.run<{ repository: string }>("agent-id", { externalSubjectId: "subject-id", input: {} })
 // @ts-expect-error a plain string cannot stand in for a typed Environment credential
 new LineaEnvironment({ environmentId: "app", environmentKey: "lin_env_secret" })
 export { environment, linea, runs, ServerLinea, LineaUser, verifyWebhook, verifyWebhookSignature }

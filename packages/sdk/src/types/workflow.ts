@@ -39,7 +39,7 @@ export type CreateWorkflowVersion = {
 
 /**
  * Options for `executions.start` on {@link Linea}. `environment` defaults to
- * `dev`; a workspace key cannot start `production` runs.
+ * `dev`; a workspace API key cannot start `production` runs.
  */
 export type StartWorkspaceExecution = {
   input?: Record<string, unknown>
