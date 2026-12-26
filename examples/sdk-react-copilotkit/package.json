@@ -9,7 +9,7 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "@copilotkit/react-core": "^1.93.0",
+    "@copilotkit/react-core": "^1.93.1",
     "@linealabs/sdk": "workspace:*",
     "@linealabs/sdk-react": "workspace:*",
     "react": "^19.2.6",
@@ -20,6 +20,6 @@
     "@types/react": "^19",
     "@types/react-dom": "^19",
     "esbuild": "^0.28.2",
-    "typescript": "^7.0.2"
+    "typescript": "^7.1.2"
   }
 }
