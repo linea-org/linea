@@ -44,9 +44,9 @@ export function LineaProviders({ children }: { children: ReactNode }) {
 
 ## Live updates and decisions
 
-`useApprovalRequests` follows the End-User event stream and polls every 15 seconds. `useExecution` loads the execution, then follows `execution.completed` and `execution.failed` events for it and reloads when one arrives, and stops following once the execution has finished. `useConversation` loads once; call its `refresh` to reload.
+`useApprovalRequests` follows the End-User event stream and polls every 15 seconds. `useExecution` loads the execution, then follows `execution.completed` and `execution.failed` events for it and reloads when one arrives, and stops following once the execution has finished. A paused execution is still followed. When the session has no event stream to spare, `useExecution` polls instead: every 2 seconds, then 4, 8 and 16 while the execution reads the same, and every 2 seconds again after a change. `useConversation` loads once; call its `refresh` to reload.
 
-`useDecision` sends one idempotency key per approval request and outcome while a call is in flight, so a double click replays the first call instead of failing with `approval_request_already_decided`. The key is released when the call settles.
+`useDecision` sends one idempotency key per approval request and outcome while a call is in flight, so a double click replays the first call instead of failing with `approval_request_already_decided`. The key is released when the call settles. Unmounting the component aborts the calls in flight, which then reject with an `AbortError`. An abort does not undo a decision the API already received, and one aborted before it was sent is not made, so keep `useDecision` mounted in a component that outlives the call.
 
 ## Session refresh and signing in again
 

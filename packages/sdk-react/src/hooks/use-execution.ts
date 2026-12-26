@@ -21,6 +21,8 @@ export type ExecutionState = {
 }
 
 const finishedStatuses = new Set(["succeeded", "failed", "cancelled"])
+// A polled run that reads the same is read less often, down to this rate.
+const longestPollMs = pollIntervalMs * 8
 // A read that fails right after a finish event is retried on this schedule, then left to refresh().
 const retryDelaysMs = [250, 500, 1_000]
 
@@ -63,7 +65,9 @@ function pause(durationMs: number, signal: AbortSignal): Promise<void> {
 
 /**
  * Follows one Execution by id until it succeeds, fails or is cancelled. It
- * reloads when a finish event for it arrives.
+ * reloads when a finish event for it arrives. When the session has no event
+ * stream to spare it polls instead, less often while the Execution reads the
+ * same.
  *
  * @example
  * const { execution, isLoading } = useExecution("5f0c8c4e-8b1a-4f3b-9d55-2a6c1c0e7a10")
@@ -131,13 +135,25 @@ export function useExecution(executionId: string): ExecutionState {
         if (await sync()) return
       }
     }
-    // Reads on a timer until the run is finished or following stops.
-    async function poll(): Promise<void> {
+    // Reads on a timer until the run is finished or following stops. The wait doubles while
+    // the run reads the same or cannot be read, and a change brings back the shortest one.
+    async function poll(seen: string | undefined): Promise<void> {
+      let delayMs = pollIntervalMs
+      let previous = seen
       while (active && !controller.signal.aborted) {
-        await pause(pollIntervalMs, controller.signal)
+        await pause(delayMs, controller.signal)
         if (!active || controller.signal.aborted) return
         const result = await load(false)
         if (result.outcome === "loaded" && isFinished(result.execution)) return
+        const current =
+          result.outcome === "loaded"
+            ? JSON.stringify(result.execution)
+            : previous
+        delayMs =
+          current === previous
+            ? Math.min(delayMs * 2, longestPollMs)
+            : pollIntervalMs
+        previous = current
       }
     }
     async function follow(): Promise<void> {
@@ -149,7 +165,11 @@ export function useExecution(executionId: string): ExecutionState {
           await followEvents()
         } catch (cause) {
           if (!isStreamLimit(cause)) throw cause
-          await poll()
+          await poll(
+            first.outcome === "loaded"
+              ? JSON.stringify(first.execution)
+              : undefined
+          )
         }
       } catch (cause) {
         // Aborting the connection ourselves (finished run, unmount) is not a failure.
