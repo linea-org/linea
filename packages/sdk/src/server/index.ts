@@ -10,6 +10,11 @@ export type {
 export { environmentKey, type EnvironmentKey } from "./credentials.js"
 export { Linea, type LineaOptions } from "../linea.js"
 export type { WaitOptions } from "../wait-until-finished.js"
+export {
+  executionErrorCodes,
+  isExecutionErrorCode,
+  type ExecutionErrorCode,
+} from "@linealabs/protocol/errors"
 export type { ReceivedWebhookDelivery } from "../events/received-webhook.js"
 export type {
   OperatorConnectorAuditEvent,

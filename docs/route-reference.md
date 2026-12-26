@@ -5449,6 +5449,75 @@ Status: `202`
     {
       "additionalProperties": false,
       "properties": {
+        "approval": {
+          "anyOf": [
+            {
+              "additionalProperties": false,
+              "properties": {
+                "decidedAt": {
+                  "anyOf": [
+                    {
+                      "format": "date-time",
+                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$",
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "id": {
+                  "format": "uuid",
+                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                  "type": "string"
+                },
+                "outcome": {
+                  "anyOf": [
+                    {
+                      "enum": ["approved", "rejected"],
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "reason": {
+                  "anyOf": [
+                    {
+                      "enum": ["human", "timeout"],
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "requestedAt": {
+                  "format": "date-time",
+                  "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$",
+                  "type": "string"
+                },
+                "status": {
+                  "enum": ["pending", "decided", "cancelled"],
+                  "type": "string"
+                }
+              },
+              "required": [
+                "id",
+                "status",
+                "outcome",
+                "reason",
+                "requestedAt",
+                "decidedAt"
+              ],
+              "type": "object"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
         "completedAt": {
           "anyOf": [
             {
@@ -5489,8 +5558,41 @@ Status: `202`
               "additionalProperties": false,
               "properties": {
                 "code": {
+                  "description": "A later release can add codes.",
                   "minLength": 1,
-                  "type": "string"
+                  "type": "string",
+                  "x-linea-known-values": [
+                    "approval_rejected",
+                    "approval_timed_out",
+                    "connection_required",
+                    "connection_reauthorization_required",
+                    "connection_scope_insufficient",
+                    "action_failed",
+                    "action_outcome_unknown",
+                    "model_failed",
+                    "limit_exceeded",
+                    "configuration_invalid",
+                    "output_invalid",
+                    "authority_revoked",
+                    "step_failed",
+                    "internal_error",
+                    "execution_failed"
+                  ]
+                },
+                "failedStep": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "id": {
+                      "minLength": 1,
+                      "type": "string"
+                    },
+                    "type": {
+                      "minLength": 1,
+                      "type": "string"
+                    }
+                  },
+                  "required": ["id", "type"],
+                  "type": "object"
                 },
                 "message": {
                   "minLength": 1,
@@ -5578,6 +5680,75 @@ Status: `202`
           "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
           "type": "string"
         },
+        "approval": {
+          "anyOf": [
+            {
+              "additionalProperties": false,
+              "properties": {
+                "decidedAt": {
+                  "anyOf": [
+                    {
+                      "format": "date-time",
+                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$",
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "id": {
+                  "format": "uuid",
+                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                  "type": "string"
+                },
+                "outcome": {
+                  "anyOf": [
+                    {
+                      "enum": ["approved", "rejected"],
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "reason": {
+                  "anyOf": [
+                    {
+                      "enum": ["human", "timeout"],
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "requestedAt": {
+                  "format": "date-time",
+                  "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$",
+                  "type": "string"
+                },
+                "status": {
+                  "enum": ["pending", "decided", "cancelled"],
+                  "type": "string"
+                }
+              },
+              "required": [
+                "id",
+                "status",
+                "outcome",
+                "reason",
+                "requestedAt",
+                "decidedAt"
+              ],
+              "type": "object"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
         "completedAt": {
           "anyOf": [
             {
@@ -5618,8 +5789,41 @@ Status: `202`
               "additionalProperties": false,
               "properties": {
                 "code": {
+                  "description": "A later release can add codes.",
                   "minLength": 1,
-                  "type": "string"
+                  "type": "string",
+                  "x-linea-known-values": [
+                    "approval_rejected",
+                    "approval_timed_out",
+                    "connection_required",
+                    "connection_reauthorization_required",
+                    "connection_scope_insufficient",
+                    "action_failed",
+                    "action_outcome_unknown",
+                    "model_failed",
+                    "limit_exceeded",
+                    "configuration_invalid",
+                    "output_invalid",
+                    "authority_revoked",
+                    "step_failed",
+                    "internal_error",
+                    "execution_failed"
+                  ]
+                },
+                "failedStep": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "id": {
+                      "minLength": 1,
+                      "type": "string"
+                    },
+                    "type": {
+                      "minLength": 1,
+                      "type": "string"
+                    }
+                  },
+                  "required": ["id", "type"],
+                  "type": "object"
                 },
                 "message": {
                   "minLength": 1,
@@ -5845,6 +6049,75 @@ Status: `200`
     {
       "additionalProperties": false,
       "properties": {
+        "approval": {
+          "anyOf": [
+            {
+              "additionalProperties": false,
+              "properties": {
+                "decidedAt": {
+                  "anyOf": [
+                    {
+                      "format": "date-time",
+                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$",
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "id": {
+                  "format": "uuid",
+                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                  "type": "string"
+                },
+                "outcome": {
+                  "anyOf": [
+                    {
+                      "enum": ["approved", "rejected"],
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "reason": {
+                  "anyOf": [
+                    {
+                      "enum": ["human", "timeout"],
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "requestedAt": {
+                  "format": "date-time",
+                  "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$",
+                  "type": "string"
+                },
+                "status": {
+                  "enum": ["pending", "decided", "cancelled"],
+                  "type": "string"
+                }
+              },
+              "required": [
+                "id",
+                "status",
+                "outcome",
+                "reason",
+                "requestedAt",
+                "decidedAt"
+              ],
+              "type": "object"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
         "completedAt": {
           "anyOf": [
             {
@@ -5885,8 +6158,41 @@ Status: `200`
               "additionalProperties": false,
               "properties": {
                 "code": {
+                  "description": "A later release can add codes.",
                   "minLength": 1,
-                  "type": "string"
+                  "type": "string",
+                  "x-linea-known-values": [
+                    "approval_rejected",
+                    "approval_timed_out",
+                    "connection_required",
+                    "connection_reauthorization_required",
+                    "connection_scope_insufficient",
+                    "action_failed",
+                    "action_outcome_unknown",
+                    "model_failed",
+                    "limit_exceeded",
+                    "configuration_invalid",
+                    "output_invalid",
+                    "authority_revoked",
+                    "step_failed",
+                    "internal_error",
+                    "execution_failed"
+                  ]
+                },
+                "failedStep": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "id": {
+                      "minLength": 1,
+                      "type": "string"
+                    },
+                    "type": {
+                      "minLength": 1,
+                      "type": "string"
+                    }
+                  },
+                  "required": ["id", "type"],
+                  "type": "object"
                 },
                 "message": {
                   "minLength": 1,
@@ -5974,6 +6280,75 @@ Status: `200`
           "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
           "type": "string"
         },
+        "approval": {
+          "anyOf": [
+            {
+              "additionalProperties": false,
+              "properties": {
+                "decidedAt": {
+                  "anyOf": [
+                    {
+                      "format": "date-time",
+                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$",
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "id": {
+                  "format": "uuid",
+                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                  "type": "string"
+                },
+                "outcome": {
+                  "anyOf": [
+                    {
+                      "enum": ["approved", "rejected"],
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "reason": {
+                  "anyOf": [
+                    {
+                      "enum": ["human", "timeout"],
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "requestedAt": {
+                  "format": "date-time",
+                  "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$",
+                  "type": "string"
+                },
+                "status": {
+                  "enum": ["pending", "decided", "cancelled"],
+                  "type": "string"
+                }
+              },
+              "required": [
+                "id",
+                "status",
+                "outcome",
+                "reason",
+                "requestedAt",
+                "decidedAt"
+              ],
+              "type": "object"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
         "completedAt": {
           "anyOf": [
             {
@@ -6014,8 +6389,41 @@ Status: `200`
               "additionalProperties": false,
               "properties": {
                 "code": {
+                  "description": "A later release can add codes.",
                   "minLength": 1,
-                  "type": "string"
+                  "type": "string",
+                  "x-linea-known-values": [
+                    "approval_rejected",
+                    "approval_timed_out",
+                    "connection_required",
+                    "connection_reauthorization_required",
+                    "connection_scope_insufficient",
+                    "action_failed",
+                    "action_outcome_unknown",
+                    "model_failed",
+                    "limit_exceeded",
+                    "configuration_invalid",
+                    "output_invalid",
+                    "authority_revoked",
+                    "step_failed",
+                    "internal_error",
+                    "execution_failed"
+                  ]
+                },
+                "failedStep": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "id": {
+                      "minLength": 1,
+                      "type": "string"
+                    },
+                    "type": {
+                      "minLength": 1,
+                      "type": "string"
+                    }
+                  },
+                  "required": ["id", "type"],
+                  "type": "object"
                 },
                 "message": {
                   "minLength": 1,
@@ -6238,6 +6646,75 @@ Status: `200`
     {
       "additionalProperties": false,
       "properties": {
+        "approval": {
+          "anyOf": [
+            {
+              "additionalProperties": false,
+              "properties": {
+                "decidedAt": {
+                  "anyOf": [
+                    {
+                      "format": "date-time",
+                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$",
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "id": {
+                  "format": "uuid",
+                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                  "type": "string"
+                },
+                "outcome": {
+                  "anyOf": [
+                    {
+                      "enum": ["approved", "rejected"],
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "reason": {
+                  "anyOf": [
+                    {
+                      "enum": ["human", "timeout"],
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "requestedAt": {
+                  "format": "date-time",
+                  "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$",
+                  "type": "string"
+                },
+                "status": {
+                  "enum": ["pending", "decided", "cancelled"],
+                  "type": "string"
+                }
+              },
+              "required": [
+                "id",
+                "status",
+                "outcome",
+                "reason",
+                "requestedAt",
+                "decidedAt"
+              ],
+              "type": "object"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
         "completedAt": {
           "anyOf": [
             {
@@ -6278,8 +6755,41 @@ Status: `200`
               "additionalProperties": false,
               "properties": {
                 "code": {
+                  "description": "A later release can add codes.",
                   "minLength": 1,
-                  "type": "string"
+                  "type": "string",
+                  "x-linea-known-values": [
+                    "approval_rejected",
+                    "approval_timed_out",
+                    "connection_required",
+                    "connection_reauthorization_required",
+                    "connection_scope_insufficient",
+                    "action_failed",
+                    "action_outcome_unknown",
+                    "model_failed",
+                    "limit_exceeded",
+                    "configuration_invalid",
+                    "output_invalid",
+                    "authority_revoked",
+                    "step_failed",
+                    "internal_error",
+                    "execution_failed"
+                  ]
+                },
+                "failedStep": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "id": {
+                      "minLength": 1,
+                      "type": "string"
+                    },
+                    "type": {
+                      "minLength": 1,
+                      "type": "string"
+                    }
+                  },
+                  "required": ["id", "type"],
+                  "type": "object"
                 },
                 "message": {
                   "minLength": 1,
@@ -6367,6 +6877,75 @@ Status: `200`
           "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
           "type": "string"
         },
+        "approval": {
+          "anyOf": [
+            {
+              "additionalProperties": false,
+              "properties": {
+                "decidedAt": {
+                  "anyOf": [
+                    {
+                      "format": "date-time",
+                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$",
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "id": {
+                  "format": "uuid",
+                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                  "type": "string"
+                },
+                "outcome": {
+                  "anyOf": [
+                    {
+                      "enum": ["approved", "rejected"],
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "reason": {
+                  "anyOf": [
+                    {
+                      "enum": ["human", "timeout"],
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "requestedAt": {
+                  "format": "date-time",
+                  "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$",
+                  "type": "string"
+                },
+                "status": {
+                  "enum": ["pending", "decided", "cancelled"],
+                  "type": "string"
+                }
+              },
+              "required": [
+                "id",
+                "status",
+                "outcome",
+                "reason",
+                "requestedAt",
+                "decidedAt"
+              ],
+              "type": "object"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
         "completedAt": {
           "anyOf": [
             {
@@ -6407,8 +6986,41 @@ Status: `200`
               "additionalProperties": false,
               "properties": {
                 "code": {
+                  "description": "A later release can add codes.",
                   "minLength": 1,
-                  "type": "string"
+                  "type": "string",
+                  "x-linea-known-values": [
+                    "approval_rejected",
+                    "approval_timed_out",
+                    "connection_required",
+                    "connection_reauthorization_required",
+                    "connection_scope_insufficient",
+                    "action_failed",
+                    "action_outcome_unknown",
+                    "model_failed",
+                    "limit_exceeded",
+                    "configuration_invalid",
+                    "output_invalid",
+                    "authority_revoked",
+                    "step_failed",
+                    "internal_error",
+                    "execution_failed"
+                  ]
+                },
+                "failedStep": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "id": {
+                      "minLength": 1,
+                      "type": "string"
+                    },
+                    "type": {
+                      "minLength": 1,
+                      "type": "string"
+                    }
+                  },
+                  "required": ["id", "type"],
+                  "type": "object"
                 },
                 "message": {
                   "minLength": 1,
@@ -7819,6 +8431,75 @@ Status: `202`
     {
       "additionalProperties": false,
       "properties": {
+        "approval": {
+          "anyOf": [
+            {
+              "additionalProperties": false,
+              "properties": {
+                "decidedAt": {
+                  "anyOf": [
+                    {
+                      "format": "date-time",
+                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$",
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "id": {
+                  "format": "uuid",
+                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                  "type": "string"
+                },
+                "outcome": {
+                  "anyOf": [
+                    {
+                      "enum": ["approved", "rejected"],
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "reason": {
+                  "anyOf": [
+                    {
+                      "enum": ["human", "timeout"],
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "requestedAt": {
+                  "format": "date-time",
+                  "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$",
+                  "type": "string"
+                },
+                "status": {
+                  "enum": ["pending", "decided", "cancelled"],
+                  "type": "string"
+                }
+              },
+              "required": [
+                "id",
+                "status",
+                "outcome",
+                "reason",
+                "requestedAt",
+                "decidedAt"
+              ],
+              "type": "object"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
         "completedAt": {
           "anyOf": [
             {
@@ -7859,8 +8540,41 @@ Status: `202`
               "additionalProperties": false,
               "properties": {
                 "code": {
+                  "description": "A later release can add codes.",
                   "minLength": 1,
-                  "type": "string"
+                  "type": "string",
+                  "x-linea-known-values": [
+                    "approval_rejected",
+                    "approval_timed_out",
+                    "connection_required",
+                    "connection_reauthorization_required",
+                    "connection_scope_insufficient",
+                    "action_failed",
+                    "action_outcome_unknown",
+                    "model_failed",
+                    "limit_exceeded",
+                    "configuration_invalid",
+                    "output_invalid",
+                    "authority_revoked",
+                    "step_failed",
+                    "internal_error",
+                    "execution_failed"
+                  ]
+                },
+                "failedStep": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "id": {
+                      "minLength": 1,
+                      "type": "string"
+                    },
+                    "type": {
+                      "minLength": 1,
+                      "type": "string"
+                    }
+                  },
+                  "required": ["id", "type"],
+                  "type": "object"
                 },
                 "message": {
                   "minLength": 1,
@@ -7948,6 +8662,75 @@ Status: `202`
           "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
           "type": "string"
         },
+        "approval": {
+          "anyOf": [
+            {
+              "additionalProperties": false,
+              "properties": {
+                "decidedAt": {
+                  "anyOf": [
+                    {
+                      "format": "date-time",
+                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$",
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "id": {
+                  "format": "uuid",
+                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                  "type": "string"
+                },
+                "outcome": {
+                  "anyOf": [
+                    {
+                      "enum": ["approved", "rejected"],
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "reason": {
+                  "anyOf": [
+                    {
+                      "enum": ["human", "timeout"],
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "requestedAt": {
+                  "format": "date-time",
+                  "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$",
+                  "type": "string"
+                },
+                "status": {
+                  "enum": ["pending", "decided", "cancelled"],
+                  "type": "string"
+                }
+              },
+              "required": [
+                "id",
+                "status",
+                "outcome",
+                "reason",
+                "requestedAt",
+                "decidedAt"
+              ],
+              "type": "object"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
         "completedAt": {
           "anyOf": [
             {
@@ -7988,8 +8771,41 @@ Status: `202`
               "additionalProperties": false,
               "properties": {
                 "code": {
+                  "description": "A later release can add codes.",
                   "minLength": 1,
-                  "type": "string"
+                  "type": "string",
+                  "x-linea-known-values": [
+                    "approval_rejected",
+                    "approval_timed_out",
+                    "connection_required",
+                    "connection_reauthorization_required",
+                    "connection_scope_insufficient",
+                    "action_failed",
+                    "action_outcome_unknown",
+                    "model_failed",
+                    "limit_exceeded",
+                    "configuration_invalid",
+                    "output_invalid",
+                    "authority_revoked",
+                    "step_failed",
+                    "internal_error",
+                    "execution_failed"
+                  ]
+                },
+                "failedStep": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "id": {
+                      "minLength": 1,
+                      "type": "string"
+                    },
+                    "type": {
+                      "minLength": 1,
+                      "type": "string"
+                    }
+                  },
+                  "required": ["id", "type"],
+                  "type": "object"
                 },
                 "message": {
                   "minLength": 1,
@@ -8221,6 +9037,75 @@ Status: `200`
     {
       "additionalProperties": false,
       "properties": {
+        "approval": {
+          "anyOf": [
+            {
+              "additionalProperties": false,
+              "properties": {
+                "decidedAt": {
+                  "anyOf": [
+                    {
+                      "format": "date-time",
+                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$",
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "id": {
+                  "format": "uuid",
+                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                  "type": "string"
+                },
+                "outcome": {
+                  "anyOf": [
+                    {
+                      "enum": ["approved", "rejected"],
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "reason": {
+                  "anyOf": [
+                    {
+                      "enum": ["human", "timeout"],
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "requestedAt": {
+                  "format": "date-time",
+                  "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$",
+                  "type": "string"
+                },
+                "status": {
+                  "enum": ["pending", "decided", "cancelled"],
+                  "type": "string"
+                }
+              },
+              "required": [
+                "id",
+                "status",
+                "outcome",
+                "reason",
+                "requestedAt",
+                "decidedAt"
+              ],
+              "type": "object"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
         "completedAt": {
           "anyOf": [
             {
@@ -8261,8 +9146,41 @@ Status: `200`
               "additionalProperties": false,
               "properties": {
                 "code": {
+                  "description": "A later release can add codes.",
                   "minLength": 1,
-                  "type": "string"
+                  "type": "string",
+                  "x-linea-known-values": [
+                    "approval_rejected",
+                    "approval_timed_out",
+                    "connection_required",
+                    "connection_reauthorization_required",
+                    "connection_scope_insufficient",
+                    "action_failed",
+                    "action_outcome_unknown",
+                    "model_failed",
+                    "limit_exceeded",
+                    "configuration_invalid",
+                    "output_invalid",
+                    "authority_revoked",
+                    "step_failed",
+                    "internal_error",
+                    "execution_failed"
+                  ]
+                },
+                "failedStep": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "id": {
+                      "minLength": 1,
+                      "type": "string"
+                    },
+                    "type": {
+                      "minLength": 1,
+                      "type": "string"
+                    }
+                  },
+                  "required": ["id", "type"],
+                  "type": "object"
                 },
                 "message": {
                   "minLength": 1,
@@ -8350,6 +9268,75 @@ Status: `200`
           "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
           "type": "string"
         },
+        "approval": {
+          "anyOf": [
+            {
+              "additionalProperties": false,
+              "properties": {
+                "decidedAt": {
+                  "anyOf": [
+                    {
+                      "format": "date-time",
+                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$",
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "id": {
+                  "format": "uuid",
+                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                  "type": "string"
+                },
+                "outcome": {
+                  "anyOf": [
+                    {
+                      "enum": ["approved", "rejected"],
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "reason": {
+                  "anyOf": [
+                    {
+                      "enum": ["human", "timeout"],
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "requestedAt": {
+                  "format": "date-time",
+                  "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$",
+                  "type": "string"
+                },
+                "status": {
+                  "enum": ["pending", "decided", "cancelled"],
+                  "type": "string"
+                }
+              },
+              "required": [
+                "id",
+                "status",
+                "outcome",
+                "reason",
+                "requestedAt",
+                "decidedAt"
+              ],
+              "type": "object"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
         "completedAt": {
           "anyOf": [
             {
@@ -8390,8 +9377,41 @@ Status: `200`
               "additionalProperties": false,
               "properties": {
                 "code": {
+                  "description": "A later release can add codes.",
                   "minLength": 1,
-                  "type": "string"
+                  "type": "string",
+                  "x-linea-known-values": [
+                    "approval_rejected",
+                    "approval_timed_out",
+                    "connection_required",
+                    "connection_reauthorization_required",
+                    "connection_scope_insufficient",
+                    "action_failed",
+                    "action_outcome_unknown",
+                    "model_failed",
+                    "limit_exceeded",
+                    "configuration_invalid",
+                    "output_invalid",
+                    "authority_revoked",
+                    "step_failed",
+                    "internal_error",
+                    "execution_failed"
+                  ]
+                },
+                "failedStep": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "id": {
+                      "minLength": 1,
+                      "type": "string"
+                    },
+                    "type": {
+                      "minLength": 1,
+                      "type": "string"
+                    }
+                  },
+                  "required": ["id", "type"],
+                  "type": "object"
                 },
                 "message": {
                   "minLength": 1,

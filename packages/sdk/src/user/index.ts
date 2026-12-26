@@ -9,6 +9,11 @@ export {
 } from "./user.js"
 export { ExecutionHandle } from "./execution-handle.js"
 export { connectionFailureMessages } from "./connection-failure-messages.js"
+export {
+  executionErrorCodes,
+  isExecutionErrorCode,
+  type ExecutionErrorCode,
+} from "@linealabs/protocol/errors"
 export type {
   IdempotencyOptions,
   RequestOptions,
