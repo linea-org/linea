@@ -41,6 +41,30 @@ describe("ApprovalRequestCard", () => {
     }
   )
 
+  it("shows hidden characters as codes and leaves ordinary text as written", () => {
+    const request = approvalRequest("pending")
+    const persian = "\u0645\u06cc\u200c\u0631\u0648\u0645"
+    const family = "\u{1f468}\u200d\u{1f469}\u200d\u{1f467}"
+    const description = [persian, family, '<b> & "quoted"'].join(" ")
+    const { container } = render(
+      <ApprovalRequestCard
+        request={{
+          ...request,
+          display: {
+            title: "Pay \u202e now",
+            description,
+            details: { "To\u200b": "\u2067eve" },
+          },
+        }}
+      />
+    )
+    expect(container.querySelector("h2")?.textContent).toBe("Pay [U+202E] now")
+    expect(container.querySelector("p")?.textContent).toBe(description)
+    expect(container.querySelector("b")).toBeNull()
+    expect(container.querySelector("dt")?.textContent).toBe("To[U+200B]")
+    expect(container.querySelector("dd")?.textContent).toBe("[U+2067]eve")
+  })
+
   it("renders schema details and passes an optional comment to an action", async () => {
     const approve = vi.fn()
     render(

@@ -2,6 +2,7 @@
 
 import { useState, type ReactNode } from "react"
 import type { ApprovalRequest } from "@linealabs/sdk/user"
+import { showHiddenCharacters } from "./show-hidden-characters.js"
 
 /**
  * The display state of an Approval Request card: `pending`, `approved`,
@@ -89,7 +90,9 @@ function errorMessage(error: unknown): string | undefined {
 
 /**
  * Shows one Approval Request with approve and reject controls and an optional
- * comment. It is unstyled; pass `render` to draw your own.
+ * comment. It is unstyled; pass `render` to draw your own. The default card
+ * shows hidden and bidirectional control characters as codes such as
+ * `[U+202E]`; `render` receives the request unchanged.
  *
  * @example
  * const { decide } = useDecision()
@@ -146,18 +149,20 @@ export function ApprovalRequestCard({
       data-tone={metadata.tone}
     >
       <header>
-        <h2 id={`${request.id}-title`}>{request.display.title}</h2>
+        <h2 id={`${request.id}-title`} dir="auto">
+          {showHiddenCharacters(request.display.title)}
+        </h2>
         <output>{metadata.label}</output>
       </header>
       {request.display.description ? (
-        <p>{request.display.description}</p>
+        <p dir="auto">{showHiddenCharacters(request.display.description)}</p>
       ) : null}
       {request.display.details ? (
         <dl>
           {Object.entries(request.display.details).map(([label, value]) => (
             <div key={label}>
-              <dt>{label}</dt>
-              <dd>{value}</dd>
+              <dt dir="auto">{showHiddenCharacters(label)}</dt>
+              <dd dir="auto">{showHiddenCharacters(value)}</dd>
             </div>
           ))}
         </dl>
