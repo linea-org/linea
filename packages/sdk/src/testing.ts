@@ -28,10 +28,12 @@ import {
 import type { z } from "zod"
 import { environmentKey } from "./server/credentials.js"
 import { LineaEnvironment } from "./server/environment.js"
+import { signTestWebhook, type SignedWebhook } from "./webhooks.js"
 
 export type {
   StartEnvironmentExecution,
   WebhookEnvelope,
+  SignedWebhook,
   LineaEnvironment,
   JsonValue,
 }
@@ -51,6 +53,8 @@ export type FakeEnvironmentOptions = {
   environmentId?: string
   /** Decides how each started run ends. By default it succeeds with a null output. */
   outcome?: (input: StartEnvironmentExecution) => FakeOutcome
+  /** The secret the fake signs its webhooks with. A random one by default. */
+  webhookSecret?: string
 }
 
 /** An in-memory Environment, made by {@link createFakeEnvironment}. */
@@ -62,6 +66,10 @@ export type FakeEnvironment = {
   readonly fetch: typeof fetch
   /** The events a webhook endpoint would have received, oldest first. */
   readonly webhookEvents: readonly WebhookEnvelope[]
+  /** The same events as signed requests, to send to your webhook handler. */
+  readonly webhookRequests: readonly SignedWebhook[]
+  /** The secret `webhookRequests` are signed with. */
+  readonly webhookSecret: string
   /**
    * Approves a paused run, which then succeeds.
    *
@@ -182,22 +190,24 @@ export function createFakeEnvironment(
   const conversations: Conversation[] = []
   const runs = new Map<string, Run>()
   const webhookEvents: WebhookEnvelope[] = []
+  const webhookRequests: SignedWebhook[] = []
+  const webhookSecret = options.webhookSecret ?? crypto.randomUUID()
   const requests = new Map<
     string,
     { request: string; response: () => Response }
   >()
 
   function emit(type: WebhookEnvelope["type"], data: Record<string, string>) {
-    webhookEvents.push(
-      webhookEnvelopeSchema.parse({
-        id: crypto.randomUUID(),
-        type,
-        version: 1,
-        createdAt: now(),
-        environmentId,
-        data,
-      })
-    )
+    const event = webhookEnvelopeSchema.parse({
+      id: crypto.randomUUID(),
+      type,
+      version: 1,
+      createdAt: now(),
+      environmentId,
+      data,
+    })
+    webhookEvents.push(event)
+    webhookRequests.push(signTestWebhook({ event, secret: webhookSecret }))
   }
 
   function runData({ execution }: Run): Record<string, string> {
@@ -511,6 +521,8 @@ export function createFakeEnvironment(
     environmentId,
     fetch: fakeFetch,
     webhookEvents,
+    webhookRequests,
+    webhookSecret,
     approve: (executionId) => decide(executionId, "approved"),
     reject: (executionId) => decide(executionId, "rejected"),
   }

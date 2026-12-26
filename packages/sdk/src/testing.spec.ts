@@ -4,6 +4,7 @@ import { LineaApiError } from "./http/errors.js"
 import { environmentKey } from "./server/credentials.js"
 import { LineaEnvironment } from "./server/environment.js"
 import { createFakeEnvironment, type FakeEnvironment } from "./testing.js"
+import { verifyWebhookRequest } from "./webhooks.js"
 
 const workflowId = "00000000-0000-4000-8000-000000000001"
 const agentId = "00000000-0000-4000-8000-000000000002"
@@ -91,6 +92,41 @@ describe("createFakeEnvironment", () => {
       "execution.completed",
     ])
     expect(() => fake.approve(run.id)).toThrow("not waiting for approval")
+  })
+
+  it("signs the webhooks it would have sent", async () => {
+    const { fake, run } = await paused()
+    fake.approve(run.id)
+
+    const received = await Promise.all(
+      fake.webhookRequests.map((webhook) =>
+        verifyWebhookRequest(webhook, { secret: fake.webhookSecret })
+      )
+    )
+
+    expect(received).toEqual(
+      fake.webhookEvents.map((envelope) => ({
+        valid: true,
+        secret: "current",
+        envelope,
+      }))
+    )
+  })
+
+  it("signs with the secret the test gave", async () => {
+    const fake = createFakeEnvironment({ webhookSecret: "from-the-test" })
+    await fake.environment.executions.start({
+      workflowId,
+      externalSubjectId: await subjectId(fake),
+      input: {},
+    })
+
+    const webhook = fake.webhookRequests[0]
+
+    expect(
+      webhook &&
+        (await verifyWebhookRequest(webhook, { secret: "from-the-test" }))
+    ).toMatchObject({ valid: true })
   })
 
   it("fails a rejected run", async () => {

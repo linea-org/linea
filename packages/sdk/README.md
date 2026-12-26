@@ -25,7 +25,7 @@ Typed clients for Linea's public `/v1` protocol:
   workspace API key that has the `connections:admin` scope
   (`@linealabs/sdk/server`).
 - `@linealabs/sdk/user` is the browser, edge and native End-User client.
-- `@linealabs/sdk/webhooks` verifies webhook deliveries.
+- `@linealabs/sdk/webhooks` verifies webhook deliveries and signs test ones.
 - `@linealabs/sdk/testing` is an in-memory fake Environment for your tests.
 
 Every client talks to `https://api.getlinea.app` unless you pass `baseUrl`.
@@ -506,6 +506,105 @@ const execution = await env.executions.get(id, {
 - `executions.wait` also accepts `signal`. When the wait
   times out or is aborted, the status read still in flight is aborted too.
 
+## Webhooks
+
+Linea sends a `POST` to your endpoint for these events: `execution.completed`,
+`execution.failed`, `approval_request.created`, `approval_request.decided`,
+`approval_request.cancelled`, `action_intent.executed`, `action_intent.failed`
+and `connection.revoked`.
+
+### Register an endpoint and get its secret
+
+Call `POST /v1/environments/{environmentId}/webhooks` with
+`{ "url": "https://example.com/webhooks/linea" }`. The response holds the
+signing `secret`, which is shown only then. The URL must be public HTTPS. An
+Environment takes up to 10 endpoints and a workspace up to 100.
+
+The call needs a signed-in workspace admin who confirmed their identity in the
+last two hours. API keys are refused, and the dashboard has no form for it yet.
+
+`POST /v1/environments/{environmentId}/webhooks/{webhookId}/rotate` returns a
+new secret. Deliveries already queued stay signed with the old one for 24 hours,
+so accept both for that long with
+`previousSecret: { secret, expiresAt }`. You cannot rotate again until then.
+
+### Verify a request
+
+```ts
+import { verifyWebhookRequest } from "@linealabs/sdk/webhooks"
+
+export async function POST(request: Request): Promise<Response> {
+  const webhook = await verifyWebhookRequest(request, {
+    secret: process.env.LINEA_WEBHOOK_SECRET!,
+  })
+  if (!webhook.valid) return new Response(null, { status: 400 })
+  if (webhook.envelope?.type === "execution.completed") {
+    console.log(webhook.envelope.data.executionId)
+  }
+  return new Response(null, { status: 204 })
+}
+```
+
+Without a standard `Request`, pass the headers and the raw body. In Express,
+read the body with `express.raw({ type: "application/json" })`, then:
+
+```ts
+const webhook = await verifyWebhookRequest(
+  { headers: req.headers, body: req.body },
+  { secret: process.env.LINEA_WEBHOOK_SECRET! }
+)
+```
+
+A body that was parsed and serialised again no longer matches the signature.
+`WebhookEnvelope` and `EventType` are exported from the same entry point, to
+type your own handlers.
+
+### Headers
+
+| Header              | Value                                                                           |
+| ------------------- | ------------------------------------------------------------------------------- |
+| `x-linea-event-id`  | Id of the event, the same on every retry and redelivery                         |
+| `x-linea-timestamp` | When this attempt was signed, Unix time in **seconds**                          |
+| `x-linea-signature` | `v1=` and the hex HMAC-SHA256 of `{timestamp}.{eventId}.{body}` with the secret |
+
+The verifier refuses a timestamp more than 300 seconds from your clock.
+
+### Retries
+
+- Answer with any `2xx` within 10 seconds. Do slow work after answering.
+- A `408`, `425`, `429` or `5xx`, a timeout or a network error is retried, for
+  8 attempts in all. The waits are about 15 seconds, 1, 4, 16 and 64 minutes,
+  then 4 and 17 hours, so about a day.
+- Any other status fails the delivery at once, as does a redirect to another
+  origin.
+- The same event can arrive more than once, and events can arrive out of order.
+  Skip an event id you have already handled.
+- Deliveries are kept for 30 days. An admin can send one again from the
+  Environment's **Webhook deliveries** section.
+
+### Test your handler
+
+`signTestWebhook` signs an event the way Linea does:
+
+```ts
+import { signTestWebhook } from "@linealabs/sdk/webhooks"
+
+const { headers, body } = signTestWebhook({
+  secret: process.env.LINEA_WEBHOOK_SECRET!,
+  event: {
+    id: crypto.randomUUID(),
+    type: "execution.completed",
+    version: 1,
+    createdAt: new Date().toISOString(),
+    environmentId: crypto.randomUUID(),
+    data: { executionId: crypto.randomUUID(), status: "succeeded" },
+  },
+})
+const response = await POST(
+  new Request("http://localhost/webhooks", { method: "POST", headers, body })
+)
+```
+
 ## Newer API versions
 
 The API can add fields and event types at any time. Every client ignores fields it
@@ -552,7 +651,9 @@ every server client takes a `fetch` option.
 Return `{ status: "paused" }` from `outcome` to test an approval, then call
 `fake.approve(run.id)` or `fake.reject(run.id)`. Approval succeeds the run and
 rejection fails it with `error.code` `approval_rejected`. `fake.webhookEvents` lists the events a webhook endpoint
-would have received, in order.
+would have received, in order, and `fake.webhookRequests` holds the same events
+signed with `fake.webhookSecret`, ready for your
+[webhook handler](#webhooks). Set `webhookSecret` to use your own.
 
 The fake covers `LineaEnvironment` only. It applies the API's schemas, so ids
 must be UUIDs and a subject must be provisioned before it starts a run, but it
