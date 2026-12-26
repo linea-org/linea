@@ -85,7 +85,10 @@ Run a published Workflow from your backend and wait for it to finish:
 ```ts
 import { Linea } from "@linealabs/sdk"
 
-const linea = new Linea({ apiKey: process.env.LINEA_API_KEY! })
+const linea = new Linea({
+  apiKey: process.env.LINEA_API_KEY!,
+  baseUrl: "https://api.getlinea.app",
+})
 
 const execution = await linea.executions.start("wf_123", {
   input: { ticketId: "T-123" },

@@ -324,6 +324,7 @@ class AuditEvents {
  * const environment = new LineaEnvironment({
  *   environmentId: "8f1d6a52-3c1e-4d1b-b6a5-0d9a7f2c4e31",
  *   environmentKey: environmentKey(process.env.LINEA_ENVIRONMENT_KEY!),
+ *   baseUrl: "https://api.getlinea.app",
  * })
  * const subject = await environment.subjects.provision({ issuerSubject: "user_123" })
  * const run = await environment.executions.start({

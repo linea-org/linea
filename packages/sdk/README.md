@@ -182,10 +182,10 @@ workspace or loses the admin role.
 ```ts
 import { Linea } from "@linealabs/sdk"
 
-const linea = new Linea({ apiKey: process.env.LINEA_API_KEY! })
-
-// Against a local API instead:
-// new Linea({ apiKey, baseUrl: "http://localhost:3000" })
+const linea = new Linea({
+  apiKey: process.env.LINEA_API_KEY!,
+  baseUrl: "https://api.getlinea.app", // local stack: "http://localhost:3000"
+})
 ```
 
 Methods are grouped by resource: `linea.workflows`, `linea.executions`,
@@ -260,6 +260,7 @@ import { LineaEnvironment, environmentKey } from "@linealabs/sdk"
 const production = new LineaEnvironment({
   environmentId: "env_123",
   environmentKey: environmentKey(process.env.LINEA_ENVIRONMENT_KEY!),
+  baseUrl: "https://api.getlinea.app",
 })
 const started = await production.executions.start({
   workflowId: "wf_123",
@@ -394,6 +395,7 @@ import { LineaOperator } from "@linealabs/sdk/server"
 const operator = new LineaOperator({
   environmentId: "8f1d6a52-3c1e-4d1b-b6a5-0d9a7f2c4e31",
   apiKey: process.env.LINEA_API_KEY!,
+  baseUrl: "https://api.getlinea.app",
 })
 const connections = await operator.connections.list()
 const authorities = await operator.connections.getAuthorities(
@@ -416,10 +418,15 @@ dashboard-only and the SDK has no method for them.
 
 ## Error handling
 
-Every error the SDK throws on purpose extends `LineaError`, from both the
-workspace and Environment classes below and the End-User classes further down,
-so one `instanceof LineaError` check handles either. Workspace and Environment
-calls throw one of four error types — never a raw `fetch` error:
+The SDK's request, wait and session errors extend `LineaError`, so one
+`instanceof LineaError` check handles both server and End-User clients. The
+base exposes `code` (a string), `status` (an HTTP status number, or the last
+known execution status for `LineaTimeoutError`) and `endpoint` (a string).
+Metadata that does not apply or is unknown reads as `undefined`.
+Invalid arguments, configuration mistakes and caller-supplied abort reasons are
+not wrapped.
+Workspace and Environment calls throw one of four error types — never a raw
+`fetch` error:
 
 - `LineaApiError` — a non-2xx status, or (on `Linea` workspace helpers) a
   2xx body that is empty or not JSON
@@ -427,7 +434,8 @@ calls throw one of four error types — never a raw `fetch` error:
   read. The server may already have answered.
 - `LineaProtocolError` — a response did not match the protocol, from
   `ServerTransport` (Environment, Connection-admin, `linea.regressions`,
-  `linea.auditEvents`) or from `linea.workflows`, `executions` and `signals`
+  `linea.auditEvents`) or from `linea.workflows`, `executions` and `signals`.
+  The message names the first invalid field where available, without its value.
 - `LineaTimeoutError` — `executions.wait` hit its deadline
 
 ```ts
@@ -468,6 +476,10 @@ not from `@linealabs/sdk`, and they are not subclasses of the workspace errors,
 so `error instanceof LineaApiError` does not match them. Catch `LineaError`
 (exported from both entry points) to handle either set; `instanceof` fails if
 the app has two copies of the package.
+
+`LineaUserSessionError.code` can be `session_unavailable`, which is local to
+the SDK and is not a public API error code. If a refresh was refused, its HTTP
+status and endpoint are also available on the session error.
 
 ## Cancellation and deadlines
 

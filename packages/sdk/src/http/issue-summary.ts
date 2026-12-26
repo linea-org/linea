@@ -8,36 +8,51 @@ type SchemaDefinition = {
   element?: z.ZodType
   valueType?: z.ZodType
   innerType?: z.ZodType
+  options?: z.ZodType[]
 }
 
 function definition(schema: z.ZodType): SchemaDefinition {
   return schema._def
 }
 
-function fieldPath(schema: z.ZodType, path: PropertyKey[]): string {
-  if (path.length === 0) return "response body"
+function unwrap(schema: z.ZodType): z.ZodType {
+  const def = definition(schema)
+  return def.innerType &&
+    (def.type === "optional" ||
+      def.type === "nullable" ||
+      def.type === "default" ||
+      def.type === "nonoptional")
+    ? unwrap(def.innerType)
+    : schema
+}
+
+function property(schema: z.ZodType, name: string): z.ZodType | undefined {
+  const def = definition(unwrap(schema))
+  if (def.type === "object") {
+    return def.shape && Object.hasOwn(def.shape, name)
+      ? def.shape[name]
+      : undefined
+  }
+  return def.options?.map((option) => property(option, name)).find(Boolean)
+}
+
+function issuePath(
+  schema: z.ZodType,
+  issue: z.core.$ZodIssue,
+  prefix: string
+): string {
   let current: z.ZodType | undefined = schema
-  let result = ""
-  for (const segment of path) {
-    let def: SchemaDefinition | undefined = current && definition(current)
-    while (
-      def?.innerType &&
-      (def.type === "optional" ||
-        def.type === "nullable" ||
-        def.type === "default" ||
-        def.type === "nonoptional")
-    ) {
-      current = def.innerType
-      def = definition(current)
-    }
-    if (
-      def?.type === "object" &&
-      typeof segment === "string" &&
-      def.shape &&
-      Object.hasOwn(def.shape, segment)
-    ) {
-      result += `${result ? "." : ""}${segment}`
-      current = def.shape[segment]
+  let result = prefix
+  for (const segment of issue.path) {
+    const def: SchemaDefinition | undefined =
+      current && definition(unwrap(current))
+    const field: z.ZodType | undefined =
+      current && typeof segment === "string"
+        ? property(current, segment)
+        : undefined
+    if (field) {
+      result += `${result ? "." : ""}${String(segment)}`
+      current = field
     } else if (def?.type === "array" && typeof segment === "number") {
       result += "[i]"
       current = def.element
@@ -47,7 +62,23 @@ function fieldPath(schema: z.ZodType, path: PropertyKey[]): string {
       current = def?.type === "record" ? def.valueType : undefined
     }
   }
-  return result
+  if (issue.code !== "invalid_union" || !current) return result
+  // A union reports each member's failures; the one with the fewest bad or unknown fields is closest.
+  const options = definition(unwrap(current)).options
+  const [closest] = issue.errors
+    .flatMap((issues, index) => {
+      const option = options?.[index]
+      // An unknown field counts against a member but is never the failure named.
+      const first = issues.find((i) => i.code !== "unrecognized_keys")
+      const count = issues.reduce(
+        (total, i) =>
+          total + (i.code === "unrecognized_keys" ? i.keys.length : 1),
+        0
+      )
+      return option && first ? [{ option, first, count }] : []
+    })
+    .sort((left, right) => left.count - right.count)
+  return closest ? issuePath(closest.option, closest.first, result) : result
 }
 
 /** Records a schema-verified path without copying response-derived text. */
@@ -55,7 +86,7 @@ export function recordIssueSummary(error: z.ZodError, schema: z.ZodType): void {
   const first = error.issues[0]
   if (!first) return
   try {
-    summaries.set(error, fieldPath(schema, first.path))
+    summaries.set(error, issuePath(schema, first, "") || "response body")
   } catch {
     return
   }

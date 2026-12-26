@@ -4,10 +4,14 @@ import { withIssueSummary } from "./issue-summary.js"
 /**
  * The base of every error the SDK throws on purpose, from both the workspace/environment classes
  * and the End User classes: `catch (error) { if (error instanceof LineaError) ... }` handles
- * either. It adds no fields; read the subclass for `status`, `code`, `endpoint` or `cause`.
+ * either. Metadata that does not apply is `undefined`; subclasses narrow its types.
  * Argument and environment mistakes (a malformed key, a missing runtime) throw plain `Error`.
  */
 export class LineaError extends Error {
+  declare readonly code: string | undefined
+  declare readonly status: number | string | undefined
+  declare readonly endpoint: string | undefined
+
   constructor(message: string, options?: ErrorOptions) {
     super(message, options)
     this.name = "LineaError"
@@ -27,10 +31,10 @@ export class LineaError extends Error {
  * is `scope_denied`, also when the key's scopes are fine.
  */
 export class LineaApiError extends LineaError {
-  readonly status: number
-  readonly endpoint: string
+  override readonly status: number
+  override readonly endpoint: string
   readonly body: unknown
-  readonly code: PublicErrorCode | undefined
+  override readonly code: PublicErrorCode | undefined
   readonly retryAfter: number | undefined
 
   constructor(params: {
@@ -66,7 +70,7 @@ export function networkErrorMessage(endpoint: string, cause: unknown): string {
  * with an error status. When the deadline ended the call, `cause.name` is `TimeoutError`. A call
  * ended by the caller's `signal` does not throw this; it rejects with the signal's own reason. */
 export class LineaNetworkError extends LineaError {
-  readonly endpoint: string
+  override readonly endpoint: string
   override readonly cause: unknown
 
   constructor(params: { endpoint: string; cause: unknown }) {
@@ -86,7 +90,7 @@ export class LineaNetworkError extends LineaError {
  * update the SDK.
  */
 export class LineaProtocolError extends LineaError {
-  readonly endpoint: string
+  override readonly endpoint: string
   override readonly cause: unknown
 
   constructor(params: { endpoint: string; cause: unknown }) {
@@ -106,7 +110,7 @@ export class LineaProtocolError extends LineaError {
 export class LineaTimeoutError extends LineaError {
   readonly executionId: string
   /** The last status read, or undefined when no read finished before the deadline. */
-  readonly status: string | undefined
+  override readonly status: string | undefined
 
   constructor(params: { executionId: string; status: string | undefined }) {
     super(

@@ -14,7 +14,7 @@ if (missing.length > 0) {
 const linea = new LineaEnvironment({
   environmentId: process.env.LINEA_ENVIRONMENT_ID!,
   environmentKey: environmentKey(process.env.LINEA_ENVIRONMENT_KEY!),
-  baseUrl: process.env.LINEA_API_URL,
+  baseUrl: process.env.LINEA_API_URL ?? "https://api.getlinea.app",
 })
 
 const subject = await linea.subjects.provision({

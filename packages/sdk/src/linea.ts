@@ -28,7 +28,10 @@ export type LineaOptions = ServerOnlyOptions & {
  * ship it to a browser or device. Create keys in Settings, API keys.
  *
  * @example
- * const linea = new Linea({ apiKey: process.env.LINEA_API_KEY! })
+ * const linea = new Linea({
+ *   apiKey: process.env.LINEA_API_KEY!,
+ *   baseUrl: "https://api.getlinea.app",
+ * })
  * const run = await linea.executions.start("5f0c8c4e-8b1a-4f3b-9d55-2a6c1c0e7a10", {
  *   input: { ticketId: "T-123" },
  * })

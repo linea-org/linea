@@ -271,7 +271,10 @@ class Events {
  * Component instead.
  *
  * @example
- * const user = new LineaUser({ environmentId: "8f1d6a52-3c1e-4d1b-b6a5-0d9a7f2c4e31" })
+ * const user = new LineaUser({
+ *   environmentId: "8f1d6a52-3c1e-4d1b-b6a5-0d9a7f2c4e31",
+ *   baseUrl: "https://api.getlinea.app",
+ * })
  * const { authorizationUrl } = await user.session.startAuthorization({
  *   redirectUri: `${location.origin}/oidc/callback`,
  * })
