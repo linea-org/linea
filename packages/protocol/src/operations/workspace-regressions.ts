@@ -30,7 +30,7 @@ const workspaceErrors = [
  *
  * `GET /v1/workflows/{workflowId}/regression-cases`
  *
- * Needs a workspace key with the `regressions:read` scope. In the SDK:
+ * Needs a workspace API key with the `regressions:read` scope. In the SDK:
  * `regressions.listCases` on `Linea`.
  */
 export const listRegressionCasesOperation = {
@@ -125,7 +125,7 @@ export const archiveRegressionCaseOperation = {
  *
  * `GET /v1/workflows/{workflowId}/regression-runs`
  *
- * Needs a workspace key with the `regressions:read` scope. In the SDK:
+ * Needs a workspace API key with the `regressions:read` scope. In the SDK:
  * `regressions.listRuns` on `Linea`.
  */
 export const listRegressionRunsOperation = {
@@ -174,7 +174,7 @@ export const triggerRegressionRunOperation = {
  *
  * `GET /v1/workflows/{workflowId}/regression-runs/{id}`
  *
- * Needs a workspace key with the `regressions:read` scope. In the SDK:
+ * Needs a workspace API key with the `regressions:read` scope. In the SDK:
  * `regressions.getRun` on `Linea`.
  */
 export const getRegressionRunOperation = {

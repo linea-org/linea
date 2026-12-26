@@ -52,7 +52,7 @@ export const listEnvironmentConnectorAuditEventsOperation = {
  *
  * `GET /v1/audit-events`
  *
- * Needs a workspace key with the `audit:read` scope. In the SDK:
+ * Needs a workspace API key with the `audit:read` scope. In the SDK:
  * `auditEvents.list` on `Linea`.
  */
 export const listWorkspaceConnectorAuditEventsOperation = {

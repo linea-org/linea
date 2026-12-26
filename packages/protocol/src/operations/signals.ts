@@ -26,7 +26,7 @@ const detailQuerySchema = z.strictObject({
  *
  * `GET /v1/signals`
  *
- * Needs a workspace key with the `signals:read` scope. In the SDK:
+ * Needs a workspace API key with the `signals:read` scope. In the SDK:
  * `signals.list` on `Linea`.
  */
 export const listSignalsOperation = {
@@ -51,7 +51,7 @@ export const listSignalsOperation = {
  *
  * `GET /v1/signals/trend`
  *
- * Needs a workspace key with the `signals:read` scope. In the SDK:
+ * Needs a workspace API key with the `signals:read` scope. In the SDK:
  * `signals.getTrend` on `Linea`.
  */
 export const getSignalTrendOperation = {
@@ -76,7 +76,7 @@ export const getSignalTrendOperation = {
  *
  * `GET /v1/signals/{id}`
  *
- * Needs a workspace key with the `signals:read` scope. In the SDK:
+ * Needs a workspace API key with the `signals:read` scope. In the SDK:
  * `signals.get` on `Linea`.
  */
 export const getSignalOperation = {
@@ -101,7 +101,7 @@ export const getSignalOperation = {
  *
  * `POST /v1/signals/{id}/resolve`
  *
- * Needs a workspace key with the `signals:write` scope. In the SDK:
+ * Needs a workspace API key with the `signals:write` scope. In the SDK:
  * `signals.resolve` on `Linea`.
  */
 export const resolveSignalOperation = {

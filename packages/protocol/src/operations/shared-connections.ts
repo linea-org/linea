@@ -14,7 +14,7 @@ const emptySchema = z.strictObject({})
  *
  * `GET /v1/environments/{environmentId}/connections`
  *
- * Needs a workspace key with the `connections:admin` scope, or an Operator
+ * Needs a workspace API key with the `connections:admin` scope, or an Operator
  * session. In the SDK: `connections.list` on `LineaOperator`.
  */
 export const listEnvironmentConnectionsOperation = {
@@ -44,7 +44,7 @@ export const listEnvironmentConnectionsOperation = {
  *
  * `POST /v1/environments/{environmentId}/connections/github-installations`
  *
- * Needs an Operator session; a workspace key cannot call it, so the SDK has no
+ * Needs an Operator session; a workspace API key cannot call it, so the SDK has no
  * method for it.
  */
 export const createGithubInstallationConnectionOperation = {
@@ -73,7 +73,7 @@ export const createGithubInstallationConnectionOperation = {
  *
  * `GET /v1/environments/{environmentId}/connections/{connectionId}/authorities`
  *
- * Needs a workspace key with the `connections:admin` scope, or an Operator
+ * Needs a workspace API key with the `connections:admin` scope, or an Operator
  * session. In the SDK: `connections.getAuthorities` on `LineaOperator`.
  */
 export const getConnectionAuthoritiesOperation = {
@@ -103,7 +103,7 @@ export const getConnectionAuthoritiesOperation = {
  *
  * `POST /v1/environments/{environmentId}/connections/{connectionId}/access-grants`
  *
- * Needs a workspace key with the `connections:admin` scope, or an Operator
+ * Needs a workspace API key with the `connections:admin` scope, or an Operator
  * session. In the SDK: `connections.grantAccess` on `LineaOperator`.
  */
 export const grantConnectionAccessOperation = {
@@ -133,7 +133,7 @@ export const grantConnectionAccessOperation = {
  *
  * `DELETE /v1/environments/{environmentId}/connections/{connectionId}/access-grants/{authorizationId}`
  *
- * Needs an Operator session; a workspace key cannot call it, so the SDK has no
+ * Needs an Operator session; a workspace API key cannot call it, so the SDK has no
  * method for it.
  */
 export const revokeConnectionAccessOperation = {
@@ -166,7 +166,7 @@ export const revokeConnectionAccessOperation = {
  *
  * `POST /v1/environments/{environmentId}/connections/{connectionId}/reviewer-assignments`
  *
- * Needs an Operator session; a workspace key cannot call it, so the SDK has no
+ * Needs an Operator session; a workspace API key cannot call it, so the SDK has no
  * method for it.
  */
 export const assignConnectionReviewerOperation = {
@@ -195,7 +195,7 @@ export const assignConnectionReviewerOperation = {
  *
  * `DELETE /v1/environments/{environmentId}/connections/{connectionId}/reviewer-assignments/{authorizationId}`
  *
- * Needs an Operator session; a workspace key cannot call it, so the SDK has no
+ * Needs an Operator session; a workspace API key cannot call it, so the SDK has no
  * method for it.
  */
 export const revokeConnectionReviewerOperation = {
@@ -228,7 +228,7 @@ export const revokeConnectionReviewerOperation = {
  *
  * `DELETE /v1/environments/{environmentId}/connections/{connectionId}`
  *
- * Needs an Operator session; a workspace key cannot call it, so the SDK has no
+ * Needs an Operator session; a workspace API key cannot call it, so the SDK has no
  * method for it.
  */
 export const revokeSharedConnectionOperation = {

@@ -19,6 +19,7 @@ import type {
   StartEnvironmentExecution,
 } from "@linealabs/protocol/resources"
 import type {
+  JsonValue,
   PaginatedResponse,
   PaginationQuery,
 } from "@linealabs/protocol/shared"
@@ -53,6 +54,15 @@ export type LineaEnvironmentOptions = ServerOnlyOptions & {
   environmentId: string
   environmentKey: EnvironmentKey
   baseUrl?: string
+}
+
+/**
+ * What `agents.start` and `agents.run` send with an Agent id. Give the shape of
+ * the Agent's input contract as the type argument to have `input` checked.
+ */
+export type StartAgent<Input extends object = Record<string, unknown>> = {
+  externalSubjectId: string
+  input: Input
 }
 
 function idempotencyKey(options: IdempotencyOptions): string {
@@ -124,8 +134,9 @@ class Executions {
   ) {}
 
   /**
-   * Starts an Execution for an External Subject. It returns at once; use
-   * `wait` or webhooks to learn the result.
+   * Starts an Execution of a Workflow for an External Subject. It returns at
+   * once; use `wait` or webhooks to learn the result. Passing an `agentId`
+   * starts an Agent, which `agents.start` does with a typed input.
    *
    * Ids must be UUIDs, and the Workflow must be bound to this Environment. A
    * random `idempotencyKey` is used if you pass none.
@@ -185,6 +196,88 @@ class Executions {
   }
 }
 
+class Agents {
+  constructor(private readonly executions: Executions) {}
+
+  /**
+   * Starts an Execution of a deployed Agent for an External Subject. It returns
+   * at once; `run` also waits for the result. A Workflow is started with
+   * `executions.start` instead.
+   *
+   * The SDK cannot read the Agent's input contract, so pass its shape as the
+   * type argument to have TypeScript check `input`. Without one, `input` is a
+   * `Record<string, unknown>`. The API checks it against the contract either
+   * way. A random `idempotencyKey` is used if you pass none.
+   *
+   * @throws {LineaApiError} The call was rejected, for example
+   * `validation_failed` when `input` does not match the contract.
+   *
+   * @example
+   * type ReviewInput = { repository: string }
+   * const started = await environment.agents.start<ReviewInput>(
+   *   "5f0c8c4e-8b1a-4f3b-9d55-2a6c1c0e7a10",
+   *   { externalSubjectId: subject.id, input: { repository: "acme/demo" } }
+   * )
+   */
+  start<Input extends object = Record<string, unknown>>(
+    agentId: string,
+    { externalSubjectId, input }: StartAgent<NoInfer<Input>>,
+    options: IdempotencyOptions & RequestOptions = {}
+  ): Promise<Execution> {
+    return this.executions.start(
+      {
+        agentId,
+        externalSubjectId,
+        input: input as Record<string, JsonValue>,
+      },
+      options
+    )
+  }
+
+  /**
+   * Starts an Agent and polls until the Execution succeeds, fails or is
+   * cancelled. A paused Execution keeps waiting. Check `status`: a failed or
+   * cancelled Execution is returned, not thrown.
+   *
+   * `timeoutMs` (default five minutes) covers the start and the wait, and
+   * `signal` stops both. Neither cancels the Execution. Pass your own
+   * `idempotencyKey` to repeat a call safely if the start itself fails.
+   *
+   * @throws {LineaTimeoutError} The Execution started but is still unfinished
+   * after `timeoutMs`; its `executionId` can be passed to `executions.wait`.
+   * @throws {LineaNetworkError} The start got no answer within `timeoutMs`.
+   *
+   * @example
+   * const finished = await environment.agents.run<ReviewInput>(agentId, {
+   *   externalSubjectId: subject.id,
+   *   input: { repository: "acme/demo" },
+   * })
+   * if (finished.status === "succeeded") console.log(finished.output)
+   */
+  async run<Input extends object = Record<string, unknown>>(
+    agentId: string,
+    agent: StartAgent<NoInfer<Input>>,
+    {
+      idempotencyKey,
+      intervalMs,
+      timeoutMs = 300_000,
+      signal,
+    }: IdempotencyOptions & WaitOptions = {}
+  ): Promise<Execution> {
+    const deadline = Date.now() + timeoutMs
+    const started = await this.start<Input>(agentId, agent, {
+      idempotencyKey,
+      signal,
+      timeoutMs,
+    })
+    return this.executions.wait(started.id, {
+      intervalMs,
+      signal,
+      timeoutMs: deadline - Date.now(),
+    })
+  }
+}
+
 class WebhookDeliveries {
   constructor(
     private readonly environmentId: string,
@@ -222,8 +315,8 @@ class AuditEvents {
 
 /**
  * Backend client for one Environment, using an Environment key. Provision your
- * users, open Conversations, start Executions and read webhook deliveries and
- * audit events.
+ * users, open Conversations, start Agents and Workflows and read webhook
+ * deliveries and audit events.
  *
  * Server-only: never ship the key to a browser or device.
  *
@@ -243,6 +336,7 @@ export class LineaEnvironment {
   readonly subjects: Subjects
   readonly conversations: Conversations
   readonly executions: Executions
+  readonly agents: Agents
   readonly webhookDeliveries: WebhookDeliveries
   readonly auditEvents: AuditEvents
 
@@ -255,6 +349,7 @@ export class LineaEnvironment {
     this.subjects = new Subjects(options.environmentId, transport)
     this.conversations = new Conversations(options.environmentId, transport)
     this.executions = new Executions(options.environmentId, transport)
+    this.agents = new Agents(this.executions)
     this.webhookDeliveries = new WebhookDeliveries(
       options.environmentId,
       transport

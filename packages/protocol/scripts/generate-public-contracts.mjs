@@ -269,7 +269,7 @@ function generateOpenapi(operations) {
           workspaceKey: {
             type: "http",
             scheme: "bearer",
-            bearerFormat: "Workspace key",
+            bearerFormat: "Workspace API key",
           },
           workspaceSession: {
             type: "apiKey",

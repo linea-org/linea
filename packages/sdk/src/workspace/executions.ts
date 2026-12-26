@@ -50,8 +50,9 @@ export class Executions {
     })
   }
 
-  /** Starts the version published to the dev Environment unless `environment` says otherwise.
-   * Production starts need an Environment key and `LineaEnvironment`. */
+  /** Starts a Workflow: the version published to the dev Environment unless `environment` says
+   * otherwise. Production starts need an Environment key and `LineaEnvironment`, and so does
+   * starting an Agent, with `LineaEnvironment.agents.start`. */
   start(
     workflowId: string,
     input: StartWorkspaceExecution = {},

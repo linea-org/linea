@@ -46,7 +46,7 @@ const createVersionBodySchema = z.strictObject({
  *
  * `GET /v1/workflows`
  *
- * Needs a workspace key with the `workflows:read` scope. In the SDK:
+ * Needs a workspace API key with the `workflows:read` scope. In the SDK:
  * `workflows.list` on `Linea`.
  */
 export const listWorkflowsOperation = {
@@ -71,7 +71,7 @@ export const listWorkflowsOperation = {
  *
  * `POST /v1/workflows`
  *
- * Needs a workspace key with the `workflows:write` scope. In the SDK:
+ * Needs a workspace API key with the `workflows:write` scope. In the SDK:
  * `workflows.create` on `Linea`.
  */
 export const createWorkflowOperation = {
@@ -96,7 +96,7 @@ export const createWorkflowOperation = {
  *
  * `GET /v1/workflows/{id}`
  *
- * Needs a workspace key with the `workflows:read` scope. In the SDK:
+ * Needs a workspace API key with the `workflows:read` scope. In the SDK:
  * `workflows.get` on `Linea`.
  */
 export const getWorkflowOperation = {
@@ -121,7 +121,7 @@ export const getWorkflowOperation = {
  *
  * `PATCH /v1/workflows/{id}`
  *
- * Needs a workspace key with the `workflows:write` scope. In the SDK:
+ * Needs a workspace API key with the `workflows:write` scope. In the SDK:
  * `workflows.update` on `Linea`.
  */
 export const updateWorkflowOperation = {
@@ -146,7 +146,7 @@ export const updateWorkflowOperation = {
  *
  * `PUT /v1/workflows/{id}/draft`
  *
- * Needs a workspace key with the `workflows:write` scope. In the SDK:
+ * Needs a workspace API key with the `workflows:write` scope. In the SDK:
  * `workflows.replaceDraft` on `Linea`.
  */
 export const replaceWorkflowDraftOperation = {
@@ -171,7 +171,7 @@ export const replaceWorkflowDraftOperation = {
  *
  * `POST /v1/workflows/{id}/versions`
  *
- * Needs a workspace key with the `workflows:write` scope. In the SDK:
+ * Needs a workspace API key with the `workflows:write` scope. In the SDK:
  * `workflows.createVersion` on `Linea`.
  */
 export const createWorkflowVersionOperation = {
@@ -196,7 +196,7 @@ export const createWorkflowVersionOperation = {
  *
  * `GET /v1/workflows/{id}/versions`
  *
- * Needs a workspace key with the `workflows:read` scope. In the SDK:
+ * Needs a workspace API key with the `workflows:read` scope. In the SDK:
  * `workflows.listVersions` on `Linea`.
  */
 export const listWorkflowVersionsOperation = {
@@ -221,7 +221,7 @@ export const listWorkflowVersionsOperation = {
  *
  * `GET /v1/workflows/{id}/versions/{versionId}`
  *
- * Needs a workspace key with the `workflows:read` scope. In the SDK:
+ * Needs a workspace API key with the `workflows:read` scope. In the SDK:
  * `workflows.getVersion` on `Linea`.
  */
 export const getWorkflowVersionOperation = {

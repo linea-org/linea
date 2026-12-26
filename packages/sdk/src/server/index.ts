@@ -1,6 +1,7 @@
 export {
   LineaEnvironment,
   type LineaEnvironmentOptions,
+  type StartAgent,
 } from "./environment.js"
 export type {
   IdempotencyOptions,
