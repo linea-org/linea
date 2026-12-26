@@ -31,7 +31,7 @@ jobs:
       # fails the check, because an installed SDK refuses a value it does not know; a new response
       # property does not, because the SDK ignores fields it does not know. Warnings fail the check
       # too. See docs/versioning.md.
-      - uses: oasdiff/oasdiff-action/breaking@df67b70d103a126bd04891f9cbe153c9b960fdc6 # v0.2.7
+      - uses: oasdiff/oasdiff-action/breaking@3fe3c9d05cf99c7b9e85983096bba7cfada9d1d9 # v0.2.8
         with:
           base: base.json
           revision: docs/openapi.json
