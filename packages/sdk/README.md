@@ -309,6 +309,54 @@ start and the wait, `signal` stops both, and neither cancels the Execution. A
 Both use the route behind `executions.start`, and passing it an `agentId` still
 works.
 
+### Why a run failed
+
+A failed Execution from `LineaEnvironment` or the End-User client has an
+`error` with a stable `code` and a fixed `message`. Branch on the code. A later
+release can add codes, so check it with `isExecutionErrorCode` and treat one you
+do not know as `execution_failed`.
+
+```ts
+import { isExecutionErrorCode } from "@linealabs/sdk"
+
+const finished = await production.executions.wait(started.id)
+if (finished.error) {
+  const code = isExecutionErrorCode(finished.error.code)
+    ? finished.error.code
+    : "execution_failed"
+  console.error(code, finished.error.failedStep?.id)
+}
+```
+
+| Code                                  | Meaning                                                      | What to do                             |
+| ------------------------------------- | ------------------------------------------------------------ | -------------------------------------- |
+| `approval_rejected`                   | A person rejected an action and the run stopped              | Do not retry                           |
+| `approval_timed_out`                  | Nobody decided in time and the run stopped                   | Start a new run                        |
+| `connection_required`                 | No usable Connection: none, more than one, or access removed | Ask the user to connect one account    |
+| `connection_reauthorization_required` | The Connection needs a new sign-in                           | Ask the user to reconnect              |
+| `connection_scope_insufficient`       | The Connection lacks a permission                            | Ask for the scope                      |
+| `action_failed`                       | An outside call was refused or failed                        | Fix the cause, then retry              |
+| `action_outcome_unknown`              | A write may or may not have happened                         | Check the other system before retrying |
+| `model_failed`                        | The model call failed or its answer was unusable             | Retry later                            |
+| `limit_exceeded`                      | A token, time, turn or daily allowance limit                 | Reduce the work or wait                |
+| `configuration_invalid`               | A model key or secret is missing or not allowed              | Fix the setup                          |
+| `output_invalid`                      | The Agent's result does not match its contract               | Fix the Agent or contract              |
+| `authority_revoked`                   | The Environment, End User or deployment was turned off       | Do not retry                           |
+| `step_failed`                         | Another step error                                           | Open the run in Linea                  |
+| `internal_error`                      | A fault in Linea                                             | Contact support with the run ID        |
+| `execution_failed`                    | No code was recorded                                         | Open the run in Linea                  |
+
+A retry is a new run, which repeats any write the failed run already made.
+
+`approval` is the pending Approval Request of the run, or else the newest one,
+with its `status`, `outcome` and `reason`. A rejection does not always fail a
+run: an Approval step carries on with `approved: false`, so read
+`approval.outcome` as well as `status`.
+
+`error.failedStep` and `approval` are sent to an Environment key. An End User gets
+only the `code` and `message`. Runs listed with a workspace key
+(`linea.executions`) report the step's own message instead of a code.
+
 ### List executions with cursor pagination
 
 Executions come newest first unless you pass `sort` (`workflow`, `status`,

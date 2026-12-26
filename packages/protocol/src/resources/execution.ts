@@ -1,7 +1,12 @@
 import { z } from "zod"
+import { executionErrorCodes } from "../errors/execution-error-code"
 import { jsonValueSchema } from "../shared/json-value"
 import type { JsonValue } from "../shared/json-value"
 import { timestampSchema } from "../shared/timestamp"
+import {
+  approvalDecisionSchema,
+  approvalRequestSchema,
+} from "./approval-request"
 import { publicRuntimeIdSchema } from "./conversation"
 
 /** Largest serialised Execution input: 64 KiB. */
@@ -125,6 +130,30 @@ export const startEndUserExecutionSchema = z.strictObject({
   input: executionInputSchema,
 })
 
+// A string, not an enum: an installed SDK would refuse a code added after it shipped.
+const executionErrorSchema = z.strictObject({
+  code: z
+    .string()
+    .min(1)
+    .meta({
+      description: "A later release can add codes.",
+      "x-linea-known-values": [...executionErrorCodes],
+    }),
+  message: z.string().min(1),
+  failedStep: z
+    .strictObject({ id: z.string().min(1), type: z.string().min(1) })
+    .optional(),
+})
+
+const executionApprovalSchema = z.strictObject({
+  id: publicRuntimeIdSchema,
+  status: approvalRequestSchema.shape.status,
+  outcome: approvalDecisionSchema.shape.outcome.nullable(),
+  reason: approvalDecisionSchema.shape.reason.nullable(),
+  requestedAt: timestampSchema,
+  decidedAt: timestampSchema.nullable(),
+})
+
 const executionFields = {
   id: publicRuntimeIdSchema,
   environmentId: publicRuntimeIdSchema,
@@ -132,9 +161,8 @@ const executionFields = {
   conversationId: publicRuntimeIdSchema.nullable(),
   status: executionStatusSchema,
   output: jsonValueSchema.nullable(),
-  error: z
-    .strictObject({ code: z.string().min(1), message: z.string().min(1) })
-    .nullable(),
+  error: executionErrorSchema.nullable(),
+  approval: executionApprovalSchema.nullable().optional(),
   createdAt: timestampSchema,
   startedAt: timestampSchema.nullable(),
   completedAt: timestampSchema.nullable(),
@@ -170,7 +198,13 @@ export type StartEnvironmentExecution = z.infer<
  */
 export type StartEndUserExecution = z.infer<typeof startEndUserExecutionSchema>
 /**
- * One run of a Workflow. Poll it until `status` is `succeeded`, `failed` or
- * `cancelled`; `paused` means it is waiting.
+ * One run of a Workflow or an Agent. Poll it until `status` is `succeeded`,
+ * `failed` or `cancelled`; `paused` means it is waiting.
+ *
+ * A failed run's `error.code` is an `ExecutionErrorCode`, and
+ * `error.failedStep` names the step that failed. `approval` is the pending
+ * Approval Request, or else the newest one, with its outcome. A rejection does
+ * not always fail the run, so read `approval.outcome` too. An Environment key
+ * gets `failedStep` and `approval`; an End User does not.
  */
 export type Execution = z.infer<typeof executionSchema>

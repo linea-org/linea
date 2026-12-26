@@ -15,6 +15,13 @@ describe("public SDK surface", () => {
     expect(envelope).toBeNull()
   })
 
+  it("exports the Execution error codes from every entry point", () => {
+    for (const entry of [sdk, server, user]) {
+      expect(entry.executionErrorCodes).toContain("approval_rejected")
+      expect(entry.isExecutionErrorCode("later_code")).toBe(false)
+    }
+  })
+
   it("exports the error base class from every entry point", () => {
     expect(sdk.LineaError).toBe(server.LineaError)
     expect(user.LineaError).toBe(sdk.LineaError)
