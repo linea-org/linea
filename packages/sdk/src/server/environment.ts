@@ -345,7 +345,8 @@ export class LineaEnvironment {
     assertServerRuntime("LineaEnvironment", options)
     const transport = new ServerTransport(
       resolveBaseUrl(options.baseUrl),
-      options.environmentKey.value
+      options.environmentKey.value,
+      options.fetch
     )
     this.subjects = new Subjects(options.environmentId, transport)
     this.conversations = new Conversations(options.environmentId, transport)

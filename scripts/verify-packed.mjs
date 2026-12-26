@@ -36,6 +36,7 @@ const packages = [
       "./user": ["LineaUser"],
       "./webhooks": ["verifyWebhook", "verifyWebhookSignature"],
       "./server": ["LineaOperator", "LineaEnvironment"],
+      "./testing": ["createFakeEnvironment"],
     },
   },
   {

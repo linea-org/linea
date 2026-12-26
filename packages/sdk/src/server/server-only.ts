@@ -3,6 +3,8 @@ export type ServerOnlyOptions = {
   /** Server clients hold a long-lived credential and refuse to be constructed in a browser. Set
    * this only for a local tool or test harness that really does run there. */
   dangerouslyAllowBrowser?: boolean
+  /** Sends every request instead of the global `fetch`, for a proxy, tracing or a test. */
+  fetch?: typeof fetch
 }
 
 function isBrowser(): boolean {

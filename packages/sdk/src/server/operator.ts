@@ -150,7 +150,8 @@ export class LineaOperator {
     const apiKey = workspaceKey(options.apiKey).value
     const transport = new ServerTransport(
       resolveBaseUrl(options.baseUrl),
-      apiKey
+      apiKey,
+      options.fetch
     )
     this.connections = new Connections(options.environmentId, transport)
     this.auditEvents = new AuditEvents(options.environmentId, transport)
