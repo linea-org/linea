@@ -227,8 +227,10 @@ export type StartEndUserExecution = z.infer<typeof startEndUserExecutionSchema>
  * `approval.status`, `outcome` and `reason` are strings, as a later release can
  * add values. Match the ones you handle and treat any other as not approved.
  *
- * While a workspace member can still decide the request, `approval.reviewUrl`
- * links to the Linea page where they do. Treat the URL as opaque.
- * `approval.expiresAt` is when the request expires, or `null` if it never does.
+ * While a pending request can be decided in Linea, `approval.reviewUrl` links
+ * to the page where it is: for a workspace member, or, once the Environment
+ * allows Linea's web address, for whoever decides a connector write. Treat the
+ * URL as opaque. `approval.expiresAt` is when the request expires, or `null`
+ * if it never does.
  */
 export type Execution = z.infer<typeof executionSchema>
