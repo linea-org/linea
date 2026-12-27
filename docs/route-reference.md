@@ -13414,7 +13414,7 @@ Replace the unpublished draft graph of a Workflow.
 - Authentication: workspace_key; scopes: workflows:write
 - Impact: `write_irreversible`
 - Method and path: `PUT /v1/workflows/{id}/draft`
-- Idempotency: The same graph can be saved again.
+- Idempotency: The same graph can be saved again. With expectedDraftUpdatedAt, a repeat answers 409 because the first save moved the draft.
 - Rate limits: No operation-specific limit; platform protections apply.
 - Pagination or event resumption: None.
 - Emitted events/webhooks: None.
@@ -13470,6 +13470,18 @@ Body:
 {
   "additionalProperties": false,
   "properties": {
+    "expectedDraftUpdatedAt": {
+      "anyOf": [
+        {
+          "format": "date-time",
+          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
     "graph": {
       "additionalProperties": {},
       "propertyNames": {

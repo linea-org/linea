@@ -664,7 +664,8 @@ export const operationMetadata = {
     impact: "write_irreversible",
     purpose: "Replace the unpublished draft graph of a Workflow.",
     caller: workspaceCaller,
-    idempotency: "The same graph can be saved again.",
+    idempotency:
+      "The same graph can be saved again. With expectedDraftUpdatedAt, a repeat answers 409 because the first save moved the draft.",
     rateLimit: platformProtection,
     pagination: none,
     events: none,
