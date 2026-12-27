@@ -386,13 +386,11 @@ only the `code` and `message`. Runs listed with a workspace key
 
 ### Hand an approval to a person
 
-Some Approval Requests are decided by a member of your Linea workspace: those of
-an Approval step, and of an AI step's write and MCP tools. While one is pending,
-`approval.reviewUrl` links to the page in Linea where the member decides it, and
-`approval.expiresAt` is when it expires, or `null` if it never does. Send the
-link to the person who should decide. The `approval_request.created`
-[webhook](#webhooks) carries the same `reviewUrl`, so you do not have to poll
-for it.
+While an Approval Request is pending, `approval.reviewUrl` links to a page in
+Linea where it is decided, and `approval.expiresAt` is when it expires, or
+`null` if it never does. Send the link to the person who should decide. The
+`approval_request.created` [webhook](#webhooks) carries the same `reviewUrl`, so
+you do not have to poll for it.
 
 ```ts
 const { approval } = await production.executions.get(started.id)
@@ -401,14 +399,37 @@ if (approval?.status === "pending" && approval.reviewUrl) {
 }
 ```
 
+Who signs in on that page depends on who decides the request:
+
+- A member of your Linea workspace decides those of an Approval step, and of an
+  AI step's write and MCP tools. They sign in to Linea.
+- The End User, or an assigned reviewer of a shared Connection, decides a
+  connector write. They sign in with your identity provider and need no Linea
+  account.
+
 The link grants nothing by itself, and your key cannot decide with it. Linea asks
 whoever opens it to sign in and checks that they may decide the request, so
 forwarding the link gives nobody a right they did not have. Treat the URL as
 opaque.
 
-An Approval Request that an End User decides, such as a connector write, has no
-`reviewUrl`. Show it to the End User with
-[`LineaUser`](#end-user-client) instead.
+#### Turn on links for connector writes
+
+A connector write has a `reviewUrl` only when its Environment allows the address
+of your Linea dashboard, such as `https://linea.example.com`:
+
+1. Add the address to the Environment's allowed browser origins and allowed
+   redirect origins.
+2. At your identity provider, register
+   `https://linea.example.com/review/callback` as a redirect URI of the
+   Environment's client.
+
+Without a link, or alongside it, you can show the request to the End User with
+[`LineaUser`](#end-user-client).
+
+A connector write request expires after 15 minutes unless you give the
+Environment longer, up to 24 hours. The action runs as it was shown, so with a
+longer window an email or a new issue approved hours later is sent as it was
+written.
 
 ### List executions with cursor pagination
 
