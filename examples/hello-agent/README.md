@@ -14,10 +14,9 @@ A deployed Agent and an Environment key:
    `subjects:provision`, `executions:start` and `executions:read`.
 3. Copy the Environment ID and the Agent ID from the Linea UI.
 
-The Environment must also have its identity trust settings saved. Linea runs
-every backend Execution for an External Subject, and it refuses to create one in
-an Environment with no OIDC issuer. This example signs nobody in and you write no
-identity provider code, but without those settings it fails with
+A Development Environment needs no identity trust settings and no identity
+provider. A Production Environment does: until its identity trust settings are
+saved, this example fails there with
 `This Environment has no OIDC issuer configured`.
 
 ## Run
