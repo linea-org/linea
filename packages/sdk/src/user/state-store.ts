@@ -82,16 +82,15 @@ function isStoredUserSession(value: unknown): value is StoredUserSession {
 
 function parseStoredUserState(value: unknown): StoredUserState | undefined {
   if (!isObject(value)) return undefined
-  const authorization = "authorization" in value ? value.authorization : null
-  const session = "session" in value ? value.session : null
-  if (authorization !== null && !isAuthorizationState(authorization)) {
+  // JSON storage holds null for an absent half, IndexedDB holds undefined.
+  const authorization =
+    ("authorization" in value ? value.authorization : null) ?? undefined
+  const session = ("session" in value ? value.session : null) ?? undefined
+  if (authorization !== undefined && !isAuthorizationState(authorization)) {
     return undefined
   }
-  if (session !== null && !isStoredUserSession(session)) return undefined
-  return {
-    authorization: authorization ?? undefined,
-    session: session ?? undefined,
-  }
+  if (session !== undefined && !isStoredUserSession(session)) return undefined
+  return { authorization, session }
 }
 
 // Without IndexedDB or injected storage the runtime has nowhere to keep one user's state apart
