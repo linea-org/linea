@@ -1,0 +1,33 @@
+{
+  "name": "@linealabs/cli",
+  "version": "0.0.0",
+  "private": true,
+  "description": "The linea command: start a local Linea and run Workflows from a terminal.",
+  "license": "Apache-2.0",
+  "type": "module",
+  "engines": {
+    "node": ">=20"
+  },
+  "bin": {
+    "linea": "./dist/bin.js"
+  },
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "tsup",
+    "lint": "oxlint --type-aware",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "devDependencies": {
+    "@linealabs/config": "workspace:*",
+    "@linealabs/sdk": "workspace:*",
+    "@types/node": "26",
+    "oxlint": "^1.99.0",
+    "oxlint-tsgolint": "^7.1.2000",
+    "tsup": "^9.0.0",
+    "typescript": "^7.1.2",
+    "vitest": "^5.1.2"
+  }
+}

@@ -185,6 +185,33 @@ importers:
         specifier: ^7.1.2
         version: 7.1.2
 
+  packages/cli:
+    devDependencies:
+      '@linealabs/config':
+        specifier: workspace:*
+        version: link:../config
+      '@linealabs/sdk':
+        specifier: workspace:*
+        version: link:../sdk
+      '@types/node':
+        specifier: '26'
+        version: 26.6.12
+      oxlint:
+        specifier: ^1.99.0
+        version: 1.99.0(oxlint-tsgolint@7.1.2000)
+      oxlint-tsgolint:
+        specifier: ^7.1.2000
+        version: 7.1.2000
+      tsup:
+        specifier: ^9.0.0
+        version: 9.0.0(patch_hash=ef1b34d1652f54adf968bc8d31c59e39339ae5a3f6614ecab2d73ae11e5318b6)(jiti@2.7.0)(postcss@8.5.23)(tsx@4.23.15)(typescript@7.1.2)(yaml@2.9.1)
+      typescript:
+        specifier: ^7.1.2
+        version: 7.1.2
+      vitest:
+        specifier: ^5.1.2
+        version: 5.1.2(@types/node@26.6.12)(jsdom@31.3.0)(msw@3.0.13(@types/node@26.6.12)(graphql@16.15.0)(typescript@7.1.2)(vite@8.3.8(@types/node@26.6.12)(esbuild@0.28.1)(jiti@2.7.0)(terser@5.51.2)(tsx@4.23.15)(yaml@2.9.1)))(vite@8.3.8(@types/node@26.6.12)(esbuild@0.28.1)(jiti@2.7.0)(terser@5.51.2)(tsx@4.23.15)(yaml@2.9.1))
+
   packages/config:
     dependencies:
       '@typescript/typescript6':
