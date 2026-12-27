@@ -73,6 +73,18 @@ describe.each(roots)("outcome fields of %s runs", (_, root) => {
     expect(executionSchema.parse(later).error?.code).toBe("later_code")
   })
 
+  it.each(["status", "outcome", "reason"])(
+    "parses an approval %s added after this version",
+    (field) => {
+      const later = {
+        ...run,
+        ...root,
+        approval: { ...approval, [field]: "later_value" },
+      }
+      expect(executionSchema.parse(later)).toEqual(later)
+    }
+  )
+
   it("refuses fields the protocol does not list", () => {
     expect(
       executionSchema.safeParse({

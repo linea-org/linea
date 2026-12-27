@@ -4210,8 +4210,13 @@
                                 "outcome": {
                                   "anyOf": [
                                     {
-                                      "enum": ["approved", "rejected"],
-                                      "type": "string"
+                                      "description": "A later release can add values.",
+                                      "minLength": 1,
+                                      "type": "string",
+                                      "x-linea-known-values": [
+                                        "approved",
+                                        "rejected"
+                                      ]
                                     },
                                     {
                                       "type": "null"
@@ -4221,8 +4226,13 @@
                                 "reason": {
                                   "anyOf": [
                                     {
-                                      "enum": ["human", "timeout"],
-                                      "type": "string"
+                                      "description": "A later release can add values.",
+                                      "minLength": 1,
+                                      "type": "string",
+                                      "x-linea-known-values": [
+                                        "human",
+                                        "timeout"
+                                      ]
                                     },
                                     {
                                       "type": "null"
@@ -4235,8 +4245,14 @@
                                   "type": "string"
                                 },
                                 "status": {
-                                  "enum": ["pending", "decided", "cancelled"],
-                                  "type": "string"
+                                  "description": "A later release can add values.",
+                                  "minLength": 1,
+                                  "type": "string",
+                                  "x-linea-known-values": [
+                                    "pending",
+                                    "decided",
+                                    "cancelled"
+                                  ]
                                 }
                               },
                               "required": [
@@ -4441,8 +4457,13 @@
                                 "outcome": {
                                   "anyOf": [
                                     {
-                                      "enum": ["approved", "rejected"],
-                                      "type": "string"
+                                      "description": "A later release can add values.",
+                                      "minLength": 1,
+                                      "type": "string",
+                                      "x-linea-known-values": [
+                                        "approved",
+                                        "rejected"
+                                      ]
                                     },
                                     {
                                       "type": "null"
@@ -4452,8 +4473,13 @@
                                 "reason": {
                                   "anyOf": [
                                     {
-                                      "enum": ["human", "timeout"],
-                                      "type": "string"
+                                      "description": "A later release can add values.",
+                                      "minLength": 1,
+                                      "type": "string",
+                                      "x-linea-known-values": [
+                                        "human",
+                                        "timeout"
+                                      ]
                                     },
                                     {
                                       "type": "null"
@@ -4466,8 +4492,14 @@
                                   "type": "string"
                                 },
                                 "status": {
-                                  "enum": ["pending", "decided", "cancelled"],
-                                  "type": "string"
+                                  "description": "A later release can add values.",
+                                  "minLength": 1,
+                                  "type": "string",
+                                  "x-linea-known-values": [
+                                    "pending",
+                                    "decided",
+                                    "cancelled"
+                                  ]
                                 }
                               },
                               "required": [
@@ -6642,8 +6674,13 @@
                                 "outcome": {
                                   "anyOf": [
                                     {
-                                      "enum": ["approved", "rejected"],
-                                      "type": "string"
+                                      "description": "A later release can add values.",
+                                      "minLength": 1,
+                                      "type": "string",
+                                      "x-linea-known-values": [
+                                        "approved",
+                                        "rejected"
+                                      ]
                                     },
                                     {
                                       "type": "null"
@@ -6653,8 +6690,13 @@
                                 "reason": {
                                   "anyOf": [
                                     {
-                                      "enum": ["human", "timeout"],
-                                      "type": "string"
+                                      "description": "A later release can add values.",
+                                      "minLength": 1,
+                                      "type": "string",
+                                      "x-linea-known-values": [
+                                        "human",
+                                        "timeout"
+                                      ]
                                     },
                                     {
                                       "type": "null"
@@ -6667,8 +6709,14 @@
                                   "type": "string"
                                 },
                                 "status": {
-                                  "enum": ["pending", "decided", "cancelled"],
-                                  "type": "string"
+                                  "description": "A later release can add values.",
+                                  "minLength": 1,
+                                  "type": "string",
+                                  "x-linea-known-values": [
+                                    "pending",
+                                    "decided",
+                                    "cancelled"
+                                  ]
                                 }
                               },
                               "required": [
@@ -6873,8 +6921,13 @@
                                 "outcome": {
                                   "anyOf": [
                                     {
-                                      "enum": ["approved", "rejected"],
-                                      "type": "string"
+                                      "description": "A later release can add values.",
+                                      "minLength": 1,
+                                      "type": "string",
+                                      "x-linea-known-values": [
+                                        "approved",
+                                        "rejected"
+                                      ]
                                     },
                                     {
                                       "type": "null"
@@ -6884,8 +6937,13 @@
                                 "reason": {
                                   "anyOf": [
                                     {
-                                      "enum": ["human", "timeout"],
-                                      "type": "string"
+                                      "description": "A later release can add values.",
+                                      "minLength": 1,
+                                      "type": "string",
+                                      "x-linea-known-values": [
+                                        "human",
+                                        "timeout"
+                                      ]
                                     },
                                     {
                                       "type": "null"
@@ -6898,8 +6956,14 @@
                                   "type": "string"
                                 },
                                 "status": {
-                                  "enum": ["pending", "decided", "cancelled"],
-                                  "type": "string"
+                                  "description": "A later release can add values.",
+                                  "minLength": 1,
+                                  "type": "string",
+                                  "x-linea-known-values": [
+                                    "pending",
+                                    "decided",
+                                    "cancelled"
+                                  ]
                                 }
                               },
                               "required": [
@@ -7271,8 +7335,13 @@
                                 "outcome": {
                                   "anyOf": [
                                     {
-                                      "enum": ["approved", "rejected"],
-                                      "type": "string"
+                                      "description": "A later release can add values.",
+                                      "minLength": 1,
+                                      "type": "string",
+                                      "x-linea-known-values": [
+                                        "approved",
+                                        "rejected"
+                                      ]
                                     },
                                     {
                                       "type": "null"
@@ -7282,8 +7351,13 @@
                                 "reason": {
                                   "anyOf": [
                                     {
-                                      "enum": ["human", "timeout"],
-                                      "type": "string"
+                                      "description": "A later release can add values.",
+                                      "minLength": 1,
+                                      "type": "string",
+                                      "x-linea-known-values": [
+                                        "human",
+                                        "timeout"
+                                      ]
                                     },
                                     {
                                       "type": "null"
@@ -7296,8 +7370,14 @@
                                   "type": "string"
                                 },
                                 "status": {
-                                  "enum": ["pending", "decided", "cancelled"],
-                                  "type": "string"
+                                  "description": "A later release can add values.",
+                                  "minLength": 1,
+                                  "type": "string",
+                                  "x-linea-known-values": [
+                                    "pending",
+                                    "decided",
+                                    "cancelled"
+                                  ]
                                 }
                               },
                               "required": [
@@ -7502,8 +7582,13 @@
                                 "outcome": {
                                   "anyOf": [
                                     {
-                                      "enum": ["approved", "rejected"],
-                                      "type": "string"
+                                      "description": "A later release can add values.",
+                                      "minLength": 1,
+                                      "type": "string",
+                                      "x-linea-known-values": [
+                                        "approved",
+                                        "rejected"
+                                      ]
                                     },
                                     {
                                       "type": "null"
@@ -7513,8 +7598,13 @@
                                 "reason": {
                                   "anyOf": [
                                     {
-                                      "enum": ["human", "timeout"],
-                                      "type": "string"
+                                      "description": "A later release can add values.",
+                                      "minLength": 1,
+                                      "type": "string",
+                                      "x-linea-known-values": [
+                                        "human",
+                                        "timeout"
+                                      ]
                                     },
                                     {
                                       "type": "null"
@@ -7527,8 +7617,14 @@
                                   "type": "string"
                                 },
                                 "status": {
-                                  "enum": ["pending", "decided", "cancelled"],
-                                  "type": "string"
+                                  "description": "A later release can add values.",
+                                  "minLength": 1,
+                                  "type": "string",
+                                  "x-linea-known-values": [
+                                    "pending",
+                                    "decided",
+                                    "cancelled"
+                                  ]
                                 }
                               },
                               "required": [
@@ -16504,8 +16600,13 @@
                                 "outcome": {
                                   "anyOf": [
                                     {
-                                      "enum": ["approved", "rejected"],
-                                      "type": "string"
+                                      "description": "A later release can add values.",
+                                      "minLength": 1,
+                                      "type": "string",
+                                      "x-linea-known-values": [
+                                        "approved",
+                                        "rejected"
+                                      ]
                                     },
                                     {
                                       "type": "null"
@@ -16515,8 +16616,13 @@
                                 "reason": {
                                   "anyOf": [
                                     {
-                                      "enum": ["human", "timeout"],
-                                      "type": "string"
+                                      "description": "A later release can add values.",
+                                      "minLength": 1,
+                                      "type": "string",
+                                      "x-linea-known-values": [
+                                        "human",
+                                        "timeout"
+                                      ]
                                     },
                                     {
                                       "type": "null"
@@ -16529,8 +16635,14 @@
                                   "type": "string"
                                 },
                                 "status": {
-                                  "enum": ["pending", "decided", "cancelled"],
-                                  "type": "string"
+                                  "description": "A later release can add values.",
+                                  "minLength": 1,
+                                  "type": "string",
+                                  "x-linea-known-values": [
+                                    "pending",
+                                    "decided",
+                                    "cancelled"
+                                  ]
                                 }
                               },
                               "required": [
@@ -16735,8 +16847,13 @@
                                 "outcome": {
                                   "anyOf": [
                                     {
-                                      "enum": ["approved", "rejected"],
-                                      "type": "string"
+                                      "description": "A later release can add values.",
+                                      "minLength": 1,
+                                      "type": "string",
+                                      "x-linea-known-values": [
+                                        "approved",
+                                        "rejected"
+                                      ]
                                     },
                                     {
                                       "type": "null"
@@ -16746,8 +16863,13 @@
                                 "reason": {
                                   "anyOf": [
                                     {
-                                      "enum": ["human", "timeout"],
-                                      "type": "string"
+                                      "description": "A later release can add values.",
+                                      "minLength": 1,
+                                      "type": "string",
+                                      "x-linea-known-values": [
+                                        "human",
+                                        "timeout"
+                                      ]
                                     },
                                     {
                                       "type": "null"
@@ -16760,8 +16882,14 @@
                                   "type": "string"
                                 },
                                 "status": {
-                                  "enum": ["pending", "decided", "cancelled"],
-                                  "type": "string"
+                                  "description": "A later release can add values.",
+                                  "minLength": 1,
+                                  "type": "string",
+                                  "x-linea-known-values": [
+                                    "pending",
+                                    "decided",
+                                    "cancelled"
+                                  ]
                                 }
                               },
                               "required": [
@@ -17240,8 +17368,13 @@
                                 "outcome": {
                                   "anyOf": [
                                     {
-                                      "enum": ["approved", "rejected"],
-                                      "type": "string"
+                                      "description": "A later release can add values.",
+                                      "minLength": 1,
+                                      "type": "string",
+                                      "x-linea-known-values": [
+                                        "approved",
+                                        "rejected"
+                                      ]
                                     },
                                     {
                                       "type": "null"
@@ -17251,8 +17384,13 @@
                                 "reason": {
                                   "anyOf": [
                                     {
-                                      "enum": ["human", "timeout"],
-                                      "type": "string"
+                                      "description": "A later release can add values.",
+                                      "minLength": 1,
+                                      "type": "string",
+                                      "x-linea-known-values": [
+                                        "human",
+                                        "timeout"
+                                      ]
                                     },
                                     {
                                       "type": "null"
@@ -17265,8 +17403,14 @@
                                   "type": "string"
                                 },
                                 "status": {
-                                  "enum": ["pending", "decided", "cancelled"],
-                                  "type": "string"
+                                  "description": "A later release can add values.",
+                                  "minLength": 1,
+                                  "type": "string",
+                                  "x-linea-known-values": [
+                                    "pending",
+                                    "decided",
+                                    "cancelled"
+                                  ]
                                 }
                               },
                               "required": [
@@ -17471,8 +17615,13 @@
                                 "outcome": {
                                   "anyOf": [
                                     {
-                                      "enum": ["approved", "rejected"],
-                                      "type": "string"
+                                      "description": "A later release can add values.",
+                                      "minLength": 1,
+                                      "type": "string",
+                                      "x-linea-known-values": [
+                                        "approved",
+                                        "rejected"
+                                      ]
                                     },
                                     {
                                       "type": "null"
@@ -17482,8 +17631,13 @@
                                 "reason": {
                                   "anyOf": [
                                     {
-                                      "enum": ["human", "timeout"],
-                                      "type": "string"
+                                      "description": "A later release can add values.",
+                                      "minLength": 1,
+                                      "type": "string",
+                                      "x-linea-known-values": [
+                                        "human",
+                                        "timeout"
+                                      ]
                                     },
                                     {
                                       "type": "null"
@@ -17496,8 +17650,14 @@
                                   "type": "string"
                                 },
                                 "status": {
-                                  "enum": ["pending", "decided", "cancelled"],
-                                  "type": "string"
+                                  "description": "A later release can add values.",
+                                  "minLength": 1,
+                                  "type": "string",
+                                  "x-linea-known-values": [
+                                    "pending",
+                                    "decided",
+                                    "cancelled"
+                                  ]
                                 }
                               },
                               "required": [
