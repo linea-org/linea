@@ -49,6 +49,7 @@ packages needs no account and no network access to Linea.
 
 | Folder                                        | What is in it                                                       |
 | --------------------------------------------- | ------------------------------------------------------------------- |
+| [`packages/cli`](../packages/cli)             | The `linea` command, not published yet                              |
 | [`packages/sdk`](../packages/sdk)             | `@linealabs/sdk`: server, browser and native clients, webhooks      |
 | [`packages/sdk-react`](../packages/sdk-react) | `@linealabs/sdk-react`: React hooks, components, CopilotKit adapter |
 | [`packages/protocol`](../packages/protocol)   | Schemas and operations of the public `/v1` API                      |

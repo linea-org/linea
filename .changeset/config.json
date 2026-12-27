@@ -8,6 +8,7 @@
   "baseBranch": "main",
   "updateInternalDependencies": "patch",
   "ignore": [
+    "@linealabs/cli",
     "@linealabs/config",
     "linea-company-app-example",
     "linea-hello-agent-example",
