@@ -136,6 +136,33 @@ describe("Linea", () => {
         body: JSON.stringify({ graph }),
       })
     })
+    it("sends the draft version it is given, including no draft yet", async () => {
+      const fetchSpy = vi
+        .spyOn(globalThis, "fetch")
+        .mockImplementation(() => Promise.resolve(jsonResponse(workflow)))
+      for (const expectedDraftUpdatedAt of ["2026-09-05T00:00:00.000Z", null]) {
+        await client().workflows.replaceDraft("wf-1", graph, {
+          expectedDraftUpdatedAt,
+        })
+        expect(lastCall(fetchSpy).body).toBe(
+          JSON.stringify({ graph, expectedDraftUpdatedAt })
+        )
+      }
+    })
+    it("throws a 409 when the draft was saved since", async () => {
+      const message =
+        "This Workflow's draft was saved by someone else or in another tab"
+      vi.spyOn(globalThis, "fetch").mockResolvedValue(
+        jsonResponse({ statusCode: 409, message, error: "Conflict" }, 409)
+      )
+      const failure = await client()
+        .workflows.replaceDraft("wf-1", graph, {
+          expectedDraftUpdatedAt: "2026-09-05T00:00:00.000Z",
+        })
+        .catch((error: unknown) => error)
+      expect(failure).toBeInstanceOf(LineaApiError)
+      expect(failure).toMatchObject({ status: 409, message })
+    })
     it("reads workflows and their versions", async () => {
       const fetchSpy = vi
         .spyOn(globalThis, "fetch")

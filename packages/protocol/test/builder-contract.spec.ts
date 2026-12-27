@@ -1,6 +1,7 @@
 import { z } from "zod"
 import { describe, expect, expectTypeOf, it } from "vitest"
 import openapi from "../../../docs/openapi.json"
+import { replaceWorkflowDraftOperation } from "../src/operations/workflows"
 import { operationRegistry } from "../src/registry"
 import { workflowGraphSchema, type WorkflowGraph } from "../src/resources"
 
@@ -73,6 +74,23 @@ describe("builder contract", () => {
         "workspaceId"
       )
     }
+  })
+
+  it("takes an optional, nullable draft version on a draft save", () => {
+    const body = replaceWorkflowDraftOperation.request.body
+    for (const version of [
+      {},
+      { expectedDraftUpdatedAt: null },
+      { expectedDraftUpdatedAt: "2026-09-05T00:00:00.000Z" },
+    ]) {
+      expect(body.parse({ graph: {}, ...version })).toEqual({
+        graph: {},
+        ...version,
+      })
+    }
+    expect(
+      body.safeParse({ graph: {}, expectedDraftUpdatedAt: "yesterday" }).success
+    ).toBe(false)
   })
 
   it("keeps the workflow graph schema in step with its type", () => {

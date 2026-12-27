@@ -28,6 +28,14 @@ export type UpdateWorkflow = {
   description?: string
 }
 
+/** Options for `workflows.replaceDraft` on {@link Linea}. */
+export type ReplaceWorkflowDraftOptions = {
+  /** The `draftUpdatedAt` of the Workflow your graph is based on, or `null` if it had no draft.
+   * A draft saved since is left alone and the call throws a `LineaApiError` with `status` 409.
+   * Leave it out to replace the draft whatever is stored. */
+  expectedDraftUpdatedAt?: string | null
+}
+
 /**
  * A graph to save as a new {@link WorkflowVersion}, with an optional message.
  */

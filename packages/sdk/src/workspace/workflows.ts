@@ -1,6 +1,7 @@
 import type {
   CreateWorkflow,
   CreateWorkflowVersion,
+  ReplaceWorkflowDraftOptions,
   UpdateWorkflow,
   Workflow,
   WorkflowVersion,
@@ -60,16 +61,18 @@ export class Workflows {
   }
 
   /** Saves the unpublished working copy the builder opens, which may be incomplete; runs keep
-   * using the published version. */
+   * using the published version. Pass `expectedDraftUpdatedAt` to be refused instead of
+   * overwriting a draft someone saved since you read it. */
   replaceDraft(
     workflowId: string,
     graph: Record<string, unknown>,
-    options: RequestOptions = {}
+    options: ReplaceWorkflowDraftOptions & RequestOptions = {}
   ): Promise<Workflow> {
+    const { expectedDraftUpdatedAt, ...request } = options
     return this.send(replaceWorkflowDraftOperation, {
       path: { id: workflowId },
-      body: { graph },
-      ...options,
+      body: { graph, expectedDraftUpdatedAt },
+      ...request,
     })
   }
 

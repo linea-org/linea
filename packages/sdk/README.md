@@ -228,6 +228,22 @@ const version = await linea.workflows.createVersion(workflow.id, {
 Publishing a version and binding it to an Environment are dashboard-only.
 Both require a signed-in workspace admin, not an API key.
 
+`replaceDraft` replaces whatever draft is stored, including one a teammate is
+editing in the builder. To be refused instead, send the `draftUpdatedAt` your
+graph is based on (`null` if the Workflow had no draft):
+
+```ts
+const current = await linea.workflows.get(workflow.id)
+try {
+  await linea.workflows.replaceDraft(current.id, nextGraph, {
+    expectedDraftUpdatedAt: current.draftUpdatedAt,
+  })
+} catch (error) {
+  if (!(error instanceof LineaApiError) || error.status !== 409) throw error
+  // Saved by someone else since the read: read it again before deciding.
+}
+```
+
 ### Run a Workflow and wait for the result
 
 ```ts

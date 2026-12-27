@@ -34,7 +34,10 @@ const updateWorkflowBodySchema = z.strictObject({
   description: descriptionSchema.optional(),
   archived: z.boolean().optional(),
 })
-const replaceDraftBodySchema = z.strictObject({ graph: draftGraphSchema })
+const replaceDraftBodySchema = z.strictObject({
+  graph: draftGraphSchema,
+  expectedDraftUpdatedAt: z.iso.datetime().nullable().optional(),
+})
 const createVersionBodySchema = z.strictObject({
   graph: workflowGraphSchema,
   message: z.string().max(500).optional(),
@@ -148,6 +151,10 @@ export const updateWorkflowOperation = {
  *
  * Needs a workspace API key with the `workflows:write` scope. In the SDK:
  * `workflows.replaceDraft` on `Linea`.
+ *
+ * With `expectedDraftUpdatedAt` (the `draftUpdatedAt` the graph is based on, or
+ * `null` for no draft yet), a draft saved since is left alone and the call
+ * answers 409. Without it, the draft is replaced.
  */
 export const replaceWorkflowDraftOperation = {
   operationId: "replaceWorkflowDraft",
