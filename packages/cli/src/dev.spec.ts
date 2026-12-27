@@ -1,4 +1,4 @@
-import { existsSync, readFileSync, statSync } from "node:fs"
+import { existsSync, readFileSync, statSync, writeFileSync } from "node:fs"
 import { dirname } from "node:path"
 import { describe, expect, it } from "vitest"
 import type { DockerOptions } from "./docker.js"
@@ -21,7 +21,11 @@ const SEEDED = JSON.stringify({
 })
 
 /** A `docker` that records its calls. `fails` names the words of the commands that exit 1. */
-function fakeDocker({ fails = [] as string[], running = "" } = {}) {
+function fakeDocker({
+  fails = [] as string[],
+  running = "",
+  seeds = SEEDED,
+} = {}) {
   const calls: { args: string[]; options?: DockerOptions }[] = []
   const docker = (args: string[], options?: DockerOptions) => {
     calls.push({ args, options })
@@ -32,7 +36,7 @@ function fakeDocker({ fails = [] as string[], running = "" } = {}) {
     // No database volume unless a test says otherwise.
     if (line.startsWith("volume inspect")) return { status: 1, stdout: "" }
     if (line.includes(" ps ")) return { status: 0, stdout: running }
-    if (line.includes(" exec ")) return { status: 0, stdout: SEEDED }
+    if (line.includes(" exec ")) return { status: 0, stdout: seeds }
     return { status: 0, stdout: "" }
   }
   const composed = () =>
@@ -160,6 +164,19 @@ describe("linea dev", () => {
     expect(err.join()).toContain(message)
   })
 
+  it.each([`a warning\n${SEEDED}`, "{}", '{"apiKey":{"rawKey":"lin_x"}}'])(
+    "saves no key and repeats nothing of unexpected seed output",
+    async (seeds) => {
+      const { context, err, platform } = setup({ seeds })
+
+      expect(await main(context, ["dev", "--platform", platform])).toBe(2)
+
+      expect(err.join()).toContain("seed script did not print")
+      expect(err.join()).not.toContain("lin_")
+      expect(readState(context.home)?.seeded).toBeUndefined()
+    }
+  )
+
   it("shows the logs when the stack does not start", async () => {
     const { context, docker, platform } = setup({
       fails: ["up --detach --wait"],
@@ -270,10 +287,20 @@ describe("linea dev stop and reset", () => {
     expect(existsSync(statePath(context.home))).toBe(true)
   })
 
+  it("stops past a damaged state file when given the platform clone", async () => {
+    const { context, docker, platform } = setup()
+    saved(context.home, platform)
+    writeFileSync(statePath(context.home), "{")
+
+    expect(await main(context, ["dev", "stop", "--platform", platform])).toBe(0)
+
+    expect(docker.composed()).toEqual(["down"])
+    expect(readFileSync(statePath(context.home), "utf8")).toBe("{")
+  })
+
   it("resets past a damaged state file", async () => {
     const { context, docker, platform } = setup()
     saved(context.home, platform)
-    const { writeFileSync } = await import("node:fs")
     writeFileSync(statePath(context.home), "{")
 
     expect(await main(context, ["dev", "stop"])).toBe(2)

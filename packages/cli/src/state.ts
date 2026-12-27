@@ -79,7 +79,7 @@ export function readState(home: string): State | undefined {
   }
   if (isState(parsed)) return parsed
   throw new CliError(
-    `${path} is damaged. Delete the local data with "linea dev reset --platform <path>".`
+    `${path} is damaged. Restore it, stop the stack with "linea dev stop --platform <path>", or delete the local data with "linea dev reset --platform <path>".`
   )
 }
 

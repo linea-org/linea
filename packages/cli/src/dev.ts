@@ -127,6 +127,29 @@ type SeedOutput = {
   signIn: { email: string; password: string }
 }
 
+// The message repeats none of the output, which holds the new key.
+function readSeed(output: string): Seeded {
+  try {
+    const result = JSON.parse(output) as SeedOutput
+    const seeded = {
+      apiKey: result.apiKey.rawKey,
+      workflowId: result.workflow.id,
+      workflowSlug: result.workflow.slug,
+      workspaceSlug: result.workspace.slug,
+      email: result.signIn.email,
+      password: result.signIn.password,
+    }
+    if (Object.values(seeded).every((value) => typeof value === "string")) {
+      return seeded
+    }
+  } catch {
+    // Not JSON, or not the expected shape: reported below.
+  }
+  throw new CliError(
+    "The seed script did not print the JSON object expected of it, so no key was saved. Check that the platform clone is on a recent main, then run linea dev again."
+  )
+}
+
 // Seeding revokes the previous seed key, so a key that still works is kept.
 async function seed(context: Context, state: State): Promise<Seeded> {
   if (state.seeded && (await keyStillWorks(context, state.seeded))) {
@@ -138,15 +161,7 @@ async function seed(context: Context, state: State): Promise<Seeded> {
     ["exec", "-T", "api", "node", "dist/scripts/dev-seed.js", "--json"],
     { output: "capture" }
   )
-  const result = JSON.parse(output) as SeedOutput
-  const seeded = {
-    apiKey: result.apiKey.rawKey,
-    workflowId: result.workflow.id,
-    workflowSlug: result.workflow.slug,
-    workspaceSlug: result.workspace.slug,
-    email: result.signIn.email,
-    password: result.signIn.password,
-  }
+  const seeded = readSeed(output)
   writeState(context.home, { ...state, seeded })
   return seeded
 }
@@ -221,8 +236,21 @@ function platformFor(
   return platform
 }
 
+/** A damaged state file does not stop a command that was told where the platform clone is. */
+function stateFor(
+  context: Context,
+  platformOption: string | undefined
+): State | undefined {
+  try {
+    return readState(context.home)
+  } catch (error) {
+    if (platformOption && error instanceof CliError) return undefined
+    throw error
+  }
+}
+
 export function stop(context: Context, platformOption?: string) {
-  const state = readState(context.home)
+  const state = stateFor(context, platformOption)
   const platform = platformFor(context, state, platformOption)
   assertDocker(context.docker)
   composeOrFail(context, { ...state, platform }, ["down"])
@@ -232,12 +260,7 @@ export async function reset(
   context: Context,
   { platform: platformOption, yes }: { platform?: string; yes?: boolean }
 ) {
-  let state: State | undefined
-  try {
-    state = readState(context.home)
-  } catch (error) {
-    if (!(error instanceof CliError)) throw error
-  }
+  const state = stateFor(context, platformOption)
   const platform = platformFor(context, state, platformOption)
   composeFile(platform)
   assertDocker(context.docker)
