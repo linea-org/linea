@@ -71,17 +71,18 @@ function composeOrFail(
 }
 
 async function assertPortsFree(context: Context, state: State) {
-  const running = composeOrFail(
+  const services = composeOrFail(
     context,
     state,
     ["ps", "--services", "--status", "running"],
     { output: "capture" }
-  ).split("\n")
+  )
+  const running = new Set(services.split("\n"))
   for (const [service, port] of [
     ["api", 4100],
     ["web", 4101],
   ] as const) {
-    if (!running.includes(service) && (await context.portInUse(port))) {
+    if (!running.has(service) && (await context.portInUse(port))) {
       throw new CliError(
         `Port ${port} is already in use. Stop what is listening on it ("pnpm local stop" for a stack started that way) and try again.`
       )

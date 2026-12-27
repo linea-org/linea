@@ -35,7 +35,7 @@ async function command(context: Context, args: string[]): Promise<number> {
   }
   const [name, argument, ...extra] = positionals
   const takes = (...options: string[]) => {
-    const unknown = Object.keys(values).find((key) => !options.includes(key))
+    const unknown = Object.keys(values).some((key) => !options.includes(key))
     if (unknown || extra.length > 0) throw new CliError(USAGE)
   }
 

@@ -1,4 +1,8 @@
-import { spawnSync } from "node:child_process"
+import {
+  spawnSync,
+  type SpawnSyncOptionsWithStringEncoding,
+  type StdioOptions,
+} from "node:child_process"
 import { CliError } from "./context.js"
 
 export type DockerOptions = {
@@ -12,17 +16,19 @@ export type Docker = (
   options?: DockerOptions
 ) => { status: number; stdout: string }
 
+const STDIO: Record<NonNullable<DockerOptions["output"]>, StdioOptions> = {
+  show: "inherit",
+  capture: ["ignore", "pipe", "inherit"],
+  hide: "ignore",
+}
+
 export const systemDocker: Docker = (args, { env, output = "show" } = {}) => {
-  const result = spawnSync("docker", args, {
+  const options: SpawnSyncOptionsWithStringEncoding = {
     env,
     encoding: "utf8",
-    stdio:
-      output === "show"
-        ? "inherit"
-        : output === "hide"
-          ? "ignore"
-          : ["ignore", "pipe", "inherit"],
-  })
+    stdio: STDIO[output],
+  }
+  const result = spawnSync("docker", args, options) // NOSONAR: the user's own docker, from their PATH
   return { status: result.status ?? 1, stdout: result.stdout ?? "" }
 }
 

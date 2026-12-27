@@ -102,6 +102,23 @@ function waitingMessage(
 
 const finished = new Set(["succeeded", "failed", "cancelled"])
 
+/** Prints the steps whose status is not the one in `shown`, and records it there. */
+function printChanged(
+  detail: WorkspaceExecutionDetail,
+  shown: Map<string, string>,
+  log: (line: string) => void
+) {
+  for (const step of nodeSteps(detail)) {
+    if (shown.get(step.id) === step.status) continue
+    shown.set(step.id, step.status)
+    const name =
+      step.attempt > 1
+        ? `${step.nodeId} (attempt ${step.attempt})`
+        : step.nodeId
+    log(`  ${name.padEnd(12)} ${step.status}`)
+  }
+}
+
 /** The trace also records the runtime's own events, such as a resume, which are not steps. */
 const nodeSteps = ({ steps }: WorkspaceExecutionDetail) =>
   steps
@@ -119,15 +136,7 @@ async function follow(
   let waiting = ""
   for (;;) {
     const detail = await linea.executions.get(executionId, { signal })
-    for (const step of nodeSteps(detail)) {
-      if (shown.get(step.id) === step.status) continue
-      shown.set(step.id, step.status)
-      const name =
-        step.attempt > 1
-          ? `${step.nodeId} (attempt ${step.attempt})`
-          : step.nodeId
-      log(`  ${name.padEnd(12)} ${step.status}`)
-    }
+    printChanged(detail, shown, log)
     if (finished.has(detail.execution.status)) return detail
     const message =
       detail.execution.status === "paused"
@@ -145,15 +154,15 @@ function summarise(context: Context, detail: WorkspaceExecutionDetail) {
   if (execution.status === "failed") {
     const step = steps.find(({ id }) => id === execution.error?.stepId)
     const where = step?.nodeId ?? execution.error?.stepId
-    return context.out(
-      `Failed${where ? ` at ${where}` : ""}: ${execution.error?.message ?? "no reason recorded"}`
-    )
+    const at = where ? ` at ${where}` : ""
+    const reason = execution.error?.message ?? "no reason recorded"
+    return context.out(`Failed${at}: ${reason}`)
   }
   context.out("Succeeded")
   // The run detail has no output of its own: it is what the last step to succeed returned.
-  const last = nodeSteps(detail)
-    .filter(({ status }) => status === "succeeded")
-    .at(-1)
+  const last = nodeSteps(detail).findLast(
+    ({ status }) => status === "succeeded"
+  )
   if (last?.output) context.out(JSON.stringify(last.output, null, 2))
 }
 
