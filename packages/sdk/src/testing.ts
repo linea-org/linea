@@ -226,6 +226,7 @@ export function createFakeEnvironment(
       ...runData(run),
       approvalRequestId: approval.id,
       status: approval.status,
+      ...(approval.reviewUrl ? { reviewUrl: approval.reviewUrl } : {}),
     }
   }
 
@@ -266,6 +267,7 @@ export function createFakeEnvironment(
         outcome,
         reason: "human",
         decidedAt: now(),
+        reviewUrl: undefined,
       },
     }
     emit("approval_request.decided", {
@@ -401,16 +403,19 @@ export function createFakeEnvironment(
         }
         runs.set(queued.id, run)
         if (outcome.status === "paused") {
+          const approvalId = crypto.randomUUID()
           run.execution = {
             ...run.execution,
             status: "paused",
             approval: {
-              id: crypto.randomUUID(),
+              id: approvalId,
               status: "pending",
               outcome: null,
               reason: null,
               requestedAt: createdAt,
               decidedAt: null,
+              expiresAt: null,
+              reviewUrl: `https://linea.invalid/review/${approvalId}`,
             },
           }
           emit("approval_request.created", approvalData(run))
@@ -444,7 +449,11 @@ export function createFakeEnvironment(
         if (status === "paused" && approval) {
           run.execution = {
             ...run.execution,
-            approval: { ...approval, status: "cancelled" },
+            approval: {
+              ...approval,
+              status: "cancelled",
+              reviewUrl: undefined,
+            },
           }
           emit("approval_request.cancelled", approvalData(run))
         }

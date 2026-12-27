@@ -3,6 +3,7 @@ import {
   executionErrorCodes,
   executionSchema,
   isExecutionErrorCode,
+  webhookEnvelopeSchema,
 } from "../src"
 
 const id = "3f0c1c52-7f0a-4c8e-9a8b-0d3a3f1b2c4d"
@@ -85,6 +86,38 @@ describe.each(roots)("outcome fields of %s runs", (_, root) => {
     }
   )
 
+  it.each([
+    [{ expiresAt: timestamp, reviewUrl: "https://app.example/review/1" }],
+    [{ expiresAt: null }],
+    [{ reviewUrl: "http://localhost:3000/review/1" }],
+  ])("parses a pending approval with %o", (link) => {
+    const paused = {
+      ...run,
+      ...root,
+      status: "paused",
+      error: null,
+      approval: {
+        ...approval,
+        status: "pending",
+        outcome: null,
+        reason: null,
+        decidedAt: null,
+        ...link,
+      },
+    }
+    expect(executionSchema.parse(paused)).toEqual(paused)
+  })
+
+  it("refuses a review link that is not a URL", () => {
+    expect(
+      executionSchema.safeParse({
+        ...run,
+        ...root,
+        approval: { ...approval, reviewUrl: "/review/1" },
+      }).success
+    ).toBe(false)
+  })
+
   it("refuses fields the protocol does not list", () => {
     expect(
       executionSchema.safeParse({
@@ -100,6 +133,33 @@ describe.each(roots)("outcome fields of %s runs", (_, root) => {
         approval: { ...approval, comment: "secret" },
       }).success
     ).toBe(false)
+  })
+})
+
+describe("the review link on approval webhooks", () => {
+  const event = (type: string, extra: object) => ({
+    id: `evt_${id}`,
+    version: 1,
+    createdAt: timestamp,
+    environmentId: id,
+    type,
+    data: {
+      approvalRequestId: id,
+      executionId: id,
+      status: "pending",
+      ...extra,
+    },
+  })
+  const reviewUrl = "https://app.example/review/1"
+
+  it.each([[{}], [{ reviewUrl }]])("parses a new request with %o", (extra) => {
+    const created = event("approval_request.created", extra)
+    expect(webhookEnvelopeSchema.parse(created)).toEqual(created)
+  })
+
+  it("lists no link on a request that is no longer new", () => {
+    const cancelled = event("approval_request.cancelled", { reviewUrl })
+    expect(webhookEnvelopeSchema.safeParse(cancelled).success).toBe(false)
   })
 })
 

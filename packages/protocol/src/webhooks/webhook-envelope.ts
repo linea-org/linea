@@ -23,6 +23,9 @@ const approvalRequestDataSchema = z.strictObject({
   status: z.enum(["pending", "decided", "cancelled"]),
   conversationId,
 })
+const approvalCreatedDataSchema = approvalRequestDataSchema.extend({
+  reviewUrl: z.url().optional(),
+})
 const approvalDecisionDataSchema = approvalRequestDataSchema.extend({
   decisionId: publicRuntimeIdSchema,
   outcome: z.enum(["approved", "rejected"]),
@@ -60,7 +63,7 @@ export const webhookEnvelopeSchema = z.discriminatedUnion("type", [
     .strictObject({
       ...baseEnvelope,
       type: z.literal("approval_request.created"),
-      data: approvalRequestDataSchema,
+      data: approvalCreatedDataSchema,
     })
     .meta({ title: "approval_request.created" }),
   z
