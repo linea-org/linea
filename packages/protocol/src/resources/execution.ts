@@ -145,11 +145,26 @@ const executionErrorSchema = z.strictObject({
     .optional(),
 })
 
+// Strings for the same reason as `error.code`.
+function laterValuesAllowed(known: readonly string[]) {
+  return z
+    .string()
+    .min(1)
+    .meta({
+      description: "A later release can add values.",
+      "x-linea-known-values": [...known],
+    })
+}
+
 const executionApprovalSchema = z.strictObject({
   id: publicRuntimeIdSchema,
-  status: approvalRequestSchema.shape.status,
-  outcome: approvalDecisionSchema.shape.outcome.nullable(),
-  reason: approvalDecisionSchema.shape.reason.nullable(),
+  status: laterValuesAllowed(approvalRequestSchema.shape.status.options),
+  outcome: laterValuesAllowed(
+    approvalDecisionSchema.shape.outcome.options
+  ).nullable(),
+  reason: laterValuesAllowed(
+    approvalDecisionSchema.shape.reason.options
+  ).nullable(),
   requestedAt: timestampSchema,
   decidedAt: timestampSchema.nullable(),
 })
@@ -206,5 +221,8 @@ export type StartEndUserExecution = z.infer<typeof startEndUserExecutionSchema>
  * Approval Request, or else the newest one, with its outcome. A rejection does
  * not always fail the run, so read `approval.outcome` too. An Environment key
  * gets `failedStep` and `approval`; an End User does not.
+ *
+ * `approval.status`, `outcome` and `reason` are strings, as a later release can
+ * add values. Match the ones you handle and treat any other as not approved.
  */
 export type Execution = z.infer<typeof executionSchema>

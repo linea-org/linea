@@ -371,6 +371,15 @@ with its `status`, `outcome` and `reason`. A rejection does not always fail a
 run: an Approval step carries on with `approved: false`, so read
 `approval.outcome` as well as `status`.
 
+| Field     | Values today                      |
+| --------- | --------------------------------- |
+| `status`  | `pending`, `decided`, `cancelled` |
+| `outcome` | `approved`, `rejected`, or `null` |
+| `reason`  | `human`, `timeout`, or `null`     |
+
+A later release can add values, so treat only `outcome === "approved"` as
+approved.
+
 `error.failedStep` and `approval` are sent to an Environment key. An End User gets
 only the `code` and `message`. Runs listed with a workspace key
 (`linea.executions`) report the step's own message instead of a code.
