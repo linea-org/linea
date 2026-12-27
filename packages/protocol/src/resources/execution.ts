@@ -167,6 +167,8 @@ const executionApprovalSchema = z.strictObject({
   ).nullable(),
   requestedAt: timestampSchema,
   decidedAt: timestampSchema.nullable(),
+  expiresAt: timestampSchema.nullable().optional(),
+  reviewUrl: z.url().optional(),
 })
 
 const executionFields = {
@@ -224,5 +226,9 @@ export type StartEndUserExecution = z.infer<typeof startEndUserExecutionSchema>
  *
  * `approval.status`, `outcome` and `reason` are strings, as a later release can
  * add values. Match the ones you handle and treat any other as not approved.
+ *
+ * While a workspace member can still decide the request, `approval.reviewUrl`
+ * links to the Linea page where they do. Treat the URL as opaque.
+ * `approval.expiresAt` is when the request expires, or `null` if it never does.
  */
 export type Execution = z.infer<typeof executionSchema>

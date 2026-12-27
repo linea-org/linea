@@ -384,6 +384,32 @@ approved.
 only the `code` and `message`. Runs listed with a workspace key
 (`linea.executions`) report the step's own message instead of a code.
 
+### Hand an approval to a person
+
+Some Approval Requests are decided by a member of your Linea workspace: those of
+an Approval step, and of an AI step's write and MCP tools. While one is pending,
+`approval.reviewUrl` links to the page in Linea where the member decides it, and
+`approval.expiresAt` is when it expires, or `null` if it never does. Send the
+link to the person who should decide. The `approval_request.created`
+[webhook](#webhooks) carries the same `reviewUrl`, so you do not have to poll
+for it.
+
+```ts
+const { approval } = await production.executions.get(started.id)
+if (approval?.status === "pending" && approval.reviewUrl) {
+  await sendToApprover(approval.reviewUrl, approval.expiresAt)
+}
+```
+
+The link grants nothing by itself, and your key cannot decide with it. Linea asks
+whoever opens it to sign in and checks that they may decide the request, so
+forwarding the link gives nobody a right they did not have. Treat the URL as
+opaque.
+
+An Approval Request that an End User decides, such as a connector write, has no
+`reviewUrl`. Show it to the End User with
+[`LineaUser`](#end-user-client) instead.
+
 ### List executions with cursor pagination
 
 Executions come newest first unless you pass `sort` (`workflow`, `status`,

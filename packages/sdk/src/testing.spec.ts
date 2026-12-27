@@ -94,6 +94,21 @@ describe("createFakeEnvironment", () => {
     expect(() => fake.approve(run.id)).toThrow("not waiting for approval")
   })
 
+  it("gives a review link until the approval is decided", async () => {
+    const { fake, run } = await paused()
+    const { approval } = await fake.environment.executions.get(run.id)
+    const reviewUrl = approval?.reviewUrl
+
+    expect(reviewUrl).toContain(`/review/${approval?.id}`)
+    expect(fake.webhookEvents[0]?.data).toMatchObject({ reviewUrl })
+
+    fake.approve(run.id)
+
+    const decided = await fake.environment.executions.get(run.id)
+    expect(decided.approval?.reviewUrl).toBeUndefined()
+    expect(fake.webhookEvents[1]?.data).not.toHaveProperty("reviewUrl")
+  })
+
   it("signs the webhooks it would have sent", async () => {
     const { fake, run } = await paused()
     fake.approve(run.id)
