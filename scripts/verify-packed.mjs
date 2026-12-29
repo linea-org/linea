@@ -39,6 +39,7 @@ const packages = [
         "verifyWebhookSignature",
         "verifyWebhookRequest",
         "signTestWebhook",
+        "routeWebhookEvent",
       ],
       "./server": ["LineaOperator", "LineaEnvironment"],
       "./testing": ["createFakeEnvironment"],

@@ -1,4 +1,5 @@
 import { createHmac, timingSafeEqual } from "node:crypto"
+import type { EventType } from "@linealabs/protocol/events"
 import { eventIdSchema } from "@linealabs/protocol/shared"
 import {
   webhookEnvelopeSchema,
@@ -9,8 +10,7 @@ import {
   type ReceivedWebhook,
 } from "./events/received-webhook.js"
 
-export type { EventType } from "@linealabs/protocol/events"
-export type { WebhookEnvelope }
+export type { EventType, WebhookEnvelope }
 
 /**
  * The raw `body` bytes, the event id, timestamp and signature from the
@@ -254,6 +254,49 @@ export async function verifyWebhookRequest(
     now: options.now ?? new Date(),
     timestampToleranceSeconds: options.timestampToleranceSeconds ?? 300,
   })
+}
+
+/**
+ * A function for each event type you act on; its argument is that event, with
+ * its own `data`.
+ */
+export type WebhookHandlers = {
+  [Type in EventType]?: (
+    event: Extract<WebhookEnvelope, { type: Type }>
+  ) => unknown
+}
+
+/**
+ * Calls the handler for a verified event's type and waits for it. An event with
+ * no handler does nothing, and so does the null `envelope` of a type this
+ * version of the SDK does not know.
+ *
+ * What a handler throws is thrown on, so your endpoint answers with an error and
+ * Linea retries the delivery.
+ *
+ * @example
+ * import {
+ *   routeWebhookEvent,
+ *   type VerifiedWebhook,
+ * } from "@linealabs/sdk/webhooks"
+ *
+ * export function handleVerified({ envelope }: VerifiedWebhook) {
+ *   return routeWebhookEvent(envelope, {
+ *     "approval_request.created": ({ data }) =>
+ *       console.log(data.approvalRequestId, data.reviewUrl),
+ *     "execution.failed": ({ data }) => console.log(data.executionId),
+ *   })
+ * }
+ */
+export async function routeWebhookEvent(
+  envelope: WebhookEnvelope | null,
+  handlers: WebhookHandlers
+): Promise<void> {
+  if (!envelope) return
+  // TypeScript cannot tie the looked-up handler to this envelope's type.
+  const handler = handlers[envelope.type] as
+    ((event: WebhookEnvelope) => unknown) | undefined
+  await handler?.(envelope)
 }
 
 /** The headers and body of a signed test webhook. */
