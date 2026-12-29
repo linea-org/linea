@@ -12476,6 +12476,11 @@ Status: `200`
       "costMicros": {
         "type": "string"
       },
+      "errored": {
+        "maximum": 9007199254740991,
+        "minimum": -9007199254740991,
+        "type": "integer"
+      },
       "failed": {
         "maximum": 9007199254740991,
         "minimum": -9007199254740991,
@@ -12483,6 +12488,11 @@ Status: `200`
       },
       "id": {
         "type": "string"
+      },
+      "noAssertions": {
+        "maximum": 9007199254740991,
+        "minimum": -9007199254740991,
+        "type": "integer"
       },
       "passed": {
         "maximum": 9007199254740991,
@@ -12517,6 +12527,8 @@ Status: `200`
       "completedAt",
       "passed",
       "failed",
+      "errored",
+      "noAssertions",
       "total",
       "costMicros"
     ],
@@ -12769,6 +12781,11 @@ Status: `200`
     "costMicros": {
       "type": "string"
     },
+    "errored": {
+      "maximum": 9007199254740991,
+      "minimum": -9007199254740991,
+      "type": "integer"
+    },
     "failed": {
       "maximum": 9007199254740991,
       "minimum": -9007199254740991,
@@ -12776,6 +12793,11 @@ Status: `200`
     },
     "id": {
       "type": "string"
+    },
+    "noAssertions": {
+      "maximum": 9007199254740991,
+      "minimum": -9007199254740991,
+      "type": "integer"
     },
     "passed": {
       "maximum": 9007199254740991,
@@ -12786,6 +12808,42 @@ Status: `200`
       "items": {
         "additionalProperties": false,
         "properties": {
+          "assertions": {
+            "items": {
+              "additionalProperties": false,
+              "properties": {
+                "detail": {
+                  "type": ["string", "null"]
+                },
+                "judgeModel": {
+                  "type": ["string", "null"]
+                },
+                "rubricHash": {
+                  "type": ["string", "null"]
+                },
+                "score": {
+                  "type": "number"
+                },
+                "status": {
+                  "enum": ["passed", "failed", "errored"],
+                  "type": "string"
+                },
+                "type": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "type",
+                "status",
+                "score",
+                "detail",
+                "judgeModel",
+                "rubricHash"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          },
           "caseId": {
             "type": "string"
           },
@@ -12815,7 +12873,7 @@ Status: `200`
             "type": ["number", "null"]
           },
           "status": {
-            "enum": ["passed", "failed", "errored"],
+            "enum": ["passed", "failed", "errored", "no_assertions"],
             "type": "string"
           }
         },
@@ -12825,6 +12883,7 @@ Status: `200`
           "caseId",
           "status",
           "score",
+          "assertions",
           "output",
           "costMicros",
           "createdAt"
@@ -12861,6 +12920,8 @@ Status: `200`
     "completedAt",
     "passed",
     "failed",
+    "errored",
+    "noAssertions",
     "total",
     "costMicros",
     "results"
