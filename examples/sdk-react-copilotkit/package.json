@@ -6,7 +6,8 @@
   "scripts": {
     "build": "node ../dev-server.mjs build",
     "start": "node ../dev-server.mjs start",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "test": "node --test --test-force-exit test/chat.test.mjs"
   },
   "dependencies": {
     "@copilotkit/react-core": "^1.93.1",
@@ -14,12 +15,14 @@
     "@linealabs/sdk-react": "workspace:*",
     "react": "^19.2.6",
     "react-dom": "^19.2.6",
+    "rxjs": "7.8.1",
     "zod": "4.6.7"
   },
   "devDependencies": {
     "@types/react": "^19",
     "@types/react-dom": "^19",
     "esbuild": "^0.28.2",
+    "jsdom": "^31.3.0",
     "typescript": "^7.1.2"
   }
 }

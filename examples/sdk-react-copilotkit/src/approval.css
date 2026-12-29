@@ -1,0 +1,18 @@
+/* CopilotKit's stylesheet resets form controls; this gives the card's back. */
+[data-linea-approval-request] footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+[data-linea-approval-request] textarea,
+[data-linea-approval-request] button {
+  border: 1px solid;
+  border-radius: 8px;
+  padding: 4px 12px;
+}
+
+[data-linea-approval-request] textarea {
+  vertical-align: middle;
+}
