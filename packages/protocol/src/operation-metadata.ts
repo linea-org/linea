@@ -587,6 +587,19 @@ export const operationMetadata = {
         "Regression writes require an administrator session; workspace API keys cannot call them.",
     },
   },
+  updateRegressionCaseAssertions: {
+    impact: "write_reversible",
+    purpose: "Replace the assertions of a Regression Case.",
+    caller: "A workspace administrator with an Operator session.",
+    idempotency: "Sending the same assertions again changes nothing.",
+    rateLimit: platformProtection,
+    pagination: none,
+    events: none,
+    sdk: {
+      reason:
+        "Regression writes require an administrator session; workspace API keys cannot call them.",
+    },
+  },
   listRegressionRuns: {
     impact: "read",
     purpose: "List recent Regression Runs for a Workflow.",

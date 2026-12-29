@@ -6,6 +6,53 @@ const regressionAssertionSchema = z.object({
   config: z.record(z.string(), z.unknown()),
 })
 
+const assertionTargetSchema = z.string().min(1).max(500).optional()
+
+const textAssertionConfigSchema = z.strictObject({
+  value: z.string().min(1).max(2000),
+  target: assertionTargetSchema,
+})
+
+/**
+ * Validates a {@link RegressionAssertionInput}. `target` is a dot path into the
+ * output; without it the whole output is checked.
+ */
+export const regressionAssertionInputSchema = z.discriminatedUnion("type", [
+  z.strictObject({
+    type: z.literal("contains"),
+    config: textAssertionConfigSchema,
+  }),
+  z.strictObject({
+    type: z.literal("not_contains"),
+    config: textAssertionConfigSchema,
+  }),
+  z.strictObject({
+    type: z.literal("regex"),
+    config: z.strictObject({
+      /** RE2 syntax, so lookaround and backreferences cannot be used. */
+      pattern: z.string().min(1).max(512),
+      flags: z
+        .string()
+        .regex(/^[imsu]*$/)
+        .optional(),
+      target: assertionTargetSchema,
+    }),
+  }),
+  z.strictObject({
+    type: z.literal("llm_judge"),
+    config: z.strictObject({
+      rubric: z.string().min(1).max(10_000),
+      /** Judges with this model instead of the workspace's grading model. */
+      model: z.string().min(1).max(200).optional(),
+      target: assertionTargetSchema,
+    }),
+  }),
+])
+/** Validates an {@link UpdateRegressionCaseAssertions}. */
+export const updateRegressionCaseAssertionsSchema = z.strictObject({
+  assertions: z.array(regressionAssertionInputSchema).max(20),
+})
+
 /** Validates a {@link RegressionCase}. */
 export const regressionCaseSchema = z.object({
   id: z.string(),
@@ -85,6 +132,14 @@ export const queuedRegressionRunSchema = z.object({ queued: z.literal(true) })
  * is null unless the caller is a signed-in admin or owner.
  */
 export type RegressionCase = z.infer<typeof regressionCaseSchema>
+/** One check a Regression Case makes on the output of a run. */
+export type RegressionAssertionInput = z.infer<
+  typeof regressionAssertionInputSchema
+>
+/** Replaces every assertion of a Regression Case. An empty list removes them. */
+export type UpdateRegressionCaseAssertions = z.infer<
+  typeof updateRegressionCaseAssertionsSchema
+>
 /**
  * One run of the Regression Cases against a Workflow version, with pass, fail
  * and total counts.

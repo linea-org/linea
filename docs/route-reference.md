@@ -12468,6 +12468,310 @@ No example: Regression writes require an administrator session; workspace API ke
 
 Requires an authenticated workspace administrator session with recent authentication.
 
+<!-- operation:updateRegressionCaseAssertions -->
+
+## updateRegressionCaseAssertions
+
+Replace the assertions of a Regression Case.
+
+- Caller plane: `control`
+- Intended caller: A workspace administrator with an Operator session.
+- Authentication: workspace_session
+- Impact: `write_reversible`
+- Method and path: `PUT /v1/workflows/{workflowId}/regression-cases/{id}/assertions`
+- Idempotency: Sending the same assertions again changes nothing.
+- Rate limits: No operation-specific limit; platform protections apply.
+- Pagination or event resumption: None.
+- Emitted events/webhooks: None.
+- SDK method: No SDK method: Regression writes require an administrator session; workspace API keys cannot call them.
+
+### Request
+
+Path parameters:
+
+```json
+{
+  "additionalProperties": false,
+  "properties": {
+    "id": {
+      "type": "string"
+    },
+    "workflowId": {
+      "type": "string"
+    }
+  },
+  "required": ["workflowId", "id"],
+  "type": "object"
+}
+```
+
+Query parameters:
+
+```json
+{
+  "additionalProperties": false,
+  "properties": {},
+  "type": "object"
+}
+```
+
+Header parameters:
+
+```json
+{
+  "additionalProperties": false,
+  "properties": {},
+  "type": "object"
+}
+```
+
+Body:
+
+```json
+{
+  "additionalProperties": false,
+  "properties": {
+    "assertions": {
+      "items": {
+        "oneOf": [
+          {
+            "additionalProperties": false,
+            "properties": {
+              "config": {
+                "additionalProperties": false,
+                "properties": {
+                  "target": {
+                    "maxLength": 500,
+                    "minLength": 1,
+                    "type": "string"
+                  },
+                  "value": {
+                    "maxLength": 2000,
+                    "minLength": 1,
+                    "type": "string"
+                  }
+                },
+                "required": ["value"],
+                "type": "object"
+              },
+              "type": {
+                "const": "contains",
+                "type": "string"
+              }
+            },
+            "required": ["type", "config"],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "properties": {
+              "config": {
+                "additionalProperties": false,
+                "properties": {
+                  "target": {
+                    "maxLength": 500,
+                    "minLength": 1,
+                    "type": "string"
+                  },
+                  "value": {
+                    "maxLength": 2000,
+                    "minLength": 1,
+                    "type": "string"
+                  }
+                },
+                "required": ["value"],
+                "type": "object"
+              },
+              "type": {
+                "const": "not_contains",
+                "type": "string"
+              }
+            },
+            "required": ["type", "config"],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "properties": {
+              "config": {
+                "additionalProperties": false,
+                "properties": {
+                  "flags": {
+                    "pattern": "^[imsu]*$",
+                    "type": "string"
+                  },
+                  "pattern": {
+                    "maxLength": 512,
+                    "minLength": 1,
+                    "type": "string"
+                  },
+                  "target": {
+                    "maxLength": 500,
+                    "minLength": 1,
+                    "type": "string"
+                  }
+                },
+                "required": ["pattern"],
+                "type": "object"
+              },
+              "type": {
+                "const": "regex",
+                "type": "string"
+              }
+            },
+            "required": ["type", "config"],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "properties": {
+              "config": {
+                "additionalProperties": false,
+                "properties": {
+                  "model": {
+                    "maxLength": 200,
+                    "minLength": 1,
+                    "type": "string"
+                  },
+                  "rubric": {
+                    "maxLength": 10000,
+                    "minLength": 1,
+                    "type": "string"
+                  },
+                  "target": {
+                    "maxLength": 500,
+                    "minLength": 1,
+                    "type": "string"
+                  }
+                },
+                "required": ["rubric"],
+                "type": "object"
+              },
+              "type": {
+                "const": "llm_judge",
+                "type": "string"
+              }
+            },
+            "required": ["type", "config"],
+            "type": "object"
+          }
+        ]
+      },
+      "maxItems": 20,
+      "type": "array"
+    }
+  },
+  "required": ["assertions"],
+  "type": "object"
+}
+```
+
+### Response
+
+Status: `200`
+
+```json
+{
+  "additionalProperties": false,
+  "properties": {
+    "archivedAt": {
+      "type": ["string", "null"]
+    },
+    "assertions": {
+      "items": {
+        "additionalProperties": false,
+        "properties": {
+          "config": {
+            "additionalProperties": {},
+            "propertyNames": {
+              "type": "string"
+            },
+            "type": "object"
+          },
+          "type": {
+            "type": "string"
+          }
+        },
+        "required": ["type", "config"],
+        "type": "object"
+      },
+      "type": "array"
+    },
+    "caseType": {
+      "enum": ["node", "conversation"],
+      "type": "string"
+    },
+    "createdAt": {
+      "type": "string"
+    },
+    "id": {
+      "type": "string"
+    },
+    "input": {
+      "anyOf": [
+        {
+          "additionalProperties": {},
+          "propertyNames": {
+            "type": "string"
+          },
+          "type": "object"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "nodeId": {
+      "type": ["string", "null"]
+    },
+    "sourceFindingId": {
+      "type": ["string", "null"]
+    },
+    "sourceSignalId": {
+      "type": ["string", "null"]
+    },
+    "sourceStepId": {
+      "type": ["string", "null"]
+    },
+    "workflowId": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "id",
+    "workflowId",
+    "caseType",
+    "nodeId",
+    "input",
+    "assertions",
+    "sourceStepId",
+    "sourceSignalId",
+    "sourceFindingId",
+    "createdAt",
+    "archivedAt"
+  ],
+  "type": "object"
+}
+```
+
+### Stable errors
+
+| Code                    | Status | Retryability                |
+| ----------------------- | -----: | --------------------------- |
+| `validation_failed`     |    400 | not automatically retryable |
+| `authentication_failed` |    401 | not automatically retryable |
+| `scope_denied`          |    403 | not automatically retryable |
+| `resource_not_found`    |    404 | not automatically retryable |
+| `rate_limited`          |    429 | retryable                   |
+
+### TypeScript
+
+No example: Regression writes require an administrator session; workspace API keys cannot call them.
+
+### cURL
+
+Requires an authenticated workspace administrator session with recent authentication.
+
 <!-- operation:listRegressionRuns -->
 
 ## listRegressionRuns

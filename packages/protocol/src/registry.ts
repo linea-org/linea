@@ -51,6 +51,7 @@ import {
   listRegressionCasesOperation,
   listRegressionRunsOperation,
   triggerRegressionRunOperation,
+  updateRegressionCaseAssertionsOperation,
 } from "./operations/workspace-regressions"
 import {
   getConnectionAuthorizationOperation,
@@ -326,6 +327,10 @@ export const operationRegistry = createOperationRegistry([
   registerOperation(
     archiveRegressionCaseOperation,
     operationMetadata.archiveRegressionCase
+  ),
+  registerOperation(
+    updateRegressionCaseAssertionsOperation,
+    operationMetadata.updateRegressionCaseAssertions
   ),
   registerOperation(
     listRegressionRunsOperation,

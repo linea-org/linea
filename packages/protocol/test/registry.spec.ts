@@ -85,6 +85,7 @@ describe("operation registry", () => {
       "createRegressionCaseFromStep",
       "createRegressionCaseFromFlag",
       "archiveRegressionCase",
+      "updateRegressionCaseAssertions",
       "listRegressionRuns",
       "triggerRegressionRun",
       "getRegressionRun",
