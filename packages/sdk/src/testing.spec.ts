@@ -214,7 +214,11 @@ describe("createFakeEnvironment", () => {
         externalSubjectId: await subjectId(fake),
         input: {},
       })
-    ).rejects.toMatchObject({ status: 400, code: "validation_failed" })
+    ).rejects.toMatchObject({
+      status: 400,
+      code: "validation_failed",
+      issues: [{ path: "workflowId", message: "Invalid UUID" }],
+    })
     await expect(
       fake.environment.executions.start({
         workflowId,

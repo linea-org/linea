@@ -47,6 +47,7 @@ export async function parseErrorResponse(
     status: response.status,
     endpoint,
     message: parsed.data.error.message,
+    issues: parsed.data.error.issues,
     retryAfter:
       retryAfter !== undefined && Number.isFinite(retryAfter)
         ? retryAfter

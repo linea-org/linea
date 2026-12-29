@@ -13,6 +13,7 @@ export {
   executionErrorCodes,
   isExecutionErrorCode,
   type ExecutionErrorCode,
+  type PublicIssue,
 } from "@linealabs/protocol/errors"
 export type {
   IdempotencyOptions,

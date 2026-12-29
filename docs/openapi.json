@@ -763,6 +763,23 @@
                           "enum": ["validation_failed"],
                           "type": "string"
                         },
+                        "issues": {
+                          "items": {
+                            "additionalProperties": false,
+                            "properties": {
+                              "message": {
+                                "minLength": 1,
+                                "type": "string"
+                              },
+                              "path": {
+                                "type": "string"
+                              }
+                            },
+                            "required": ["path", "message"],
+                            "type": "object"
+                          },
+                          "type": "array"
+                        },
                         "message": {
                           "minLength": 1,
                           "type": "string"
@@ -1121,6 +1138,23 @@
                           "enum": ["validation_failed"],
                           "type": "string"
                         },
+                        "issues": {
+                          "items": {
+                            "additionalProperties": false,
+                            "properties": {
+                              "message": {
+                                "minLength": 1,
+                                "type": "string"
+                              },
+                              "path": {
+                                "type": "string"
+                              }
+                            },
+                            "required": ["path", "message"],
+                            "type": "object"
+                          },
+                          "type": "array"
+                        },
                         "message": {
                           "minLength": 1,
                           "type": "string"
@@ -1408,6 +1442,23 @@
                           "enum": ["validation_failed"],
                           "type": "string"
                         },
+                        "issues": {
+                          "items": {
+                            "additionalProperties": false,
+                            "properties": {
+                              "message": {
+                                "minLength": 1,
+                                "type": "string"
+                              },
+                              "path": {
+                                "type": "string"
+                              }
+                            },
+                            "required": ["path", "message"],
+                            "type": "object"
+                          },
+                          "type": "array"
+                        },
                         "message": {
                           "minLength": 1,
                           "type": "string"
@@ -1672,6 +1723,23 @@
                           "enum": ["validation_failed"],
                           "type": "string"
                         },
+                        "issues": {
+                          "items": {
+                            "additionalProperties": false,
+                            "properties": {
+                              "message": {
+                                "minLength": 1,
+                                "type": "string"
+                              },
+                              "path": {
+                                "type": "string"
+                              }
+                            },
+                            "required": ["path", "message"],
+                            "type": "object"
+                          },
+                          "type": "array"
+                        },
                         "message": {
                           "minLength": 1,
                           "type": "string"
@@ -1896,6 +1964,23 @@
                           "enum": ["validation_failed"],
                           "type": "string"
                         },
+                        "issues": {
+                          "items": {
+                            "additionalProperties": false,
+                            "properties": {
+                              "message": {
+                                "minLength": 1,
+                                "type": "string"
+                              },
+                              "path": {
+                                "type": "string"
+                              }
+                            },
+                            "required": ["path", "message"],
+                            "type": "object"
+                          },
+                          "type": "array"
+                        },
                         "message": {
                           "minLength": 1,
                           "type": "string"
@@ -2115,6 +2200,23 @@
                         "code": {
                           "enum": ["validation_failed"],
                           "type": "string"
+                        },
+                        "issues": {
+                          "items": {
+                            "additionalProperties": false,
+                            "properties": {
+                              "message": {
+                                "minLength": 1,
+                                "type": "string"
+                              },
+                              "path": {
+                                "type": "string"
+                              }
+                            },
+                            "required": ["path", "message"],
+                            "type": "object"
+                          },
+                          "type": "array"
                         },
                         "message": {
                           "minLength": 1,
@@ -2373,6 +2475,23 @@
                           "enum": ["validation_failed"],
                           "type": "string"
                         },
+                        "issues": {
+                          "items": {
+                            "additionalProperties": false,
+                            "properties": {
+                              "message": {
+                                "minLength": 1,
+                                "type": "string"
+                              },
+                              "path": {
+                                "type": "string"
+                              }
+                            },
+                            "required": ["path", "message"],
+                            "type": "object"
+                          },
+                          "type": "array"
+                        },
                         "message": {
                           "minLength": 1,
                           "type": "string"
@@ -2602,6 +2721,23 @@
                           "enum": ["validation_failed"],
                           "type": "string"
                         },
+                        "issues": {
+                          "items": {
+                            "additionalProperties": false,
+                            "properties": {
+                              "message": {
+                                "minLength": 1,
+                                "type": "string"
+                              },
+                              "path": {
+                                "type": "string"
+                              }
+                            },
+                            "required": ["path", "message"],
+                            "type": "object"
+                          },
+                          "type": "array"
+                        },
                         "message": {
                           "minLength": 1,
                           "type": "string"
@@ -2816,6 +2952,23 @@
                         "code": {
                           "enum": ["validation_failed"],
                           "type": "string"
+                        },
+                        "issues": {
+                          "items": {
+                            "additionalProperties": false,
+                            "properties": {
+                              "message": {
+                                "minLength": 1,
+                                "type": "string"
+                              },
+                              "path": {
+                                "type": "string"
+                              }
+                            },
+                            "required": ["path", "message"],
+                            "type": "object"
+                          },
+                          "type": "array"
                         },
                         "message": {
                           "minLength": 1,
@@ -3120,6 +3273,23 @@
                           "enum": ["validation_failed"],
                           "type": "string"
                         },
+                        "issues": {
+                          "items": {
+                            "additionalProperties": false,
+                            "properties": {
+                              "message": {
+                                "minLength": 1,
+                                "type": "string"
+                              },
+                              "path": {
+                                "type": "string"
+                              }
+                            },
+                            "required": ["path", "message"],
+                            "type": "object"
+                          },
+                          "type": "array"
+                        },
                         "message": {
                           "minLength": 1,
                           "type": "string"
@@ -3400,6 +3570,23 @@
                         "code": {
                           "enum": ["validation_failed"],
                           "type": "string"
+                        },
+                        "issues": {
+                          "items": {
+                            "additionalProperties": false,
+                            "properties": {
+                              "message": {
+                                "minLength": 1,
+                                "type": "string"
+                              },
+                              "path": {
+                                "type": "string"
+                              }
+                            },
+                            "required": ["path", "message"],
+                            "type": "object"
+                          },
+                          "type": "array"
                         },
                         "message": {
                           "minLength": 1,
@@ -3694,6 +3881,23 @@
                           "enum": ["validation_failed"],
                           "type": "string"
                         },
+                        "issues": {
+                          "items": {
+                            "additionalProperties": false,
+                            "properties": {
+                              "message": {
+                                "minLength": 1,
+                                "type": "string"
+                              },
+                              "path": {
+                                "type": "string"
+                              }
+                            },
+                            "required": ["path", "message"],
+                            "type": "object"
+                          },
+                          "type": "array"
+                        },
                         "message": {
                           "minLength": 1,
                           "type": "string"
@@ -3973,6 +4177,23 @@
                         "code": {
                           "enum": ["validation_failed"],
                           "type": "string"
+                        },
+                        "issues": {
+                          "items": {
+                            "additionalProperties": false,
+                            "properties": {
+                              "message": {
+                                "minLength": 1,
+                                "type": "string"
+                              },
+                              "path": {
+                                "type": "string"
+                              }
+                            },
+                            "required": ["path", "message"],
+                            "type": "object"
+                          },
+                          "type": "array"
                         },
                         "message": {
                           "minLength": 1,
@@ -4721,6 +4942,23 @@
                           "enum": ["validation_failed"],
                           "type": "string"
                         },
+                        "issues": {
+                          "items": {
+                            "additionalProperties": false,
+                            "properties": {
+                              "message": {
+                                "minLength": 1,
+                                "type": "string"
+                              },
+                              "path": {
+                                "type": "string"
+                              }
+                            },
+                            "required": ["path", "message"],
+                            "type": "object"
+                          },
+                          "type": "array"
+                        },
                         "message": {
                           "minLength": 1,
                           "type": "string"
@@ -5080,6 +5318,23 @@
                         "code": {
                           "enum": ["validation_failed"],
                           "type": "string"
+                        },
+                        "issues": {
+                          "items": {
+                            "additionalProperties": false,
+                            "properties": {
+                              "message": {
+                                "minLength": 1,
+                                "type": "string"
+                              },
+                              "path": {
+                                "type": "string"
+                              }
+                            },
+                            "required": ["path", "message"],
+                            "type": "object"
+                          },
+                          "type": "array"
                         },
                         "message": {
                           "minLength": 1,
@@ -6031,6 +6286,23 @@
                           "enum": ["validation_failed"],
                           "type": "string"
                         },
+                        "issues": {
+                          "items": {
+                            "additionalProperties": false,
+                            "properties": {
+                              "message": {
+                                "minLength": 1,
+                                "type": "string"
+                              },
+                              "path": {
+                                "type": "string"
+                              }
+                            },
+                            "required": ["path", "message"],
+                            "type": "object"
+                          },
+                          "type": "array"
+                        },
                         "message": {
                           "minLength": 1,
                           "type": "string"
@@ -6366,6 +6638,23 @@
                             "code": {
                               "enum": ["validation_failed"],
                               "type": "string"
+                            },
+                            "issues": {
+                              "items": {
+                                "additionalProperties": false,
+                                "properties": {
+                                  "message": {
+                                    "minLength": 1,
+                                    "type": "string"
+                                  },
+                                  "path": {
+                                    "type": "string"
+                                  }
+                                },
+                                "required": ["path", "message"],
+                                "type": "object"
+                              },
+                              "type": "array"
                             },
                             "message": {
                               "minLength": 1,
@@ -7221,6 +7510,23 @@
                           "enum": ["validation_failed"],
                           "type": "string"
                         },
+                        "issues": {
+                          "items": {
+                            "additionalProperties": false,
+                            "properties": {
+                              "message": {
+                                "minLength": 1,
+                                "type": "string"
+                              },
+                              "path": {
+                                "type": "string"
+                              }
+                            },
+                            "required": ["path", "message"],
+                            "type": "object"
+                          },
+                          "type": "array"
+                        },
                         "message": {
                           "minLength": 1,
                           "type": "string"
@@ -7914,6 +8220,23 @@
                           "enum": ["validation_failed"],
                           "type": "string"
                         },
+                        "issues": {
+                          "items": {
+                            "additionalProperties": false,
+                            "properties": {
+                              "message": {
+                                "minLength": 1,
+                                "type": "string"
+                              },
+                              "path": {
+                                "type": "string"
+                              }
+                            },
+                            "required": ["path", "message"],
+                            "type": "object"
+                          },
+                          "type": "array"
+                        },
                         "message": {
                           "minLength": 1,
                           "type": "string"
@@ -8131,6 +8454,23 @@
                             "code": {
                               "enum": ["validation_failed"],
                               "type": "string"
+                            },
+                            "issues": {
+                              "items": {
+                                "additionalProperties": false,
+                                "properties": {
+                                  "message": {
+                                    "minLength": 1,
+                                    "type": "string"
+                                  },
+                                  "path": {
+                                    "type": "string"
+                                  }
+                                },
+                                "required": ["path", "message"],
+                                "type": "object"
+                              },
+                              "type": "array"
                             },
                             "message": {
                               "minLength": 1,
@@ -8540,6 +8880,23 @@
                             "code": {
                               "enum": ["validation_failed"],
                               "type": "string"
+                            },
+                            "issues": {
+                              "items": {
+                                "additionalProperties": false,
+                                "properties": {
+                                  "message": {
+                                    "minLength": 1,
+                                    "type": "string"
+                                  },
+                                  "path": {
+                                    "type": "string"
+                                  }
+                                },
+                                "required": ["path", "message"],
+                                "type": "object"
+                              },
+                              "type": "array"
                             },
                             "message": {
                               "minLength": 1,
@@ -9173,6 +9530,23 @@
                               "enum": ["validation_failed"],
                               "type": "string"
                             },
+                            "issues": {
+                              "items": {
+                                "additionalProperties": false,
+                                "properties": {
+                                  "message": {
+                                    "minLength": 1,
+                                    "type": "string"
+                                  },
+                                  "path": {
+                                    "type": "string"
+                                  }
+                                },
+                                "required": ["path", "message"],
+                                "type": "object"
+                              },
+                              "type": "array"
+                            },
                             "message": {
                               "minLength": 1,
                               "type": "string"
@@ -9560,6 +9934,23 @@
                               "enum": ["validation_failed"],
                               "type": "string"
                             },
+                            "issues": {
+                              "items": {
+                                "additionalProperties": false,
+                                "properties": {
+                                  "message": {
+                                    "minLength": 1,
+                                    "type": "string"
+                                  },
+                                  "path": {
+                                    "type": "string"
+                                  }
+                                },
+                                "required": ["path", "message"],
+                                "type": "object"
+                              },
+                              "type": "array"
+                            },
                             "message": {
                               "minLength": 1,
                               "type": "string"
@@ -9906,6 +10297,23 @@
                             "code": {
                               "enum": ["validation_failed"],
                               "type": "string"
+                            },
+                            "issues": {
+                              "items": {
+                                "additionalProperties": false,
+                                "properties": {
+                                  "message": {
+                                    "minLength": 1,
+                                    "type": "string"
+                                  },
+                                  "path": {
+                                    "type": "string"
+                                  }
+                                },
+                                "required": ["path", "message"],
+                                "type": "object"
+                              },
+                              "type": "array"
                             },
                             "message": {
                               "minLength": 1,
@@ -10297,6 +10705,23 @@
                           "enum": ["validation_failed"],
                           "type": "string"
                         },
+                        "issues": {
+                          "items": {
+                            "additionalProperties": false,
+                            "properties": {
+                              "message": {
+                                "minLength": 1,
+                                "type": "string"
+                              },
+                              "path": {
+                                "type": "string"
+                              }
+                            },
+                            "required": ["path", "message"],
+                            "type": "object"
+                          },
+                          "type": "array"
+                        },
                         "message": {
                           "minLength": 1,
                           "type": "string"
@@ -10463,6 +10888,23 @@
                           "enum": ["validation_failed"],
                           "type": "string"
                         },
+                        "issues": {
+                          "items": {
+                            "additionalProperties": false,
+                            "properties": {
+                              "message": {
+                                "minLength": 1,
+                                "type": "string"
+                              },
+                              "path": {
+                                "type": "string"
+                              }
+                            },
+                            "required": ["path", "message"],
+                            "type": "object"
+                          },
+                          "type": "array"
+                        },
                         "message": {
                           "minLength": 1,
                           "type": "string"
@@ -10622,6 +11064,23 @@
                           "enum": ["validation_failed"],
                           "type": "string"
                         },
+                        "issues": {
+                          "items": {
+                            "additionalProperties": false,
+                            "properties": {
+                              "message": {
+                                "minLength": 1,
+                                "type": "string"
+                              },
+                              "path": {
+                                "type": "string"
+                              }
+                            },
+                            "required": ["path", "message"],
+                            "type": "object"
+                          },
+                          "type": "array"
+                        },
                         "message": {
                           "minLength": 1,
                           "type": "string"
@@ -10766,6 +11225,23 @@
                         "code": {
                           "enum": ["validation_failed"],
                           "type": "string"
+                        },
+                        "issues": {
+                          "items": {
+                            "additionalProperties": false,
+                            "properties": {
+                              "message": {
+                                "minLength": 1,
+                                "type": "string"
+                              },
+                              "path": {
+                                "type": "string"
+                              }
+                            },
+                            "required": ["path", "message"],
+                            "type": "object"
+                          },
+                          "type": "array"
                         },
                         "message": {
                           "minLength": 1,
@@ -10989,6 +11465,23 @@
                         "code": {
                           "enum": ["validation_failed"],
                           "type": "string"
+                        },
+                        "issues": {
+                          "items": {
+                            "additionalProperties": false,
+                            "properties": {
+                              "message": {
+                                "minLength": 1,
+                                "type": "string"
+                              },
+                              "path": {
+                                "type": "string"
+                              }
+                            },
+                            "required": ["path", "message"],
+                            "type": "object"
+                          },
+                          "type": "array"
                         },
                         "message": {
                           "minLength": 1,
@@ -11278,6 +11771,23 @@
                         "code": {
                           "enum": ["validation_failed"],
                           "type": "string"
+                        },
+                        "issues": {
+                          "items": {
+                            "additionalProperties": false,
+                            "properties": {
+                              "message": {
+                                "minLength": 1,
+                                "type": "string"
+                              },
+                              "path": {
+                                "type": "string"
+                              }
+                            },
+                            "required": ["path", "message"],
+                            "type": "object"
+                          },
+                          "type": "array"
                         },
                         "message": {
                           "minLength": 1,
@@ -11649,6 +12159,23 @@
                           "enum": ["validation_failed"],
                           "type": "string"
                         },
+                        "issues": {
+                          "items": {
+                            "additionalProperties": false,
+                            "properties": {
+                              "message": {
+                                "minLength": 1,
+                                "type": "string"
+                              },
+                              "path": {
+                                "type": "string"
+                              }
+                            },
+                            "required": ["path", "message"],
+                            "type": "object"
+                          },
+                          "type": "array"
+                        },
                         "message": {
                           "minLength": 1,
                           "type": "string"
@@ -11993,6 +12520,23 @@
                           "enum": ["validation_failed"],
                           "type": "string"
                         },
+                        "issues": {
+                          "items": {
+                            "additionalProperties": false,
+                            "properties": {
+                              "message": {
+                                "minLength": 1,
+                                "type": "string"
+                              },
+                              "path": {
+                                "type": "string"
+                              }
+                            },
+                            "required": ["path", "message"],
+                            "type": "object"
+                          },
+                          "type": "array"
+                        },
                         "message": {
                           "minLength": 1,
                           "type": "string"
@@ -12254,6 +12798,23 @@
                         "code": {
                           "enum": ["validation_failed"],
                           "type": "string"
+                        },
+                        "issues": {
+                          "items": {
+                            "additionalProperties": false,
+                            "properties": {
+                              "message": {
+                                "minLength": 1,
+                                "type": "string"
+                              },
+                              "path": {
+                                "type": "string"
+                              }
+                            },
+                            "required": ["path", "message"],
+                            "type": "object"
+                          },
+                          "type": "array"
                         },
                         "message": {
                           "minLength": 1,
@@ -12684,6 +13245,23 @@
                           "enum": ["validation_failed"],
                           "type": "string"
                         },
+                        "issues": {
+                          "items": {
+                            "additionalProperties": false,
+                            "properties": {
+                              "message": {
+                                "minLength": 1,
+                                "type": "string"
+                              },
+                              "path": {
+                                "type": "string"
+                              }
+                            },
+                            "required": ["path", "message"],
+                            "type": "object"
+                          },
+                          "type": "array"
+                        },
                         "message": {
                           "minLength": 1,
                           "type": "string"
@@ -12942,6 +13520,23 @@
                           "enum": ["validation_failed"],
                           "type": "string"
                         },
+                        "issues": {
+                          "items": {
+                            "additionalProperties": false,
+                            "properties": {
+                              "message": {
+                                "minLength": 1,
+                                "type": "string"
+                              },
+                              "path": {
+                                "type": "string"
+                              }
+                            },
+                            "required": ["path", "message"],
+                            "type": "object"
+                          },
+                          "type": "array"
+                        },
                         "message": {
                           "minLength": 1,
                           "type": "string"
@@ -13187,6 +13782,23 @@
                         "code": {
                           "enum": ["validation_failed"],
                           "type": "string"
+                        },
+                        "issues": {
+                          "items": {
+                            "additionalProperties": false,
+                            "properties": {
+                              "message": {
+                                "minLength": 1,
+                                "type": "string"
+                              },
+                              "path": {
+                                "type": "string"
+                              }
+                            },
+                            "required": ["path", "message"],
+                            "type": "object"
+                          },
+                          "type": "array"
                         },
                         "message": {
                           "minLength": 1,
@@ -13461,6 +14073,23 @@
                           "enum": ["validation_failed"],
                           "type": "string"
                         },
+                        "issues": {
+                          "items": {
+                            "additionalProperties": false,
+                            "properties": {
+                              "message": {
+                                "minLength": 1,
+                                "type": "string"
+                              },
+                              "path": {
+                                "type": "string"
+                              }
+                            },
+                            "required": ["path", "message"],
+                            "type": "object"
+                          },
+                          "type": "array"
+                        },
                         "message": {
                           "minLength": 1,
                           "type": "string"
@@ -13660,6 +14289,23 @@
                         "code": {
                           "enum": ["validation_failed"],
                           "type": "string"
+                        },
+                        "issues": {
+                          "items": {
+                            "additionalProperties": false,
+                            "properties": {
+                              "message": {
+                                "minLength": 1,
+                                "type": "string"
+                              },
+                              "path": {
+                                "type": "string"
+                              }
+                            },
+                            "required": ["path", "message"],
+                            "type": "object"
+                          },
+                          "type": "array"
                         },
                         "message": {
                           "minLength": 1,
@@ -13992,6 +14638,23 @@
                           "enum": ["validation_failed"],
                           "type": "string"
                         },
+                        "issues": {
+                          "items": {
+                            "additionalProperties": false,
+                            "properties": {
+                              "message": {
+                                "minLength": 1,
+                                "type": "string"
+                              },
+                              "path": {
+                                "type": "string"
+                              }
+                            },
+                            "required": ["path", "message"],
+                            "type": "object"
+                          },
+                          "type": "array"
+                        },
                         "message": {
                           "minLength": 1,
                           "type": "string"
@@ -14216,6 +14879,23 @@
                         "code": {
                           "enum": ["validation_failed"],
                           "type": "string"
+                        },
+                        "issues": {
+                          "items": {
+                            "additionalProperties": false,
+                            "properties": {
+                              "message": {
+                                "minLength": 1,
+                                "type": "string"
+                              },
+                              "path": {
+                                "type": "string"
+                              }
+                            },
+                            "required": ["path", "message"],
+                            "type": "object"
+                          },
+                          "type": "array"
                         },
                         "message": {
                           "minLength": 1,
@@ -14517,6 +15197,23 @@
                           "enum": ["validation_failed"],
                           "type": "string"
                         },
+                        "issues": {
+                          "items": {
+                            "additionalProperties": false,
+                            "properties": {
+                              "message": {
+                                "minLength": 1,
+                                "type": "string"
+                              },
+                              "path": {
+                                "type": "string"
+                              }
+                            },
+                            "required": ["path", "message"],
+                            "type": "object"
+                          },
+                          "type": "array"
+                        },
                         "message": {
                           "minLength": 1,
                           "type": "string"
@@ -14709,6 +15406,23 @@
                         "code": {
                           "enum": ["validation_failed"],
                           "type": "string"
+                        },
+                        "issues": {
+                          "items": {
+                            "additionalProperties": false,
+                            "properties": {
+                              "message": {
+                                "minLength": 1,
+                                "type": "string"
+                              },
+                              "path": {
+                                "type": "string"
+                              }
+                            },
+                            "required": ["path", "message"],
+                            "type": "object"
+                          },
+                          "type": "array"
                         },
                         "message": {
                           "minLength": 1,
@@ -15007,6 +15721,23 @@
                           "enum": ["validation_failed"],
                           "type": "string"
                         },
+                        "issues": {
+                          "items": {
+                            "additionalProperties": false,
+                            "properties": {
+                              "message": {
+                                "minLength": 1,
+                                "type": "string"
+                              },
+                              "path": {
+                                "type": "string"
+                              }
+                            },
+                            "required": ["path", "message"],
+                            "type": "object"
+                          },
+                          "type": "array"
+                        },
                         "message": {
                           "minLength": 1,
                           "type": "string"
@@ -15304,6 +16035,23 @@
                           "enum": ["validation_failed"],
                           "type": "string"
                         },
+                        "issues": {
+                          "items": {
+                            "additionalProperties": false,
+                            "properties": {
+                              "message": {
+                                "minLength": 1,
+                                "type": "string"
+                              },
+                              "path": {
+                                "type": "string"
+                              }
+                            },
+                            "required": ["path", "message"],
+                            "type": "object"
+                          },
+                          "type": "array"
+                        },
                         "message": {
                           "minLength": 1,
                           "type": "string"
@@ -15597,6 +16345,23 @@
                         "code": {
                           "enum": ["validation_failed"],
                           "type": "string"
+                        },
+                        "issues": {
+                          "items": {
+                            "additionalProperties": false,
+                            "properties": {
+                              "message": {
+                                "minLength": 1,
+                                "type": "string"
+                              },
+                              "path": {
+                                "type": "string"
+                              }
+                            },
+                            "required": ["path", "message"],
+                            "type": "object"
+                          },
+                          "type": "array"
                         },
                         "message": {
                           "minLength": 1,
@@ -15896,6 +16661,23 @@
                           "enum": ["validation_failed"],
                           "type": "string"
                         },
+                        "issues": {
+                          "items": {
+                            "additionalProperties": false,
+                            "properties": {
+                              "message": {
+                                "minLength": 1,
+                                "type": "string"
+                              },
+                              "path": {
+                                "type": "string"
+                              }
+                            },
+                            "required": ["path", "message"],
+                            "type": "object"
+                          },
+                          "type": "array"
+                        },
                         "message": {
                           "minLength": 1,
                           "type": "string"
@@ -16175,6 +16957,23 @@
                         "code": {
                           "enum": ["validation_failed"],
                           "type": "string"
+                        },
+                        "issues": {
+                          "items": {
+                            "additionalProperties": false,
+                            "properties": {
+                              "message": {
+                                "minLength": 1,
+                                "type": "string"
+                              },
+                              "path": {
+                                "type": "string"
+                              }
+                            },
+                            "required": ["path", "message"],
+                            "type": "object"
+                          },
+                          "type": "array"
                         },
                         "message": {
                           "minLength": 1,
@@ -16478,6 +17277,23 @@
                         "code": {
                           "enum": ["validation_failed"],
                           "type": "string"
+                        },
+                        "issues": {
+                          "items": {
+                            "additionalProperties": false,
+                            "properties": {
+                              "message": {
+                                "minLength": 1,
+                                "type": "string"
+                              },
+                              "path": {
+                                "type": "string"
+                              }
+                            },
+                            "required": ["path", "message"],
+                            "type": "object"
+                          },
+                          "type": "array"
                         },
                         "message": {
                           "minLength": 1,
@@ -17210,6 +18026,23 @@
                         "code": {
                           "enum": ["validation_failed"],
                           "type": "string"
+                        },
+                        "issues": {
+                          "items": {
+                            "additionalProperties": false,
+                            "properties": {
+                              "message": {
+                                "minLength": 1,
+                                "type": "string"
+                              },
+                              "path": {
+                                "type": "string"
+                              }
+                            },
+                            "required": ["path", "message"],
+                            "type": "object"
+                          },
+                          "type": "array"
                         },
                         "message": {
                           "minLength": 1,
@@ -18011,6 +18844,23 @@
                           "enum": ["validation_failed"],
                           "type": "string"
                         },
+                        "issues": {
+                          "items": {
+                            "additionalProperties": false,
+                            "properties": {
+                              "message": {
+                                "minLength": 1,
+                                "type": "string"
+                              },
+                              "path": {
+                                "type": "string"
+                              }
+                            },
+                            "required": ["path", "message"],
+                            "type": "object"
+                          },
+                          "type": "array"
+                        },
                         "message": {
                           "minLength": 1,
                           "type": "string"
@@ -18237,6 +19087,23 @@
                             "code": {
                               "enum": ["validation_failed"],
                               "type": "string"
+                            },
+                            "issues": {
+                              "items": {
+                                "additionalProperties": false,
+                                "properties": {
+                                  "message": {
+                                    "minLength": 1,
+                                    "type": "string"
+                                  },
+                                  "path": {
+                                    "type": "string"
+                                  }
+                                },
+                                "required": ["path", "message"],
+                                "type": "object"
+                              },
+                              "type": "array"
                             },
                             "message": {
                               "minLength": 1,
@@ -18668,6 +19535,23 @@
                               "enum": ["validation_failed"],
                               "type": "string"
                             },
+                            "issues": {
+                              "items": {
+                                "additionalProperties": false,
+                                "properties": {
+                                  "message": {
+                                    "minLength": 1,
+                                    "type": "string"
+                                  },
+                                  "path": {
+                                    "type": "string"
+                                  }
+                                },
+                                "required": ["path", "message"],
+                                "type": "object"
+                              },
+                              "type": "array"
+                            },
                             "message": {
                               "minLength": 1,
                               "type": "string"
@@ -19067,6 +19951,23 @@
                             "code": {
                               "enum": ["validation_failed"],
                               "type": "string"
+                            },
+                            "issues": {
+                              "items": {
+                                "additionalProperties": false,
+                                "properties": {
+                                  "message": {
+                                    "minLength": 1,
+                                    "type": "string"
+                                  },
+                                  "path": {
+                                    "type": "string"
+                                  }
+                                },
+                                "required": ["path", "message"],
+                                "type": "object"
+                              },
+                              "type": "array"
                             },
                             "message": {
                               "minLength": 1,
@@ -19496,6 +20397,23 @@
                             "code": {
                               "enum": ["validation_failed"],
                               "type": "string"
+                            },
+                            "issues": {
+                              "items": {
+                                "additionalProperties": false,
+                                "properties": {
+                                  "message": {
+                                    "minLength": 1,
+                                    "type": "string"
+                                  },
+                                  "path": {
+                                    "type": "string"
+                                  }
+                                },
+                                "required": ["path", "message"],
+                                "type": "object"
+                              },
+                              "type": "array"
                             },
                             "message": {
                               "minLength": 1,
@@ -19930,6 +20848,23 @@
                               "enum": ["validation_failed"],
                               "type": "string"
                             },
+                            "issues": {
+                              "items": {
+                                "additionalProperties": false,
+                                "properties": {
+                                  "message": {
+                                    "minLength": 1,
+                                    "type": "string"
+                                  },
+                                  "path": {
+                                    "type": "string"
+                                  }
+                                },
+                                "required": ["path", "message"],
+                                "type": "object"
+                              },
+                              "type": "array"
+                            },
                             "message": {
                               "minLength": 1,
                               "type": "string"
@@ -20343,6 +21278,23 @@
                             "code": {
                               "enum": ["validation_failed"],
                               "type": "string"
+                            },
+                            "issues": {
+                              "items": {
+                                "additionalProperties": false,
+                                "properties": {
+                                  "message": {
+                                    "minLength": 1,
+                                    "type": "string"
+                                  },
+                                  "path": {
+                                    "type": "string"
+                                  }
+                                },
+                                "required": ["path", "message"],
+                                "type": "object"
+                              },
+                              "type": "array"
                             },
                             "message": {
                               "minLength": 1,
@@ -20921,6 +21873,23 @@
                               "enum": ["validation_failed"],
                               "type": "string"
                             },
+                            "issues": {
+                              "items": {
+                                "additionalProperties": false,
+                                "properties": {
+                                  "message": {
+                                    "minLength": 1,
+                                    "type": "string"
+                                  },
+                                  "path": {
+                                    "type": "string"
+                                  }
+                                },
+                                "required": ["path", "message"],
+                                "type": "object"
+                              },
+                              "type": "array"
+                            },
                             "message": {
                               "minLength": 1,
                               "type": "string"
@@ -21339,6 +22308,23 @@
                             "code": {
                               "enum": ["validation_failed"],
                               "type": "string"
+                            },
+                            "issues": {
+                              "items": {
+                                "additionalProperties": false,
+                                "properties": {
+                                  "message": {
+                                    "minLength": 1,
+                                    "type": "string"
+                                  },
+                                  "path": {
+                                    "type": "string"
+                                  }
+                                },
+                                "required": ["path", "message"],
+                                "type": "object"
+                              },
+                              "type": "array"
                             },
                             "message": {
                               "minLength": 1,
@@ -21808,6 +22794,23 @@
                             "code": {
                               "enum": ["validation_failed"],
                               "type": "string"
+                            },
+                            "issues": {
+                              "items": {
+                                "additionalProperties": false,
+                                "properties": {
+                                  "message": {
+                                    "minLength": 1,
+                                    "type": "string"
+                                  },
+                                  "path": {
+                                    "type": "string"
+                                  }
+                                },
+                                "required": ["path", "message"],
+                                "type": "object"
+                              },
+                              "type": "array"
                             },
                             "message": {
                               "minLength": 1,
@@ -22310,6 +23313,23 @@
                               "enum": ["validation_failed"],
                               "type": "string"
                             },
+                            "issues": {
+                              "items": {
+                                "additionalProperties": false,
+                                "properties": {
+                                  "message": {
+                                    "minLength": 1,
+                                    "type": "string"
+                                  },
+                                  "path": {
+                                    "type": "string"
+                                  }
+                                },
+                                "required": ["path", "message"],
+                                "type": "object"
+                              },
+                              "type": "array"
+                            },
                             "message": {
                               "minLength": 1,
                               "type": "string"
@@ -22789,6 +23809,23 @@
                           "enum": ["validation_failed"],
                           "type": "string"
                         },
+                        "issues": {
+                          "items": {
+                            "additionalProperties": false,
+                            "properties": {
+                              "message": {
+                                "minLength": 1,
+                                "type": "string"
+                              },
+                              "path": {
+                                "type": "string"
+                              }
+                            },
+                            "required": ["path", "message"],
+                            "type": "object"
+                          },
+                          "type": "array"
+                        },
                         "message": {
                           "minLength": 1,
                           "type": "string"
@@ -23062,6 +24099,23 @@
                         "code": {
                           "enum": ["validation_failed"],
                           "type": "string"
+                        },
+                        "issues": {
+                          "items": {
+                            "additionalProperties": false,
+                            "properties": {
+                              "message": {
+                                "minLength": 1,
+                                "type": "string"
+                              },
+                              "path": {
+                                "type": "string"
+                              }
+                            },
+                            "required": ["path", "message"],
+                            "type": "object"
+                          },
+                          "type": "array"
                         },
                         "message": {
                           "minLength": 1,
@@ -23343,6 +24397,23 @@
                           "enum": ["validation_failed"],
                           "type": "string"
                         },
+                        "issues": {
+                          "items": {
+                            "additionalProperties": false,
+                            "properties": {
+                              "message": {
+                                "minLength": 1,
+                                "type": "string"
+                              },
+                              "path": {
+                                "type": "string"
+                              }
+                            },
+                            "required": ["path", "message"],
+                            "type": "object"
+                          },
+                          "type": "array"
+                        },
                         "message": {
                           "minLength": 1,
                           "type": "string"
@@ -23623,6 +24694,23 @@
                           "enum": ["validation_failed"],
                           "type": "string"
                         },
+                        "issues": {
+                          "items": {
+                            "additionalProperties": false,
+                            "properties": {
+                              "message": {
+                                "minLength": 1,
+                                "type": "string"
+                              },
+                              "path": {
+                                "type": "string"
+                              }
+                            },
+                            "required": ["path", "message"],
+                            "type": "object"
+                          },
+                          "type": "array"
+                        },
                         "message": {
                           "minLength": 1,
                           "type": "string"
@@ -23874,6 +24962,23 @@
                           "enum": ["validation_failed"],
                           "type": "string"
                         },
+                        "issues": {
+                          "items": {
+                            "additionalProperties": false,
+                            "properties": {
+                              "message": {
+                                "minLength": 1,
+                                "type": "string"
+                              },
+                              "path": {
+                                "type": "string"
+                              }
+                            },
+                            "required": ["path", "message"],
+                            "type": "object"
+                          },
+                          "type": "array"
+                        },
                         "message": {
                           "minLength": 1,
                           "type": "string"
@@ -24082,6 +25187,23 @@
                         "code": {
                           "enum": ["validation_failed"],
                           "type": "string"
+                        },
+                        "issues": {
+                          "items": {
+                            "additionalProperties": false,
+                            "properties": {
+                              "message": {
+                                "minLength": 1,
+                                "type": "string"
+                              },
+                              "path": {
+                                "type": "string"
+                              }
+                            },
+                            "required": ["path", "message"],
+                            "type": "object"
+                          },
+                          "type": "array"
                         },
                         "message": {
                           "minLength": 1,
@@ -24380,6 +25502,23 @@
                         "code": {
                           "enum": ["validation_failed"],
                           "type": "string"
+                        },
+                        "issues": {
+                          "items": {
+                            "additionalProperties": false,
+                            "properties": {
+                              "message": {
+                                "minLength": 1,
+                                "type": "string"
+                              },
+                              "path": {
+                                "type": "string"
+                              }
+                            },
+                            "required": ["path", "message"],
+                            "type": "object"
+                          },
+                          "type": "array"
                         },
                         "message": {
                           "minLength": 1,
@@ -24978,6 +26117,23 @@
                             "code": {
                               "enum": ["validation_failed"],
                               "type": "string"
+                            },
+                            "issues": {
+                              "items": {
+                                "additionalProperties": false,
+                                "properties": {
+                                  "message": {
+                                    "minLength": 1,
+                                    "type": "string"
+                                  },
+                                  "path": {
+                                    "type": "string"
+                                  }
+                                },
+                                "required": ["path", "message"],
+                                "type": "object"
+                              },
+                              "type": "array"
                             },
                             "message": {
                               "minLength": 1,

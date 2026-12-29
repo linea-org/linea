@@ -160,6 +160,7 @@ function apiError(
     body,
     message: readableError(body, response.statusText),
     code: parsed.success ? parsed.data.error.code : undefined,
+    issues: parsed.success ? parsed.data.error.issues : undefined,
     retryAfter: retryAfterSeconds(response),
   })
 }

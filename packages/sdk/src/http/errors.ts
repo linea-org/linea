@@ -1,4 +1,4 @@
-import type { PublicErrorCode } from "@linealabs/protocol/errors"
+import type { PublicErrorCode, PublicIssue } from "@linealabs/protocol/errors"
 import { withIssueSummary } from "./issue-summary.js"
 
 /**
@@ -36,6 +36,8 @@ export class LineaApiError extends LineaError {
   readonly body: unknown
   override readonly code: PublicErrorCode | undefined
   readonly retryAfter: number | undefined
+  /** The fields a `validation_failed` request got wrong, when the API names them. */
+  readonly issues: readonly PublicIssue[] | undefined
 
   constructor(params: {
     status: number
@@ -44,6 +46,7 @@ export class LineaApiError extends LineaError {
     message: string
     code?: PublicErrorCode
     retryAfter?: number
+    issues?: readonly PublicIssue[]
   }) {
     super(params.message)
     this.name = "LineaApiError"
@@ -52,6 +55,7 @@ export class LineaApiError extends LineaError {
     this.body = params.body
     this.code = params.code
     this.retryAfter = params.retryAfter
+    this.issues = params.issues
   }
 
   override toString(): string {

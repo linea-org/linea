@@ -158,6 +158,7 @@ async function send<T>(
       message:
         sent?.message ?? extractErrorMessage(parsedBody, response.statusText),
       code: sent?.code ?? codeForStatus[response.status],
+      issues: sent?.issues,
     })
   }
 

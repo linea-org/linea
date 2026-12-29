@@ -124,6 +124,19 @@ const frameworkErrorSchema = {
   },
 }
 
+const issuesSchema = {
+  type: "array",
+  items: {
+    type: "object",
+    additionalProperties: false,
+    required: ["path", "message"],
+    properties: {
+      path: { type: "string" },
+      message: { type: "string", minLength: 1 },
+    },
+  },
+}
+
 function errorResponse(operation, status) {
   const codes = operation.errors.filter(
     (code) => publicErrorStatuses[code] === status
@@ -140,6 +153,7 @@ function errorResponse(operation, status) {
         properties: {
           code: { type: "string", enum: codes },
           message: { type: "string", minLength: 1 },
+          ...(codes.includes("validation_failed") && { issues: issuesSchema }),
         },
       },
     },

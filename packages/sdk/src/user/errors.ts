@@ -1,4 +1,4 @@
-import type { PublicErrorCode } from "@linealabs/protocol/errors"
+import type { PublicErrorCode, PublicIssue } from "@linealabs/protocol/errors"
 import { LineaError, networkErrorMessage } from "../http/errors.js"
 import { withIssueSummary } from "../http/issue-summary.js"
 
@@ -13,6 +13,8 @@ export class LineaUserApiError extends LineaError {
   override readonly status: number
   override readonly endpoint: string
   readonly retryAfter: number | undefined
+  /** The fields a `validation_failed` request got wrong, when the API names them. */
+  readonly issues: readonly PublicIssue[] | undefined
 
   constructor(input: {
     code: PublicErrorCode
@@ -20,6 +22,7 @@ export class LineaUserApiError extends LineaError {
     endpoint: string
     message: string
     retryAfter: number | undefined
+    issues?: readonly PublicIssue[]
   }) {
     super(input.message)
     this.name = "LineaUserApiError"
@@ -27,6 +30,7 @@ export class LineaUserApiError extends LineaError {
     this.status = input.status
     this.endpoint = input.endpoint
     this.retryAfter = input.retryAfter
+    this.issues = input.issues
   }
 }
 
