@@ -1,10 +1,7 @@
-import {
-  publicErrorResponseSchema,
-  type PublicErrorCode,
-} from "@linealabs/protocol/errors"
+import type { PublicErrorCode } from "@linealabs/protocol/errors"
 import type { HttpMethod } from "@linealabs/protocol/operations"
+import { safeParseErrorBody } from "./error-body.js"
 import { LineaApiError, LineaNetworkError } from "./errors.js"
-import { safeParseResponse } from "./parse-response.js"
 import {
   abortable,
   throwIfInterrupted,
@@ -149,7 +146,7 @@ async function send<T>(
     } catch {
       parsedBody = { raw: text }
     }
-    const publicBody = safeParseResponse(publicErrorResponseSchema, parsedBody)
+    const publicBody = safeParseErrorBody(parsedBody)
     const sent = publicBody.success ? publicBody.data.error : undefined
     throw new LineaApiError({
       status: response.status,
@@ -158,6 +155,7 @@ async function send<T>(
       message:
         sent?.message ?? extractErrorMessage(parsedBody, response.statusText),
       code: sent?.code ?? codeForStatus[response.status],
+      issues: sent?.issues,
     })
   }
 

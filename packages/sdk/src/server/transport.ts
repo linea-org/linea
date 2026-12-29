@@ -1,12 +1,12 @@
-import { publicErrorResponseSchema } from "@linealabs/protocol/errors"
 import type { OperationDefinition } from "@linealabs/protocol/operations"
 import type { z } from "zod"
+import { safeParseErrorBody } from "../http/error-body.js"
 import {
   LineaApiError,
   LineaNetworkError,
   LineaProtocolError,
 } from "../http/errors.js"
-import { parseResponse, safeParseResponse } from "../http/parse-response.js"
+import { parseResponse } from "../http/parse-response.js"
 import {
   abortable,
   sleep,
@@ -68,7 +68,7 @@ function operationUrl(
 }
 
 function readableError(body: unknown, fallback: string): string {
-  const parsed = safeParseResponse(publicErrorResponseSchema, body)
+  const parsed = safeParseErrorBody(body)
   if (parsed.success) return parsed.data.error.message
   if (body && typeof body === "object" && "message" in body) {
     const message = body.message
@@ -153,13 +153,14 @@ function apiError(
   endpoint: string,
   body: unknown
 ): LineaApiError {
-  const parsed = safeParseResponse(publicErrorResponseSchema, body)
+  const parsed = safeParseErrorBody(body)
   return new LineaApiError({
     status: response.status,
     endpoint,
     body,
     message: readableError(body, response.statusText),
     code: parsed.success ? parsed.data.error.code : undefined,
+    issues: parsed.success ? parsed.data.error.issues : undefined,
     retryAfter: retryAfterSeconds(response),
   })
 }

@@ -589,6 +589,10 @@ known execution status for `LineaTimeoutError`) and `endpoint` (a string).
 Metadata that does not apply or is unknown reads as `undefined`.
 Invalid arguments, configuration mistakes and caller-supplied abort reasons are
 not wrapped.
+When a request is refused with `validation_failed`, `issues` on
+`LineaApiError` and `LineaUserApiError` lists each field at fault as
+`{ path, message }`. It is `undefined` when the API does not name them.
+
 Workspace and Environment calls throw one of four error types — never a raw
 `fetch` error:
 

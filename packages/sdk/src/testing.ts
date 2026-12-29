@@ -1,6 +1,7 @@
 import {
   publicErrorStatuses,
   type PublicErrorCode,
+  type PublicIssue,
 } from "@linealabs/protocol/errors"
 import {
   cancelEnvironmentExecutionOperation,
@@ -26,6 +27,7 @@ import {
   type WebhookEnvelope,
 } from "@linealabs/protocol/webhooks"
 import type { z } from "zod"
+import { formatIssuePath } from "./http/issue-path.js"
 import { environmentKey } from "./server/credentials.js"
 import { LineaEnvironment } from "./server/environment.js"
 import { signTestWebhook, type SignedWebhook } from "./webhooks.js"
@@ -104,7 +106,8 @@ type Route = {
 class Rejection extends Error {
   constructor(
     readonly code: PublicErrorCode,
-    message: string
+    message: string,
+    readonly issues?: PublicIssue[]
   ) {
     super(message)
   }
@@ -142,10 +145,14 @@ function checked<Schema extends z.ZodType>(
 ): z.output<Schema> {
   const result = schema.safeParse(value)
   if (result.success) return result.data
-  const issue = result.error.issues[0]
+  const issues = result.error.issues.map(({ path, message }) => ({
+    path: formatIssuePath(path),
+    message,
+  }))
   throw new Rejection(
     "validation_failed",
-    `${issue?.path.join(".") || "request"}: ${issue?.message}`
+    `${issues[0]?.path || "request"}: ${issues[0]?.message}`,
+    issues
   )
 }
 
@@ -513,7 +520,11 @@ export function createFakeEnvironment(
     } catch (error) {
       if (!(error instanceof Rejection)) throw error
       return json(publicErrorStatuses[error.code], {
-        error: { code: error.code, message: error.message },
+        error: {
+          code: error.code,
+          message: error.message,
+          issues: error.issues,
+        },
       })
     }
   }

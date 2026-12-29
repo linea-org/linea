@@ -14,6 +14,7 @@ export {
   executionErrorCodes,
   isExecutionErrorCode,
   type ExecutionErrorCode,
+  type PublicIssue,
 } from "@linealabs/protocol/errors"
 export type { ReceivedWebhookDelivery } from "../events/received-webhook.js"
 export type {

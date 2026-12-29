@@ -1,9 +1,7 @@
-import {
-  publicErrorResponseSchema,
-  type PublicErrorCode,
-} from "@linealabs/protocol/errors"
+import type { PublicErrorCode } from "@linealabs/protocol/errors"
 import type { z } from "zod"
-import { parseResponse, safeParseResponse } from "../http/parse-response.js"
+import { safeParseErrorBody } from "../http/error-body.js"
+import { parseResponse } from "../http/parse-response.js"
 import {
   abortable,
   abortReason,
@@ -36,7 +34,7 @@ export async function parseErrorResponse(
   } catch (cause) {
     throw new LineaUserProtocolError(endpoint, cause)
   }
-  const parsed = safeParseResponse(publicErrorResponseSchema, body)
+  const parsed = safeParseErrorBody(body)
   if (!parsed.success) throw new LineaUserProtocolError(endpoint, parsed.error)
   const retryAfterHeader = response.headers.get("retry-after")
   const retryAfter = retryAfterHeader
@@ -47,6 +45,7 @@ export async function parseErrorResponse(
     status: response.status,
     endpoint,
     message: parsed.data.error.message,
+    issues: parsed.data.error.issues,
     retryAfter:
       retryAfter !== undefined && Number.isFinite(retryAfter)
         ? retryAfter
