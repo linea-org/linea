@@ -173,6 +173,17 @@ describe("createFakeEnvironment", () => {
     expect(fake.webhookEvents[1]?.type).toBe("approval_request.cancelled")
   })
 
+  it("sends execution.cancelled once, however often the run is cancelled", async () => {
+    const { fake, run } = await paused()
+
+    await fake.environment.executions.cancel(run.id)
+    await fake.environment.executions.cancel(run.id)
+
+    expect(
+      fake.webhookEvents.filter(({ type }) => type === "execution.cancelled")
+    ).toMatchObject([{ data: { executionId: run.id, status: "cancelled" } }])
+  })
+
   it("refuses to cancel a finished run", async () => {
     const fake = createFakeEnvironment()
     const run = await fake.environment.executions.start({

@@ -6638,7 +6638,7 @@ Cancel a cancellable Environment Execution.
 - Idempotency: Requires Idempotency-Key; replay returns the original response and conflicting input fails.
 - Rate limits: Environment-key writes share 120 requests per key and 600 per workspace each minute.
 - Pagination or event resumption: None.
-- Emitted events/webhooks: May emit execution and approval cancellation events and configured webhooks.
+- Emitted events/webhooks: Emits execution.cancelled for the Execution and for each Agent run it had going, and approval_request.cancelled for each pending Approval Request, to the event stream and configured webhooks. A replayed or repeated cancel emits nothing.
 - SDK method: `LineaEnvironment.executions.cancel` from `@linealabs/sdk/server`
 
 ### Request
@@ -10736,6 +10736,7 @@ Query parameters:
         "enum": [
           "execution.completed",
           "execution.failed",
+          "execution.cancelled",
           "approval_request.created",
           "approval_request.decided",
           "approval_request.cancelled",
@@ -10861,6 +10862,7 @@ Status: `200`
       "enum": [
         "execution.completed",
         "execution.failed",
+        "execution.cancelled",
         "approval_request.created",
         "approval_request.decided",
         "approval_request.cancelled",
@@ -11140,6 +11142,67 @@ Status: `200`
                   "data"
                 ],
                 "title": "execution.failed",
+                "type": "object"
+              },
+              {
+                "additionalProperties": false,
+                "properties": {
+                  "createdAt": {
+                    "format": "date-time",
+                    "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$",
+                    "type": "string"
+                  },
+                  "data": {
+                    "additionalProperties": false,
+                    "properties": {
+                      "conversationId": {
+                        "format": "uuid",
+                        "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                        "type": "string"
+                      },
+                      "executionId": {
+                        "format": "uuid",
+                        "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                        "type": "string"
+                      },
+                      "status": {
+                        "const": "cancelled",
+                        "type": "string"
+                      }
+                    },
+                    "required": ["executionId", "status"],
+                    "type": "object"
+                  },
+                  "environmentId": {
+                    "maxLength": 128,
+                    "minLength": 1,
+                    "pattern": "^[A-Za-z0-9_-]+$",
+                    "type": "string"
+                  },
+                  "id": {
+                    "maxLength": 128,
+                    "minLength": 1,
+                    "pattern": "^[A-Za-z0-9_-]+$",
+                    "type": "string"
+                  },
+                  "type": {
+                    "const": "execution.cancelled",
+                    "type": "string"
+                  },
+                  "version": {
+                    "const": 1,
+                    "type": "number"
+                  }
+                },
+                "required": [
+                  "id",
+                  "version",
+                  "createdAt",
+                  "environmentId",
+                  "type",
+                  "data"
+                ],
+                "title": "execution.cancelled",
                 "type": "object"
               },
               {
@@ -11556,6 +11619,7 @@ Status: `200`
             "enum": [
               "execution.completed",
               "execution.failed",
+              "execution.cancelled",
               "approval_request.created",
               "approval_request.decided",
               "approval_request.cancelled",

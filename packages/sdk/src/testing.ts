@@ -470,6 +470,7 @@ export function createFakeEnvironment(
             status: "cancelled",
             completedAt: now(),
           }
+          emit("execution.cancelled", { ...runData(run), status: "cancelled" })
         }
         return () => answer(cancelEnvironmentExecutionOperation, run.execution)
       })

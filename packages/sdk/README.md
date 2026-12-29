@@ -680,7 +680,8 @@ const execution = await env.executions.get(id, {
 ## Webhooks
 
 Linea sends a `POST` to your endpoint for these events: `execution.completed`,
-`execution.failed`, `approval_request.created`, `approval_request.decided`,
+`execution.failed`, `execution.cancelled`, `approval_request.created`,
+`approval_request.decided`,
 `approval_request.cancelled`, `action_intent.executed`, `action_intent.failed`
 and `connection.revoked`.
 

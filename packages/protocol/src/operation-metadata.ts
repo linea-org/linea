@@ -398,7 +398,7 @@ export const operationMetadata = {
     rateLimit: environmentKeyWrite,
     pagination: none,
     events:
-      "May emit execution and approval cancellation events and configured webhooks.",
+      "Emits execution.cancelled for the Execution and for each Agent run it had going, and approval_request.cancelled for each pending Approval Request, to the event stream and configured webhooks. A replayed or repeated cancel emits nothing.",
     sdk: environmentSdk("executions.cancel"),
   },
   createEndUserConversation: {

@@ -4,6 +4,7 @@ import { z } from "zod"
 export const eventTypes = [
   "execution.completed",
   "execution.failed",
+  "execution.cancelled",
   "approval_request.created",
   "approval_request.decided",
   "approval_request.cancelled",

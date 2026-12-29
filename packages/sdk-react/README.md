@@ -44,7 +44,7 @@ export function LineaProviders({ children }: { children: ReactNode }) {
 
 ## Live updates and decisions
 
-`useApprovalRequests` follows the End-User event stream and polls every 15 seconds. `useExecution` loads the execution, then follows `execution.completed` and `execution.failed` events for it and reloads when one arrives, and stops following once the execution has finished. A paused execution is still followed. When the session has no event stream to spare, `useExecution` polls instead: every 2 seconds, then 4, 8 and 16 while the execution reads the same, and every 2 seconds again after a change.
+`useApprovalRequests` follows the End-User event stream and polls every 15 seconds. `useExecution` loads the execution, then follows `execution.completed`, `execution.failed` and `execution.cancelled` events for it and reloads when one arrives, and stops following once the execution has finished. A paused execution is still followed. When the session has no event stream to spare, `useExecution` polls instead: every 2 seconds, then 4, 8 and 16 while the execution reads the same, and every 2 seconds again after a change.
 
 ### What `useConversation` follows
 

@@ -125,7 +125,11 @@ export function useExecution(executionId: string): ExecutionState {
     }
     async function followEvents(): Promise<void> {
       for await (const update of client.events.stream({
-        eventType: ["execution.completed", "execution.failed"],
+        eventType: [
+          "execution.completed",
+          "execution.failed",
+          "execution.cancelled",
+        ],
         signal: controller.signal,
       })) {
         if (!active || controller.signal.aborted) return

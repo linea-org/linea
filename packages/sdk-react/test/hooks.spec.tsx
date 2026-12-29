@@ -299,6 +299,7 @@ describe("headless React hooks", () => {
       await waitForStatus(result, "succeeded")
       expect(result.current.error).toBeUndefined()
       expect(eventTypes.sort()).toEqual([
+        "execution.cancelled",
         "execution.completed",
         "execution.failed",
       ])
