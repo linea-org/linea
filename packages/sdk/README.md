@@ -228,6 +228,37 @@ const version = await linea.workflows.createVersion(workflow.id, {
 Publishing a version and binding it to an Environment are dashboard-only.
 Both require a signed-in workspace admin, not an API key.
 
+An `ai` step is a node with a `model` and a `prompt`. Write
+`satisfies AiWorkflowNode` on it to have TypeScript check its `config`; without
+it, `config` accepts any object:
+
+```ts
+import type { AiWorkflowNode, WorkflowGraph } from "@linealabs/sdk"
+
+const triage: WorkflowGraph = {
+  version: 1,
+  trigger: { type: "api" },
+  entryNodeId: "start",
+  nodes: [
+    { id: "start", type: "start" },
+    {
+      id: "triage",
+      type: "ai",
+      config: {
+        model: "claude-sonnet-5",
+        prompt: "Say which team should handle this ticket.",
+      },
+    } satisfies AiWorkflowNode,
+    { id: "end", type: "end" },
+  ],
+  edges: [
+    { from: "start", to: "triage" },
+    { from: "triage", to: "end" },
+  ],
+}
+await linea.workflows.createVersion(workflow.id, { graph: triage })
+```
+
 `replaceDraft` replaces whatever draft is stored, including one a teammate is
 editing in the builder. To be refused instead, send the `draftUpdatedAt` your
 graph is based on (`null` if the Workflow had no draft):
