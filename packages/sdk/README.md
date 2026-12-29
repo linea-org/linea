@@ -103,21 +103,44 @@ await client.approvalRequests.decide(
 )
 ```
 
-Browsers persist authorization, session, and non-extractable proof-key state
-in IndexedDB. Any runtime without IndexedDB (edge runtimes, Node, React Native)
-keeps no state unless you pass both `storage` and `proofKeys`; without them the
-client can be constructed, but calls that need state fail with an error. React
-Native applications should inject durable implementations backed by the
-platform's secure application storage and key store. Whatever you inject holds
-one End User's session, so create one client per user rather than sharing a
-module-level client between users. `proofKeys` returns only
-an opaque key identifier and public JWK; private key material must remain in
-the platform key store. `fetch` and `crypto` can also be injected when they
-are not available on `globalThis`.
-
 `session.get()` returns public metadata or `undefined`; it never returns the
 opaque token or proof key. Expired, revoked, or terminally rejected sessions
-are removed with their proof key. Call `session.revoke()` for explicit sign-out.
+are removed with their proof key. Call `session.revoke()` for explicit sign-out,
+and before signing a different user in.
+
+### What the browser stores
+
+In a browser the client keeps one IndexedDB database, `linea-user-sdk`, with
+one record per `baseUrl` and `environmentId`:
+
+| Store        | What it holds                                                                                               | Removed                                                            |
+| ------------ | ----------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------ |
+| `state`      | While sign-in is pending: `state`, `redirectUri` and the PKCE `codeVerifier`                                | When the sign-in completes                                         |
+| `state`      | While signed in: `accessToken`, `dpopNonce`, `expiresAt`, `externalSubjectId`, `proofKeyId` and `publicJwk` | On `revoke()`, or once the session is found expired or refused     |
+| `proof-keys` | The private P-256 signing key of each session, as a non-extractable `CryptoKey`                             | With its session. A sign-in over a live session leaves the old key |
+
+No API key, password or identity provider token is stored. The access token is
+stored as is, but the API accepts it only with a proof signed by the matching
+key, which cannot be exported. A script running on your page can still use both
+while it runs there, so protect the page against injected scripts as you would
+for any signed-in app.
+
+### Native apps and other runtimes
+
+Any runtime without IndexedDB (edge runtimes, Node, React Native) keeps no state
+unless you pass both `storage` and `proofKeys`; without them the client can be
+constructed, but calls that need state fail with an error.
+
+- `storage` is an async `getItem`, `setItem` and `removeItem`. It receives the
+  `state` record above as one JSON string that includes the access token, so
+  back it with the platform's secure storage.
+- `proofKeys` creates, signs with and removes the signing keys. It returns only
+  an opaque key id and the public JWK; private key material must remain in the
+  platform key store.
+
+Whatever you inject holds one End User's session, so create one client per user
+rather than sharing a module-level client between users. `fetch` and `crypto`
+can also be injected when they are not available on `globalThis`.
 
 ### Refreshing a session
 
@@ -549,6 +572,10 @@ not from `@linealabs/sdk`, and they are not subclasses of the workspace errors,
 so `error instanceof LineaApiError` does not match them. Catch `LineaError`
 (exported from both entry points) to handle either set; `instanceof` fails if
 the app has two copies of the package.
+
+`LineaApiError.code` is `undefined` when the API sends no code and the status has
+no usual one: `400`, `401`, `403`, `404`, `429` and `503` have one on `Linea`
+workflows, executions and signals, while `409` or `500`, for example, do not.
 
 `LineaUserSessionError.code` can be `session_unavailable`, which is local to
 the SDK and is not a public API error code. If a refresh was refused, its HTTP
