@@ -185,6 +185,19 @@ importers:
         specifier: ^7.1.2
         version: 7.1.2
 
+  examples/webhooks:
+    dependencies:
+      '@linealabs/sdk':
+        specifier: workspace:*
+        version: link:../../packages/sdk
+    devDependencies:
+      '@types/node':
+        specifier: ^26
+        version: 26.6.12
+      typescript:
+        specifier: ^7.1.2
+        version: 7.1.2
+
   packages/cli:
     devDependencies:
       '@linealabs/config':

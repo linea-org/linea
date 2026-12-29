@@ -631,6 +631,36 @@ A body that was parsed and serialised again no longer matches the signature.
 `WebhookEnvelope` and `EventType` are exported from the same entry point, to
 type your own handlers.
 
+### Handle events by type
+
+`routeWebhookEvent` calls the handler for a verified event's type, and types each
+handler's `data` for you:
+
+```ts
+import {
+  routeWebhookEvent,
+  verifyWebhookRequest,
+} from "@linealabs/sdk/webhooks"
+
+export async function POST(request: Request): Promise<Response> {
+  const webhook = await verifyWebhookRequest(request, {
+    secret: process.env.LINEA_WEBHOOK_SECRET!,
+  })
+  if (!webhook.valid) return new Response(null, { status: 400 })
+  await routeWebhookEvent(webhook.envelope, {
+    "approval_request.created": ({ data }) =>
+      console.log(data.approvalRequestId, data.reviewUrl),
+    "execution.failed": ({ data }) => console.log(data.executionId),
+  })
+  return new Response(null, { status: 204 })
+}
+```
+
+An event with no handler does nothing, and so does a type this version of the SDK
+does not know. What a handler throws is thrown on, so the request fails and Linea
+retries it. [`examples/webhooks`](https://github.com/linea-org/linea/tree/main/examples/webhooks)
+is a server you can run.
+
 ### Headers
 
 | Header              | Value                                                                           |
