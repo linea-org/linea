@@ -153,7 +153,7 @@ describe("Linea", () => {
       const message =
         "This Workflow's draft was saved by someone else or in another tab"
       vi.spyOn(globalThis, "fetch").mockResolvedValue(
-        jsonResponse({ statusCode: 409, message, error: "Conflict" }, 409)
+        jsonResponse({ error: { code: "conflict", message } }, 409)
       )
       const failure = await client()
         .workflows.replaceDraft("wf-1", graph, {
@@ -161,7 +161,7 @@ describe("Linea", () => {
         })
         .catch((error: unknown) => error)
       expect(failure).toBeInstanceOf(LineaApiError)
-      expect(failure).toMatchObject({ status: 409, message })
+      expect(failure).toMatchObject({ status: 409, code: "conflict", message })
     })
     it("reads workflows and their versions", async () => {
       const fetchSpy = vi
@@ -232,7 +232,12 @@ describe("Linea", () => {
     it("surfaces an unpublished workflow as LineaApiError", async () => {
       vi.spyOn(globalThis, "fetch").mockResolvedValue(
         jsonResponse(
-          { statusCode: 400, message: "Workflow has no published version" },
+          {
+            error: {
+              code: "validation_failed",
+              message: "Workflow has no published version",
+            },
+          },
           400
         )
       )
@@ -331,7 +336,15 @@ describe("Linea", () => {
     })
     it("throws LineaApiError with status 404 when not found", async () => {
       vi.spyOn(globalThis, "fetch").mockResolvedValue(
-        jsonResponse({ statusCode: 404, message: "Execution not found" }, 404)
+        jsonResponse(
+          {
+            error: {
+              code: "resource_not_found",
+              message: "Execution not found",
+            },
+          },
+          404
+        )
       )
       await expect(client().executions.get("missing")).rejects.toMatchObject({
         status: 404,
@@ -354,7 +367,15 @@ describe("Linea", () => {
     })
     it("throws LineaApiError with status 404 for an unknown workflow", async () => {
       vi.spyOn(globalThis, "fetch").mockResolvedValue(
-        jsonResponse({ statusCode: 404, message: "Workflow not found" }, 404)
+        jsonResponse(
+          {
+            error: {
+              code: "resource_not_found",
+              message: "Workflow not found",
+            },
+          },
+          404
+        )
       )
       await expect(
         client().executions.listForWorkflow("missing")
@@ -433,8 +454,10 @@ describe("Linea", () => {
       vi.spyOn(globalThis, "fetch").mockResolvedValue(
         jsonResponse(
           {
-            statusCode: 400,
-            message: [{ code: "custom", message: "Invalid cursor" }],
+            error: {
+              code: "validation_failed",
+              message: "cursor: Invalid cursor.",
+            },
           },
           400
         )
@@ -461,7 +484,12 @@ describe("Linea", () => {
     })
     it("throws LineaApiError with status 400 when since is missing", async () => {
       vi.spyOn(globalThis, "fetch").mockResolvedValue(
-        jsonResponse({ statusCode: 400, message: "since is required" }, 400)
+        jsonResponse(
+          {
+            error: { code: "validation_failed", message: "since is required" },
+          },
+          400
+        )
       )
       // @ts-expect-error deliberately omitting the required param to exercise the error path
       await expect(client().executions.count({})).rejects.toMatchObject({
@@ -485,7 +513,12 @@ describe("Linea", () => {
     })
     it("throws LineaApiError on a server error", async () => {
       vi.spyOn(globalThis, "fetch").mockResolvedValue(
-        jsonResponse({ statusCode: 500, message: "Internal server error" }, 500)
+        jsonResponse(
+          {
+            error: { code: "internal_error", message: "Internal server error" },
+          },
+          500
+        )
       )
       await expect(client().signals.list()).rejects.toMatchObject({
         status: 500,
@@ -551,7 +584,12 @@ describe("Linea", () => {
     })
     it("throws LineaApiError with status 404 when not found", async () => {
       vi.spyOn(globalThis, "fetch").mockResolvedValue(
-        jsonResponse({ statusCode: 404, message: "Signal not found" }, 404)
+        jsonResponse(
+          {
+            error: { code: "resource_not_found", message: "Signal not found" },
+          },
+          404
+        )
       )
       await expect(client().signals.get("missing")).rejects.toMatchObject({
         status: 404,
@@ -583,7 +621,12 @@ describe("Linea", () => {
     })
     it("throws LineaApiError with status 404 when not found", async () => {
       vi.spyOn(globalThis, "fetch").mockResolvedValue(
-        jsonResponse({ statusCode: 404, message: "Signal not found" }, 404)
+        jsonResponse(
+          {
+            error: { code: "resource_not_found", message: "Signal not found" },
+          },
+          404
+        )
       )
       await expect(client().signals.resolve("missing")).rejects.toMatchObject({
         status: 404,
@@ -592,7 +635,12 @@ describe("Linea", () => {
   })
   it("throws LineaApiError, not a generic error, so callers can branch on .status", async () => {
     vi.spyOn(globalThis, "fetch").mockResolvedValue(
-      jsonResponse({ statusCode: 401, message: "Invalid API key" }, 401)
+      jsonResponse(
+        {
+          error: { code: "authentication_failed", message: "Invalid API key" },
+        },
+        401
+      )
     )
     await expect(client().signals.list()).rejects.toBeInstanceOf(LineaApiError)
   })

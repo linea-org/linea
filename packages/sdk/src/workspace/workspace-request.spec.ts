@@ -117,7 +117,7 @@ describe("workspace responses", () => {
 
   it("does not turn an API error into a protocol error", async () => {
     vi.spyOn(globalThis, "fetch").mockResolvedValue(
-      json({ statusCode: 404, message: "Not found" }, 404)
+      json({ error: { code: "resource_not_found", message: "Not found" } }, 404)
     )
     await expect(linea().workflows.get("wf-1")).rejects.toMatchObject({
       name: "LineaApiError",
