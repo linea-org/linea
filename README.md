@@ -90,9 +90,10 @@ const linea = new Linea({
   baseUrl: "https://api.getlinea.app",
 })
 
-const execution = await linea.executions.start("wf_123", {
-  input: { ticketId: "T-123" },
-})
+const execution = await linea.executions.start(
+  "b3a9d7f2-1c64-4e0b-9a58-7d2f4c6e1a05", // the Workflow ID
+  { input: { ticketId: "T-123" } }
+)
 const { execution: finished, steps } = await linea.executions.wait(execution.id)
 
 console.log(finished.status, steps.length)

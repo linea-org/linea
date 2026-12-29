@@ -97,11 +97,13 @@ function errorMessage(error: unknown): string | undefined {
  * @example
  * const { decide } = useDecision()
  *
- * <ApprovalRequestCard
- *   request={request}
- *   onApprove={(comment) => decide(request.id, { decision: "approved", comment })}
- *   onReject={(comment) => decide(request.id, { decision: "rejected", comment })}
- * />
+ * return (
+ *   <ApprovalRequestCard
+ *     request={request}
+ *     onApprove={(comment) => decide(request.id, { decision: "approved", comment })}
+ *     onReject={(comment) => decide(request.id, { decision: "rejected", comment })}
+ *   />
+ * )
  */
 export function ApprovalRequestCard({
   request,

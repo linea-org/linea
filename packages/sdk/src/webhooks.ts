@@ -270,7 +270,10 @@ export type SignedWebhook = {
  * {@link WebhookEnvelope}.
  *
  * @example
- * const { headers, body } = signTestWebhook({ event, secret: "test-secret" })
+ * const { headers, body } = signTestWebhook({
+ *   event: envelope,
+ *   secret: "test-secret",
+ * })
  * const request = new Request("http://localhost/webhooks", {
  *   method: "POST",
  *   headers,
