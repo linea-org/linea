@@ -35,6 +35,72 @@ export type WorkflowNode = {
 }
 
 /**
+ * An HTTP tool an `ai` node's model can call. `url` must use `https`, and
+ * `parameters` is the JSON Schema of the arguments.
+ */
+export type AiNodeTool = {
+  name: string
+  url: string
+  description?: string
+  parameters?: Record<string, unknown>
+  /** Defaults to `GET`. */
+  method?: "GET" | "POST" | "PUT" | "PATCH" | "DELETE"
+  /** Lets the model repeat a call with the same arguments, to poll. */
+  allowRepeatedCalls?: boolean
+}
+
+/** An MCP server whose tools an `ai` node's model can call. */
+export type AiNodeMcpServer = {
+  /** 1 to 20 letters, digits or `-`, unique in the node. */
+  name: string
+  url: string
+  /** Header name to the name of an Environment Secret. */
+  headers?: Record<string, string>
+  /** Left out, every tool the server lists is offered. */
+  tools?: string[]
+  /** Tool name to the hash of the definition you approved. */
+  pins?: Record<string, string>
+  /** What a step does when no tool is approved. Defaults to `fail`. */
+  noApprovedTools?: "fail" | "skip" | "auto-approve"
+}
+
+/** When to retry a failed step. A retried model call can be billed twice. */
+export type NodeRetryPolicy = {
+  /** From 1 to 5, the first attempt included. */
+  maxAttempts: number
+  backoff: { type: "fixed" | "exponential"; delayMs: number }
+  timeoutMs?: number
+}
+
+/** The `config` of an `ai` node: one model call, with optional tools. */
+export type AiNodeConfig = {
+  /** The model's id, such as `claude-sonnet-5`. */
+  model: string
+  prompt: string
+  systemPrompt?: string
+  tools?: AiNodeTool[]
+  /** Up to 5. */
+  mcpServers?: AiNodeMcpServer[]
+  /** How many rounds of tool calls, up to 25. */
+  maxIterations?: number
+  /** Output tokens per model call, reasoning included, up to 32768. */
+  maxTokens?: number
+  /** Dot-path into the step's input to the issuer subject whose memory to recall. */
+  memorySubjectPath?: string
+  memoryNamespace?: string
+  retryPolicy?: NodeRetryPolicy
+}
+
+/**
+ * A {@link WorkflowNode} of type `ai`. Declare one, or write
+ * `satisfies AiWorkflowNode`, to have TypeScript check its `config`.
+ */
+export type AiWorkflowNode = Omit<WorkflowNode, "type" | "config"> & {
+  type: "ai"
+  config: AiNodeConfig
+}
+
+/**
  * A link between two node ids in a {@link WorkflowGraph}. `condition` picks
  * the branch an edge belongs to.
  */
