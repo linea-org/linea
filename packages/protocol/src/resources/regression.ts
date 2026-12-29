@@ -78,9 +78,27 @@ export const regressionRunSchema = z.object({
   startedAt: z.string(),
   completedAt: z.string().nullable(),
   passed: z.number().int(),
+  /** Cases whose assertions ran and did not all pass. */
   failed: z.number().int(),
+  /** Cases that could not be run or graded. */
+  errored: z.number().int(),
+  /** Cases that have no assertions, so nothing was checked. */
+  noAssertions: z.number().int(),
   total: z.number().int(),
   costMicros: z.string(),
+})
+
+/** Validates a {@link RegressionAssertionResult}. */
+export const regressionAssertionResultSchema = z.object({
+  type: z.string(),
+  status: z.enum(["passed", "failed", "errored"]),
+  score: z.number(),
+  /** Null if there is no reason to give, or unless the caller is a signed-in admin or owner. */
+  detail: z.string().nullable(),
+  /** The model that judged an `llm_judge` assertion. */
+  judgeModel: z.string().nullable(),
+  /** SHA-256, in hex, of the rubric an `llm_judge` assertion was judged against. */
+  rubricHash: z.string().nullable(),
 })
 
 /** Validates a {@link RegressionResult}. */
@@ -88,8 +106,10 @@ export const regressionResultSchema = z.object({
   id: z.string(),
   runId: z.string(),
   caseId: z.string(),
-  status: z.enum(["passed", "failed", "errored"]),
+  status: z.enum(["passed", "failed", "errored", "no_assertions"]),
   score: z.number().nullable(),
+  /** One entry per assertion that was checked, in the case's order. */
+  assertions: z.array(regressionAssertionResultSchema),
   /** Null unless the caller is a signed-in admin or owner. */
   output: jsonValueSchema.nullable(),
   costMicros: z.string(),
@@ -141,15 +161,23 @@ export type UpdateRegressionCaseAssertions = z.infer<
   typeof updateRegressionCaseAssertionsSchema
 >
 /**
- * One run of the Regression Cases against a Workflow version, with pass, fail
- * and total counts.
+ * One run of the Regression Cases against a Workflow version. `passed`,
+ * `failed`, `errored` and `noAssertions` add up to `total` once it completes.
  */
 export type RegressionRun = z.infer<typeof regressionRunSchema>
 /**
- * How one Regression Case went in a run: `passed`, `failed` or `errored`, with
- * a score. `output` is null unless the caller is a signed-in admin or owner.
+ * How one Regression Case went in a run: `passed`, `failed`, `errored` or
+ * `no_assertions`, with a score. `output` is null unless the caller is a
+ * signed-in admin or owner.
  */
 export type RegressionResult = z.infer<typeof regressionResultSchema>
+/**
+ * What one assertion of a Regression Case decided, and for `llm_judge` which
+ * model judged it against which rubric.
+ */
+export type RegressionAssertionResult = z.infer<
+  typeof regressionAssertionResultSchema
+>
 /** A {@link RegressionRun} with the {@link RegressionResult} of every case. */
 export type RegressionRunDetail = z.infer<typeof regressionRunDetailSchema>
 /** Saves a step of an Execution, by `stepId`, as a Regression Case. */
