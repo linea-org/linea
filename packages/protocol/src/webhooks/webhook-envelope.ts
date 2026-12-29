@@ -17,6 +17,9 @@ const executionDataSchema = z.strictObject({
   status: z.enum(["succeeded", "failed"]),
   conversationId,
 })
+const cancelledExecutionDataSchema = executionDataSchema.extend({
+  status: z.literal("cancelled"),
+})
 const approvalRequestDataSchema = z.strictObject({
   approvalRequestId: publicRuntimeIdSchema,
   executionId: publicRuntimeIdSchema,
@@ -59,6 +62,13 @@ export const webhookEnvelopeSchema = z.discriminatedUnion("type", [
       data: executionDataSchema,
     })
     .meta({ title: "execution.failed" }),
+  z
+    .strictObject({
+      ...baseEnvelope,
+      type: z.literal("execution.cancelled"),
+      data: cancelledExecutionDataSchema,
+    })
+    .meta({ title: "execution.cancelled" }),
   z
     .strictObject({
       ...baseEnvelope,

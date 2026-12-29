@@ -3,6 +3,7 @@ import {
   executionErrorCodes,
   executionSchema,
   isExecutionErrorCode,
+  eventEnvelopeSchema,
   webhookEnvelopeSchema,
 } from "../src"
 
@@ -160,6 +161,32 @@ describe("the review link on approval webhooks", () => {
   it("lists no link on a request that is no longer new", () => {
     const cancelled = event("approval_request.cancelled", { reviewUrl })
     expect(webhookEnvelopeSchema.safeParse(cancelled).success).toBe(false)
+  })
+})
+
+describe("the cancelled run event", () => {
+  const event = (type: string, status: string) => ({
+    id: `evt_${id}`,
+    version: 1,
+    createdAt: timestamp,
+    environmentId: id,
+    type,
+    data: { executionId: id, status },
+  })
+
+  it("parses on the stream and as a webhook", () => {
+    const cancelled = event("execution.cancelled", "cancelled")
+    expect(webhookEnvelopeSchema.parse(cancelled)).toEqual(cancelled)
+    expect(eventEnvelopeSchema.parse(cancelled)).toEqual(cancelled)
+  })
+
+  it.each([
+    ["execution.cancelled", "failed"],
+    ["execution.failed", "cancelled"],
+  ])("refuses %s with status %s", (type, status) => {
+    expect(webhookEnvelopeSchema.safeParse(event(type, status)).success).toBe(
+      false
+    )
   })
 })
 

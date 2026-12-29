@@ -5466,6 +5466,67 @@
                                   "data": {
                                     "additionalProperties": false,
                                     "properties": {
+                                      "conversationId": {
+                                        "format": "uuid",
+                                        "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                                        "type": "string"
+                                      },
+                                      "executionId": {
+                                        "format": "uuid",
+                                        "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                                        "type": "string"
+                                      },
+                                      "status": {
+                                        "const": "cancelled",
+                                        "type": "string"
+                                      }
+                                    },
+                                    "required": ["executionId", "status"],
+                                    "type": "object"
+                                  },
+                                  "environmentId": {
+                                    "maxLength": 128,
+                                    "minLength": 1,
+                                    "pattern": "^[A-Za-z0-9_-]+$",
+                                    "type": "string"
+                                  },
+                                  "id": {
+                                    "maxLength": 128,
+                                    "minLength": 1,
+                                    "pattern": "^[A-Za-z0-9_-]+$",
+                                    "type": "string"
+                                  },
+                                  "type": {
+                                    "const": "execution.cancelled",
+                                    "type": "string"
+                                  },
+                                  "version": {
+                                    "const": 1,
+                                    "type": "number"
+                                  }
+                                },
+                                "required": [
+                                  "id",
+                                  "version",
+                                  "createdAt",
+                                  "environmentId",
+                                  "type",
+                                  "data"
+                                ],
+                                "title": "execution.cancelled",
+                                "type": "object"
+                              },
+                              {
+                                "additionalProperties": false,
+                                "properties": {
+                                  "createdAt": {
+                                    "format": "date-time",
+                                    "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$",
+                                    "type": "string"
+                                  },
+                                  "data": {
+                                    "additionalProperties": false,
+                                    "properties": {
                                       "approvalRequestId": {
                                         "format": "uuid",
                                         "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
@@ -5900,6 +5961,7 @@
                             "enum": [
                               "execution.completed",
                               "execution.failed",
+                              "execution.cancelled",
                               "approval_request.created",
                               "approval_request.decided",
                               "approval_request.cancelled",
@@ -16356,6 +16418,7 @@
                 "enum": [
                   "execution.completed",
                   "execution.failed",
+                  "execution.cancelled",
                   "approval_request.created",
                   "approval_request.decided",
                   "approval_request.cancelled",
@@ -16438,6 +16501,7 @@
                       "enum": [
                         "execution.completed",
                         "execution.failed",
+                        "execution.cancelled",
                         "approval_request.created",
                         "approval_request.decided",
                         "approval_request.cancelled",
