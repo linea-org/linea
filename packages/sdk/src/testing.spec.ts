@@ -1,5 +1,6 @@
+import { startEnvironmentExecutionOperation } from "@linealabs/protocol/operations"
 import { build } from "esbuild"
-import { describe, expect, it } from "vitest"
+import { describe, expect, it, vi } from "vitest"
 import { LineaApiError } from "./http/errors.js"
 import { environmentKey } from "./server/credentials.js"
 import { LineaEnvironment } from "./server/environment.js"
@@ -226,6 +227,32 @@ describe("createFakeEnvironment", () => {
         input: {},
       })
     ).rejects.toBeInstanceOf(LineaApiError)
+  })
+
+  it("writes an array index in an issue path the way the API does", async () => {
+    const fake = createFakeEnvironment()
+    const externalSubjectId = await subjectId(fake)
+    // No body the fake accepts holds an array of checked values, so the refusal is supplied.
+    vi.spyOn(
+      startEnvironmentExecutionOperation.request.body,
+      "safeParse"
+    ).mockReturnValueOnce({
+      success: false,
+      error: {
+        issues: [{ path: ["input", "items", 0, "name"], message: "Required" }],
+      },
+    } as never)
+
+    await expect(
+      fake.environment.executions.start({
+        workflowId,
+        externalSubjectId,
+        input: {},
+      })
+    ).rejects.toMatchObject({
+      message: "input.items[0].name: Required",
+      issues: [{ path: "input.items[0].name", message: "Required" }],
+    })
   })
 
   it("pages through conversations, newest first", async () => {

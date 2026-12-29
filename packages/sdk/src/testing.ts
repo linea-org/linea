@@ -27,6 +27,7 @@ import {
   type WebhookEnvelope,
 } from "@linealabs/protocol/webhooks"
 import type { z } from "zod"
+import { formatIssuePath } from "./http/issue-path.js"
 import { environmentKey } from "./server/credentials.js"
 import { LineaEnvironment } from "./server/environment.js"
 import { signTestWebhook, type SignedWebhook } from "./webhooks.js"
@@ -145,7 +146,7 @@ function checked<Schema extends z.ZodType>(
   const result = schema.safeParse(value)
   if (result.success) return result.data
   const issues = result.error.issues.map(({ path, message }) => ({
-    path: path.join("."),
+    path: formatIssuePath(path),
     message,
   }))
   throw new Rejection(

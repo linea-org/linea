@@ -67,6 +67,18 @@ describe.each(clients)("%s refused by validation", (_name, call) => {
     })
   })
 
+  it.each<[string, unknown]>([
+    ["an issue with an empty message", [...issues, { path: "", message: "" }]],
+    ["an issue without a path", [{ message: "Required" }]],
+    ["issues that are not a list", "Required"],
+  ])("drops %s and keeps the code and message", async (_case, malformed) => {
+    await expect(call(refusal({ issues: malformed }))).rejects.toMatchObject({
+      code: "validation_failed",
+      message: expect.stringContaining("Request validation failed") as string,
+      issues: undefined,
+    })
+  })
+
   it("reads an error carrying a field it does not know", async () => {
     await expect(
       call(refusal({ issues, hint: "added later" }))
