@@ -23,6 +23,8 @@ const workspaceErrors = [
   "scope_denied",
   "resource_not_found",
   "rate_limited",
+  "conflict",
+  "internal_error",
 ] as const
 
 /**

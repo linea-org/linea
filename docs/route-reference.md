@@ -394,12 +394,13 @@ Status: `201`
 
 ### Stable errors
 
-| Code                    | Status | Retryability                |
-| ----------------------- | -----: | --------------------------- |
-| `validation_failed`     |    400 | not automatically retryable |
-| `authentication_failed` |    401 | not automatically retryable |
-| `scope_denied`          |    403 | not automatically retryable |
-| `resource_not_found`    |    404 | not automatically retryable |
+| Code                             | Status | Retryability                |
+| -------------------------------- | -----: | --------------------------- |
+| `validation_failed`              |    400 | not automatically retryable |
+| `authentication_failed`          |    401 | not automatically retryable |
+| `scope_denied`                   |    403 | not automatically retryable |
+| `resource_not_found`             |    404 | not automatically retryable |
+| `recent_authentication_required` |    403 | not automatically retryable |
 
 ### TypeScript
 
@@ -707,12 +708,13 @@ Status: `201`
 
 ### Stable errors
 
-| Code                    | Status | Retryability                |
-| ----------------------- | -----: | --------------------------- |
-| `validation_failed`     |    400 | not automatically retryable |
-| `authentication_failed` |    401 | not automatically retryable |
-| `scope_denied`          |    403 | not automatically retryable |
-| `resource_not_found`    |    404 | not automatically retryable |
+| Code                             | Status | Retryability                |
+| -------------------------------- | -----: | --------------------------- |
+| `validation_failed`              |    400 | not automatically retryable |
+| `authentication_failed`          |    401 | not automatically retryable |
+| `scope_denied`                   |    403 | not automatically retryable |
+| `resource_not_found`             |    404 | not automatically retryable |
+| `recent_authentication_required` |    403 | not automatically retryable |
 
 ### TypeScript
 
@@ -844,12 +846,13 @@ Status: `200`
 
 ### Stable errors
 
-| Code                    | Status | Retryability                |
-| ----------------------- | -----: | --------------------------- |
-| `validation_failed`     |    400 | not automatically retryable |
-| `authentication_failed` |    401 | not automatically retryable |
-| `scope_denied`          |    403 | not automatically retryable |
-| `resource_not_found`    |    404 | not automatically retryable |
+| Code                             | Status | Retryability                |
+| -------------------------------- | -----: | --------------------------- |
+| `validation_failed`              |    400 | not automatically retryable |
+| `authentication_failed`          |    401 | not automatically retryable |
+| `scope_denied`                   |    403 | not automatically retryable |
+| `resource_not_found`             |    404 | not automatically retryable |
+| `recent_authentication_required` |    403 | not automatically retryable |
 
 ### TypeScript
 
@@ -980,12 +983,13 @@ Status: `201`
 
 ### Stable errors
 
-| Code                    | Status | Retryability                |
-| ----------------------- | -----: | --------------------------- |
-| `validation_failed`     |    400 | not automatically retryable |
-| `authentication_failed` |    401 | not automatically retryable |
-| `scope_denied`          |    403 | not automatically retryable |
-| `resource_not_found`    |    404 | not automatically retryable |
+| Code                             | Status | Retryability                |
+| -------------------------------- | -----: | --------------------------- |
+| `validation_failed`              |    400 | not automatically retryable |
+| `authentication_failed`          |    401 | not automatically retryable |
+| `scope_denied`                   |    403 | not automatically retryable |
+| `resource_not_found`             |    404 | not automatically retryable |
+| `recent_authentication_required` |    403 | not automatically retryable |
 
 ### TypeScript
 
@@ -1108,12 +1112,13 @@ Status: `200`
 
 ### Stable errors
 
-| Code                    | Status | Retryability                |
-| ----------------------- | -----: | --------------------------- |
-| `validation_failed`     |    400 | not automatically retryable |
-| `authentication_failed` |    401 | not automatically retryable |
-| `scope_denied`          |    403 | not automatically retryable |
-| `resource_not_found`    |    404 | not automatically retryable |
+| Code                             | Status | Retryability                |
+| -------------------------------- | -----: | --------------------------- |
+| `validation_failed`              |    400 | not automatically retryable |
+| `authentication_failed`          |    401 | not automatically retryable |
+| `scope_denied`                   |    403 | not automatically retryable |
+| `resource_not_found`             |    404 | not automatically retryable |
+| `recent_authentication_required` |    403 | not automatically retryable |
 
 ### TypeScript
 
@@ -1290,12 +1295,13 @@ Status: `200`
 
 ### Stable errors
 
-| Code                    | Status | Retryability                |
-| ----------------------- | -----: | --------------------------- |
-| `validation_failed`     |    400 | not automatically retryable |
-| `authentication_failed` |    401 | not automatically retryable |
-| `scope_denied`          |    403 | not automatically retryable |
-| `resource_not_found`    |    404 | not automatically retryable |
+| Code                             | Status | Retryability                |
+| -------------------------------- | -----: | --------------------------- |
+| `validation_failed`              |    400 | not automatically retryable |
+| `authentication_failed`          |    401 | not automatically retryable |
+| `scope_denied`                   |    403 | not automatically retryable |
+| `resource_not_found`             |    404 | not automatically retryable |
+| `recent_authentication_required` |    403 | not automatically retryable |
 
 ### TypeScript
 
@@ -11859,6 +11865,8 @@ Status: `200`
 | `scope_denied`          |    403 | not automatically retryable |
 | `resource_not_found`    |    404 | not automatically retryable |
 | `rate_limited`          |    429 | retryable                   |
+| `conflict`              |    409 | not automatically retryable |
+| `internal_error`        |    500 | not automatically retryable |
 
 ### TypeScript
 
@@ -12040,6 +12048,8 @@ Status: `201`
 | `scope_denied`          |    403 | not automatically retryable |
 | `resource_not_found`    |    404 | not automatically retryable |
 | `rate_limited`          |    429 | retryable                   |
+| `conflict`              |    409 | not automatically retryable |
+| `internal_error`        |    500 | not automatically retryable |
 
 ### TypeScript
 
@@ -12214,6 +12224,8 @@ Status: `201`
 | `scope_denied`          |    403 | not automatically retryable |
 | `resource_not_found`    |    404 | not automatically retryable |
 | `rate_limited`          |    429 | retryable                   |
+| `conflict`              |    409 | not automatically retryable |
+| `internal_error`        |    500 | not automatically retryable |
 
 ### TypeScript
 
@@ -12381,6 +12393,8 @@ Status: `201`
 | `scope_denied`          |    403 | not automatically retryable |
 | `resource_not_found`    |    404 | not automatically retryable |
 | `rate_limited`          |    429 | retryable                   |
+| `conflict`              |    409 | not automatically retryable |
+| `internal_error`        |    500 | not automatically retryable |
 
 ### TypeScript
 
@@ -12535,6 +12549,8 @@ Status: `200`
 | `scope_denied`          |    403 | not automatically retryable |
 | `resource_not_found`    |    404 | not automatically retryable |
 | `rate_limited`          |    429 | retryable                   |
+| `conflict`              |    409 | not automatically retryable |
+| `internal_error`        |    500 | not automatically retryable |
 
 ### TypeScript
 
@@ -12645,6 +12661,8 @@ Status: `201`
 | `scope_denied`          |    403 | not automatically retryable |
 | `resource_not_found`    |    404 | not automatically retryable |
 | `rate_limited`          |    429 | retryable                   |
+| `conflict`              |    409 | not automatically retryable |
+| `internal_error`        |    500 | not automatically retryable |
 
 ### TypeScript
 
@@ -12878,6 +12896,8 @@ Status: `200`
 | `scope_denied`          |    403 | not automatically retryable |
 | `resource_not_found`    |    404 | not automatically retryable |
 | `rate_limited`          |    429 | retryable                   |
+| `conflict`              |    409 | not automatically retryable |
+| `internal_error`        |    500 | not automatically retryable |
 
 ### TypeScript
 
@@ -13045,6 +13065,10 @@ Builder routes usually answer with `{ statusCode, message, error }` and no code;
 | `scope_denied`          |    403 | not automatically retryable |
 | `resource_not_found`    |    404 | not automatically retryable |
 | `rate_limited`          |    429 | retryable                   |
+| `conflict`              |    409 | not automatically retryable |
+| `unprocessable`         |    422 | not automatically retryable |
+| `payload_too_large`     |    413 | not automatically retryable |
+| `internal_error`        |    500 | not automatically retryable |
 
 ### TypeScript
 
@@ -13244,6 +13268,10 @@ Builder routes usually answer with `{ statusCode, message, error }` and no code;
 | `scope_denied`          |    403 | not automatically retryable |
 | `resource_not_found`    |    404 | not automatically retryable |
 | `rate_limited`          |    429 | retryable                   |
+| `conflict`              |    409 | not automatically retryable |
+| `unprocessable`         |    422 | not automatically retryable |
+| `payload_too_large`     |    413 | not automatically retryable |
+| `internal_error`        |    500 | not automatically retryable |
 
 ### TypeScript
 
@@ -13415,6 +13443,10 @@ Builder routes usually answer with `{ statusCode, message, error }` and no code;
 | `scope_denied`          |    403 | not automatically retryable |
 | `resource_not_found`    |    404 | not automatically retryable |
 | `rate_limited`          |    429 | retryable                   |
+| `conflict`              |    409 | not automatically retryable |
+| `unprocessable`         |    422 | not automatically retryable |
+| `payload_too_large`     |    413 | not automatically retryable |
+| `internal_error`        |    500 | not automatically retryable |
 
 ### TypeScript
 
@@ -13609,6 +13641,10 @@ Builder routes usually answer with `{ statusCode, message, error }` and no code;
 | `scope_denied`          |    403 | not automatically retryable |
 | `resource_not_found`    |    404 | not automatically retryable |
 | `rate_limited`          |    429 | retryable                   |
+| `conflict`              |    409 | not automatically retryable |
+| `unprocessable`         |    422 | not automatically retryable |
+| `payload_too_large`     |    413 | not automatically retryable |
+| `internal_error`        |    500 | not automatically retryable |
 
 ### TypeScript
 
@@ -13807,6 +13843,10 @@ Builder routes usually answer with `{ statusCode, message, error }` and no code;
 | `scope_denied`          |    403 | not automatically retryable |
 | `resource_not_found`    |    404 | not automatically retryable |
 | `rate_limited`          |    429 | retryable                   |
+| `conflict`              |    409 | not automatically retryable |
+| `unprocessable`         |    422 | not automatically retryable |
+| `payload_too_large`     |    413 | not automatically retryable |
+| `internal_error`        |    500 | not automatically retryable |
 
 ### TypeScript
 
@@ -14145,6 +14185,10 @@ Builder routes usually answer with `{ statusCode, message, error }` and no code;
 | `scope_denied`          |    403 | not automatically retryable |
 | `resource_not_found`    |    404 | not automatically retryable |
 | `rate_limited`          |    429 | retryable                   |
+| `conflict`              |    409 | not automatically retryable |
+| `unprocessable`         |    422 | not automatically retryable |
+| `payload_too_large`     |    413 | not automatically retryable |
+| `internal_error`        |    500 | not automatically retryable |
 
 ### TypeScript
 
@@ -14330,6 +14374,10 @@ Builder routes usually answer with `{ statusCode, message, error }` and no code;
 | `scope_denied`          |    403 | not automatically retryable |
 | `resource_not_found`    |    404 | not automatically retryable |
 | `rate_limited`          |    429 | retryable                   |
+| `conflict`              |    409 | not automatically retryable |
+| `unprocessable`         |    422 | not automatically retryable |
+| `payload_too_large`     |    413 | not automatically retryable |
+| `internal_error`        |    500 | not automatically retryable |
 
 ### TypeScript
 
@@ -14513,6 +14561,10 @@ Builder routes usually answer with `{ statusCode, message, error }` and no code;
 | `scope_denied`          |    403 | not automatically retryable |
 | `resource_not_found`    |    404 | not automatically retryable |
 | `rate_limited`          |    429 | retryable                   |
+| `conflict`              |    409 | not automatically retryable |
+| `unprocessable`         |    422 | not automatically retryable |
+| `payload_too_large`     |    413 | not automatically retryable |
+| `internal_error`        |    500 | not automatically retryable |
 
 ### TypeScript
 
@@ -14774,6 +14826,10 @@ Builder routes usually answer with `{ statusCode, message, error }` and no code;
 | `scope_denied`          |    403 | not automatically retryable |
 | `resource_not_found`    |    404 | not automatically retryable |
 | `rate_limited`          |    429 | retryable                   |
+| `conflict`              |    409 | not automatically retryable |
+| `unprocessable`         |    422 | not automatically retryable |
+| `payload_too_large`     |    413 | not automatically retryable |
+| `internal_error`        |    500 | not automatically retryable |
 | `idempotency_conflict`  |    409 | not automatically retryable |
 
 ### TypeScript
@@ -15015,6 +15071,10 @@ Builder routes usually answer with `{ statusCode, message, error }` and no code;
 | `scope_denied`          |    403 | not automatically retryable |
 | `resource_not_found`    |    404 | not automatically retryable |
 | `rate_limited`          |    429 | retryable                   |
+| `conflict`              |    409 | not automatically retryable |
+| `unprocessable`         |    422 | not automatically retryable |
+| `payload_too_large`     |    413 | not automatically retryable |
+| `internal_error`        |    500 | not automatically retryable |
 
 ### TypeScript
 
@@ -15298,6 +15358,10 @@ Builder routes usually answer with `{ statusCode, message, error }` and no code;
 | `scope_denied`          |    403 | not automatically retryable |
 | `resource_not_found`    |    404 | not automatically retryable |
 | `rate_limited`          |    429 | retryable                   |
+| `conflict`              |    409 | not automatically retryable |
+| `unprocessable`         |    422 | not automatically retryable |
+| `payload_too_large`     |    413 | not automatically retryable |
+| `internal_error`        |    500 | not automatically retryable |
 
 ### TypeScript
 
@@ -15414,6 +15478,10 @@ Builder routes usually answer with `{ statusCode, message, error }` and no code;
 | `scope_denied`          |    403 | not automatically retryable |
 | `resource_not_found`    |    404 | not automatically retryable |
 | `rate_limited`          |    429 | retryable                   |
+| `conflict`              |    409 | not automatically retryable |
+| `unprocessable`         |    422 | not automatically retryable |
+| `payload_too_large`     |    413 | not automatically retryable |
+| `internal_error`        |    500 | not automatically retryable |
 
 ### TypeScript
 
@@ -15919,6 +15987,10 @@ Builder routes usually answer with `{ statusCode, message, error }` and no code;
 | `scope_denied`          |    403 | not automatically retryable |
 | `resource_not_found`    |    404 | not automatically retryable |
 | `rate_limited`          |    429 | retryable                   |
+| `conflict`              |    409 | not automatically retryable |
+| `unprocessable`         |    422 | not automatically retryable |
+| `payload_too_large`     |    413 | not automatically retryable |
+| `internal_error`        |    500 | not automatically retryable |
 
 ### TypeScript
 
@@ -16096,6 +16168,10 @@ Builder routes usually answer with `{ statusCode, message, error }` and no code;
 | `scope_denied`          |    403 | not automatically retryable |
 | `resource_not_found`    |    404 | not automatically retryable |
 | `rate_limited`          |    429 | retryable                   |
+| `conflict`              |    409 | not automatically retryable |
+| `unprocessable`         |    422 | not automatically retryable |
+| `payload_too_large`     |    413 | not automatically retryable |
+| `internal_error`        |    500 | not automatically retryable |
 
 ### TypeScript
 
@@ -16211,6 +16287,10 @@ Builder routes usually answer with `{ statusCode, message, error }` and no code;
 | `scope_denied`          |    403 | not automatically retryable |
 | `resource_not_found`    |    404 | not automatically retryable |
 | `rate_limited`          |    429 | retryable                   |
+| `conflict`              |    409 | not automatically retryable |
+| `unprocessable`         |    422 | not automatically retryable |
+| `payload_too_large`     |    413 | not automatically retryable |
+| `internal_error`        |    500 | not automatically retryable |
 
 ### TypeScript
 
@@ -16608,6 +16688,10 @@ Builder routes usually answer with `{ statusCode, message, error }` and no code;
 | `scope_denied`          |    403 | not automatically retryable |
 | `resource_not_found`    |    404 | not automatically retryable |
 | `rate_limited`          |    429 | retryable                   |
+| `conflict`              |    409 | not automatically retryable |
+| `unprocessable`         |    422 | not automatically retryable |
+| `payload_too_large`     |    413 | not automatically retryable |
+| `internal_error`        |    500 | not automatically retryable |
 
 ### TypeScript
 
@@ -16764,6 +16848,10 @@ Builder routes usually answer with `{ statusCode, message, error }` and no code;
 | `scope_denied`          |    403 | not automatically retryable |
 | `resource_not_found`    |    404 | not automatically retryable |
 | `rate_limited`          |    429 | retryable                   |
+| `conflict`              |    409 | not automatically retryable |
+| `unprocessable`         |    422 | not automatically retryable |
+| `payload_too_large`     |    413 | not automatically retryable |
+| `internal_error`        |    500 | not automatically retryable |
 
 ### TypeScript
 
