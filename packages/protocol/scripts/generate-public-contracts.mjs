@@ -108,22 +108,6 @@ function security(operation) {
   return accepted
 }
 
-const frameworkErrorNote =
-  "Builder routes usually answer with `{ statusCode, message, error }` and no code; the SDK derives the code from the status."
-
-// What the server framework sends; `message` is a list of issues when request validation fails.
-const frameworkErrorSchema = {
-  type: "object",
-  required: ["statusCode", "message"],
-  properties: {
-    statusCode: { type: "integer" },
-    message: {
-      anyOf: [{ type: "string" }, { type: "array", items: { type: "object" } }],
-    },
-    error: { type: "string" },
-  },
-}
-
 const issuesSchema = {
   type: "array",
   items: {
@@ -158,17 +142,9 @@ function errorResponse(operation, status) {
       },
     },
   }
-  const builder = operation.surface === "builder"
-  const note = builder ? `. ${frameworkErrorNote}` : ""
   return {
-    description: `Stable errors: ${codes.join(", ")}${note}`,
-    content: {
-      "application/json": {
-        schema: builder
-          ? { anyOf: [publicBody, frameworkErrorSchema] }
-          : publicBody,
-      },
-    },
+    description: `Stable errors: ${codes.join(", ")}`,
+    content: { "application/json": { schema: publicBody } },
   }
 }
 
@@ -423,7 +399,7 @@ ${schemaBlock(operation.response.body, "output", operation.surface === "builder"
 
 ### Stable errors
 
-${operation.surface === "builder" ? `${frameworkErrorNote}\n\n` : ""}| Code | Status | Retryability |
+| Code | Status | Retryability |
 | --- | ---: | --- |
 ${errors}
 

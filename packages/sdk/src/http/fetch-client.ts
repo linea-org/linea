@@ -1,4 +1,3 @@
-import type { PublicErrorCode } from "@linealabs/protocol/errors"
 import type { HttpMethod } from "@linealabs/protocol/operations"
 import { safeParseErrorBody } from "./error-body.js"
 import { LineaApiError, LineaNetworkError } from "./errors.js"
@@ -33,45 +32,6 @@ function buildQueryString(
   }
   const serialized = params.toString()
   return serialized ? `?${serialized}` : ""
-}
-
-// The builder routes usually answer without a code, so the status stands in for it.
-const codeForStatus: Partial<Record<number, PublicErrorCode>> = {
-  400: "validation_failed",
-  401: "authentication_failed",
-  403: "scope_denied",
-  404: "resource_not_found",
-  429: "rate_limited",
-  503: "service_unavailable",
-}
-
-// A Nest exception body's `message` is a plain string in the common case, but a request rejected
-// by request validation produces an array
-// of Zod issue objects instead — this normalizes either shape (plus a defensive fallback for
-// anything else) into one readable string rather than letting `.message` end up as
-// "[object Object]" or "undefined".
-function extractErrorMessage(body: unknown, statusText: string): string {
-  if (body && typeof body === "object" && "message" in body) {
-    const message = (body as { message?: unknown }).message
-    if (typeof message === "string" && message.length > 0) return message
-    if (Array.isArray(message) && message.length > 0) {
-      return message
-        .map((item) => {
-          if (typeof item === "string") return item
-          if (item && typeof item === "object" && "message" in item) {
-            const issue = item as { message: unknown; path?: unknown }
-            const path =
-              Array.isArray(issue.path) && issue.path.length > 0
-                ? `${issue.path.join(".")}: `
-                : ""
-            return `${path}${String(issue.message)}`
-          }
-          return JSON.stringify(item)
-        })
-        .join("; ")
-    }
-  }
-  return statusText || "Request failed"
 }
 
 /**
@@ -152,9 +112,8 @@ async function send<T>(
       status: response.status,
       endpoint: config.path,
       body: parsedBody,
-      message:
-        sent?.message ?? extractErrorMessage(parsedBody, response.statusText),
-      code: sent?.code ?? codeForStatus[response.status],
+      message: sent?.message ?? (response.statusText || "Request failed"),
+      code: sent?.code,
       issues: sent?.issues,
     })
   }

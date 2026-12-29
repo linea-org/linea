@@ -67,16 +67,6 @@ function operationUrl(
   return url.toString()
 }
 
-function readableError(body: unknown, fallback: string): string {
-  const parsed = safeParseErrorBody(body)
-  if (parsed.success) return parsed.data.error.message
-  if (body && typeof body === "object" && "message" in body) {
-    const message = body.message
-    if (typeof message === "string" && message.length > 0) return message
-  }
-  return fallback || "Request failed"
-}
-
 function serializeBody(
   body: unknown,
   headers: Record<string, string>,
@@ -154,13 +144,14 @@ function apiError(
   body: unknown
 ): LineaApiError {
   const parsed = safeParseErrorBody(body)
+  const sent = parsed.success ? parsed.data.error : undefined
   return new LineaApiError({
     status: response.status,
     endpoint,
     body,
-    message: readableError(body, response.statusText),
-    code: parsed.success ? parsed.data.error.code : undefined,
-    issues: parsed.success ? parsed.data.error.issues : undefined,
+    message: sent?.message ?? (response.statusText || "Request failed"),
+    code: sent?.code,
+    issues: sent?.issues,
     retryAfter: retryAfterSeconds(response),
   })
 }

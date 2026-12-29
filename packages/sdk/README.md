@@ -619,11 +619,9 @@ try {
 } catch (error) {
   if (error instanceof LineaApiError) {
     // The server responded, but with an error status.
-    // `code` follows the status when the API sends none, so `message` has the reason.
     console.error(error.status, error.code, error.message)
-    // error.body is the best-effort parsed response body — its shape isn't
-    // uniform (a validation failure's `message` can be an array of issues
-    // rather than a string), so treat it as `unknown` if you need to inspect it.
+    // error.body is the best-effort parsed response body. Treat it as
+    // `unknown`: a proxy in front of the API can answer with anything.
   } else if (error instanceof LineaNetworkError) {
     // fetch failed, or the body could not be read after a response.
     console.error(error.message, error.cause)
@@ -645,9 +643,9 @@ so `error instanceof LineaApiError` does not match them. Catch `LineaError`
 (exported from both entry points) to handle either set; `instanceof` fails if
 the app has two copies of the package.
 
-`LineaApiError.code` is `undefined` when the API sends no code and the status has
-no usual one: `400`, `401`, `403`, `404`, `429` and `503` have one on `Linea`
-workflows, executions and signals, while `409` or `500`, for example, do not.
+`LineaApiError.code` is the one the API sent. When the answer is not the API's
+own, as from a proxy, `code` is `undefined` and `message` is the HTTP status
+text, so decide on `status`.
 
 `LineaUserSessionError.code` can be `session_unavailable`, which is local to
 the SDK and is not a public API error code. If a refresh was refused, its HTTP
@@ -890,5 +888,7 @@ const dollars = Number(BigInt(execution.costMicros)) / 1_000_000
   workflow.
 - `executions.list`' `total` field is informational only (e.g. for display);
   use `hasMore` to decide whether to keep paginating.
+- Replaying a step of a run is a dashboard action. It needs a signed-in admin and
+  is never open to a workspace API key, so the SDK has no method for it.
 - The root and server entry points are intentionally server-only. Browser,
   edge, and native callers use `@linealabs/sdk/user`.

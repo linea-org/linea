@@ -62,9 +62,12 @@ describe("builder contract", () => {
     )
   })
 
-  it("documents the framework error body on builder routes only", () => {
-    expect(response("startWorkflowExecution", "404")).toContain("statusCode")
-    expect(response("getRegressionRun", "404")).not.toContain("statusCode")
+  it("documents the public error body on builder routes as on the others", () => {
+    for (const operationId of ["startWorkflowExecution", "getRegressionRun"]) {
+      const body = response(operationId, "404")
+      expect(body, operationId).toContain('"required":["code","message"]')
+      expect(body, operationId).not.toContain("statusCode")
+    }
   })
 
   it("names the workspace ID under builder operations only", () => {

@@ -71,62 +71,43 @@ describe("request", () => {
     expect(url).toBe("http://localhost:3000/v1/signals")
   })
 
-  it("throws LineaApiError with the parsed body and message for a standard Nest error", async () => {
-    vi.spyOn(globalThis, "fetch").mockResolvedValue(
-      jsonResponse(
-        { statusCode: 404, message: "Execution not found", error: "Not Found" },
-        404
-      )
-    )
+  it("throws LineaApiError with the parsed body and the code and message it sends", async () => {
+    const body = {
+      error: { code: "resource_not_found", message: "Execution not found" },
+    }
+    vi.spyOn(globalThis, "fetch").mockResolvedValue(jsonResponse(body, 404))
 
     await expect(
       request({ ...baseConfig, method: "GET", path: "/executions/missing" })
     ).rejects.toMatchObject({
       name: "LineaApiError",
       status: 404,
+      code: "resource_not_found",
       message: "Execution not found",
-      body: {
-        statusCode: 404,
-        message: "Execution not found",
-        error: "Not Found",
-      },
+      body,
     })
   })
 
-  it.each([
-    [400, "validation_failed"],
-    [401, "authentication_failed"],
-    [403, "scope_denied"],
-    [404, "resource_not_found"],
-    [429, "rate_limited"],
-    [503, "service_unavailable"],
-    [409, undefined],
-    [500, undefined],
-  ])("sets code from a %s without one in the body", async (status, code) => {
-    vi.spyOn(globalThis, "fetch").mockResolvedValue(
-      jsonResponse({ statusCode: status, message: "Refused" }, status)
-    )
+  it.each([401, 404, 429, 503])(
+    "guesses no code or message for a %s that is not the API's answer",
+    async (status) => {
+      vi.spyOn(globalThis, "fetch").mockResolvedValue(
+        new Response(JSON.stringify({ message: "upstream said no" }), {
+          status,
+          statusText: "Refused By Proxy",
+        })
+      )
 
-    await expect(
-      request({ ...baseConfig, method: "GET", path: "/workflows" })
-    ).rejects.toMatchObject({ status, code, message: "Refused" })
-  })
-
-  it("keeps the reason a 403 gives alongside its code", async () => {
-    const message =
-      "Enable backend starts on the Environment Workflow Binding before running this Workflow"
-    vi.spyOn(globalThis, "fetch").mockResolvedValue(
-      jsonResponse({ statusCode: 403, message, error: "Forbidden" }, 403)
-    )
-
-    await expect(
-      request({
-        ...baseConfig,
-        method: "POST",
-        path: "/workflows/w/executions",
+      await expect(
+        request({ ...baseConfig, method: "GET", path: "/workflows" })
+      ).rejects.toMatchObject({
+        status,
+        code: undefined,
+        message: "Refused By Proxy",
+        body: { message: "upstream said no" },
       })
-    ).rejects.toMatchObject({ code: "scope_denied", message })
-  })
+    }
+  )
 
   it("prefers the code and message the body sends over the status", async () => {
     vi.spyOn(globalThis, "fetch").mockResolvedValue(
@@ -146,30 +127,6 @@ describe("request", () => {
       code: "idempotency_conflict",
       message: "Key reused",
     })
-  })
-
-  it("joins a Zod validation issues array into one readable message", async () => {
-    vi.spyOn(globalThis, "fetch").mockResolvedValue(
-      jsonResponse(
-        {
-          statusCode: 400,
-          message: [
-            { code: "custom", message: "Invalid cursor", path: ["cursor"] },
-          ],
-        },
-        400
-      )
-    )
-
-    let error: unknown
-    try {
-      await request({ ...baseConfig, method: "GET", path: "/executions" })
-    } catch (e) {
-      error = e
-    }
-
-    expect(error).toBeInstanceOf(LineaApiError)
-    expect((error as LineaApiError).message).toBe("cursor: Invalid cursor")
   })
 
   it("falls back to a raw body and statusText when the error response isn't JSON", async () => {

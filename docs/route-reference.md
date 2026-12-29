@@ -12763,6 +12763,8 @@ Status: `200`
 | `scope_denied`          |    403 | not automatically retryable |
 | `resource_not_found`    |    404 | not automatically retryable |
 | `rate_limited`          |    429 | retryable                   |
+| `conflict`              |    409 | not automatically retryable |
+| `internal_error`        |    500 | not automatically retryable |
 
 ### TypeScript
 
@@ -13485,8 +13487,6 @@ Status: `200`
 
 ### Stable errors
 
-Builder routes usually answer with `{ statusCode, message, error }` and no code; the SDK derives the code from the status.
-
 | Code                    | Status | Retryability                |
 | ----------------------- | -----: | --------------------------- |
 | `validation_failed`     |    400 | not automatically retryable |
@@ -13688,8 +13688,6 @@ Status: `201`
 
 ### Stable errors
 
-Builder routes usually answer with `{ statusCode, message, error }` and no code; the SDK derives the code from the status.
-
 | Code                    | Status | Retryability                |
 | ----------------------- | -----: | --------------------------- |
 | `validation_failed`     |    400 | not automatically retryable |
@@ -13862,8 +13860,6 @@ Status: `200`
 ```
 
 ### Stable errors
-
-Builder routes usually answer with `{ statusCode, message, error }` and no code; the SDK derives the code from the status.
 
 | Code                    | Status | Retryability                |
 | ----------------------- | -----: | --------------------------- |
@@ -14060,8 +14056,6 @@ Status: `200`
 ```
 
 ### Stable errors
-
-Builder routes usually answer with `{ statusCode, message, error }` and no code; the SDK derives the code from the status.
 
 | Code                    | Status | Retryability                |
 | ----------------------- | -----: | --------------------------- |
@@ -14262,8 +14256,6 @@ Status: `200`
 ```
 
 ### Stable errors
-
-Builder routes usually answer with `{ statusCode, message, error }` and no code; the SDK derives the code from the status.
 
 | Code                    | Status | Retryability                |
 | ----------------------- | -----: | --------------------------- |
@@ -14605,8 +14597,6 @@ Status: `201`
 
 ### Stable errors
 
-Builder routes usually answer with `{ statusCode, message, error }` and no code; the SDK derives the code from the status.
-
 | Code                    | Status | Retryability                |
 | ----------------------- | -----: | --------------------------- |
 | `validation_failed`     |    400 | not automatically retryable |
@@ -14794,8 +14784,6 @@ Status: `200`
 
 ### Stable errors
 
-Builder routes usually answer with `{ statusCode, message, error }` and no code; the SDK derives the code from the status.
-
 | Code                    | Status | Retryability                |
 | ----------------------- | -----: | --------------------------- |
 | `validation_failed`     |    400 | not automatically retryable |
@@ -14980,8 +14968,6 @@ Status: `200`
 ```
 
 ### Stable errors
-
-Builder routes usually answer with `{ statusCode, message, error }` and no code; the SDK derives the code from the status.
 
 | Code                    | Status | Retryability                |
 | ----------------------- | -----: | --------------------------- |
@@ -15246,8 +15232,6 @@ Status: `201`
 
 ### Stable errors
 
-Builder routes usually answer with `{ statusCode, message, error }` and no code; the SDK derives the code from the status.
-
 | Code                    | Status | Retryability                |
 | ----------------------- | -----: | --------------------------- |
 | `validation_failed`     |    400 | not automatically retryable |
@@ -15490,8 +15474,6 @@ Status: `200`
 ```
 
 ### Stable errors
-
-Builder routes usually answer with `{ statusCode, message, error }` and no code; the SDK derives the code from the status.
 
 | Code                    | Status | Retryability                |
 | ----------------------- | -----: | --------------------------- |
@@ -15778,8 +15760,6 @@ Status: `200`
 
 ### Stable errors
 
-Builder routes usually answer with `{ statusCode, message, error }` and no code; the SDK derives the code from the status.
-
 | Code                    | Status | Retryability                |
 | ----------------------- | -----: | --------------------------- |
 | `validation_failed`     |    400 | not automatically retryable |
@@ -15897,8 +15877,6 @@ Status: `200`
 ```
 
 ### Stable errors
-
-Builder routes usually answer with `{ statusCode, message, error }` and no code; the SDK derives the code from the status.
 
 | Code                    | Status | Retryability                |
 | ----------------------- | -----: | --------------------------- |
@@ -16407,8 +16385,6 @@ Status: `200`
 
 ### Stable errors
 
-Builder routes usually answer with `{ statusCode, message, error }` and no code; the SDK derives the code from the status.
-
 | Code                    | Status | Retryability                |
 | ----------------------- | -----: | --------------------------- |
 | `validation_failed`     |    400 | not automatically retryable |
@@ -16588,8 +16564,6 @@ Status: `200`
 
 ### Stable errors
 
-Builder routes usually answer with `{ statusCode, message, error }` and no code; the SDK derives the code from the status.
-
 | Code                    | Status | Retryability                |
 | ----------------------- | -----: | --------------------------- |
 | `validation_failed`     |    400 | not automatically retryable |
@@ -16706,8 +16680,6 @@ Status: `200`
 ```
 
 ### Stable errors
-
-Builder routes usually answer with `{ statusCode, message, error }` and no code; the SDK derives the code from the status.
 
 | Code                    | Status | Retryability                |
 | ----------------------- | -----: | --------------------------- |
@@ -17108,8 +17080,6 @@ Status: `200`
 
 ### Stable errors
 
-Builder routes usually answer with `{ statusCode, message, error }` and no code; the SDK derives the code from the status.
-
 | Code                    | Status | Retryability                |
 | ----------------------- | -----: | --------------------------- |
 | `validation_failed`     |    400 | not automatically retryable |
@@ -17267,8 +17237,6 @@ Status: `201`
 ```
 
 ### Stable errors
-
-Builder routes usually answer with `{ statusCode, message, error }` and no code; the SDK derives the code from the status.
 
 | Code                    | Status | Retryability                |
 | ----------------------- | -----: | --------------------------- |
