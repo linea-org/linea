@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs"
 import type { ApprovalRequest } from "@linealabs/protocol/resources"
 import { afterEach, describe, expect, it, vi } from "vitest"
 import { hangUntilAborted } from "../test-support/hang-until-aborted.js"
@@ -999,6 +1000,35 @@ describe("browser end-user client", () => {
       data: [auditEvent],
       nextCursor: null,
     })
+  })
+})
+
+describe("stored end-user state", () => {
+  it("holds only fields the README names", async () => {
+    const platform = await reactNativePlatform()
+    const records: unknown[] = []
+    await authenticatedClient(() => jsonResponse({}), {
+      ...platform,
+      storage: {
+        ...platform.storage,
+        setItem: async (key, value) => {
+          records.push(JSON.parse(value))
+          await platform.storage.setItem(key, value)
+        },
+      },
+    })
+    const fields = records
+      .flatMap((record) => Object.values(isUnknownRecord(record) ? record : {}))
+      .flatMap((half) => (isUnknownRecord(half) ? Object.keys(half) : []))
+    const section = readFileSync(
+      new URL("../../README.md", import.meta.url),
+      "utf8"
+    )
+      .split("### What the browser stores")[1]
+      ?.split("\n### ")[0]
+
+    expect(fields).toContain("accessToken")
+    for (const field of fields) expect(section).toContain(`\`${field}\``)
   })
 })
 
