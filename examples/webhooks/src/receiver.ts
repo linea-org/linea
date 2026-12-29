@@ -19,10 +19,10 @@ async function readBody(request: IncomingMessage): Promise<Buffer | null> {
 
 function handlers(log: (line: string) => void): WebhookHandlers {
   return {
-    "approval_request.created": ({ data }) =>
-      log(
-        `Approval ${data.approvalRequestId} is waiting${data.reviewUrl ? `: ${data.reviewUrl}` : ""}`
-      ),
+    "approval_request.created": ({ data }) => {
+      const link = data.reviewUrl ? `: ${data.reviewUrl}` : ""
+      log(`Approval ${data.approvalRequestId} is waiting${link}`)
+    },
     "approval_request.decided": ({ data }) =>
       log(`Approval ${data.approvalRequestId} was ${data.outcome}`),
     "execution.completed": ({ data }) =>
@@ -59,7 +59,7 @@ export function createWebhookServer({
   }
 
   return createServer((request, response) => {
-    receive(request)
+    void receive(request)
       .catch((error: unknown) => {
         console.error(error)
         return 500
