@@ -8,12 +8,12 @@
 > needs a real Linea Environment to do anything useful; none of them ships a
 > mock API. See the [versioning policy](../docs/versioning.md).
 
-| Example                                        | What it shows                                                                       | Needs                                                                                                                                    |
-| ---------------------------------------------- | ----------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
-| [`company-app`](company-app)                   | A server that starts an Agent through an Environment key and a page that follows it | Six values, a published Agent, a GitHub Connection, a reviewer and an identity provider                                                  |
-| [`sdk-browser`](sdk-browser)                   | `LineaUser` from plain browser code: sign in, connect GitHub, decide                | `LINEA_ENVIRONMENT_ID` and an identity provider                                                                                          |
-| [`sdk-react`](sdk-react)                       | The same flow with `@linealabs/sdk-react` hooks and `ApprovalRequestCard`           | `LINEA_ENVIRONMENT_ID` and an identity provider                                                                                          |
-| [`sdk-react-copilotkit`](sdk-react-copilotkit) | `CopilotKitApprovalAction` mounted in an existing CopilotKit app                    | `LINEA_ENVIRONMENT_ID` and an identity provider; the sample has no Copilot runtime at `/api/copilotkit`, so it cannot answer a chat turn |
+| Example                                        | What it shows                                                                       | Needs                                                                                   |
+| ---------------------------------------------- | ----------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------- |
+| [`company-app`](company-app)                   | A server that starts an Agent through an Environment key and a page that follows it | Six values, a published Agent, a GitHub Connection, a reviewer and an identity provider |
+| [`sdk-browser`](sdk-browser)                   | `LineaUser` from plain browser code: sign in, connect GitHub, decide                | `LINEA_ENVIRONMENT_ID` and an identity provider                                         |
+| [`sdk-react`](sdk-react)                       | The same flow with `@linealabs/sdk-react` hooks and `ApprovalRequestCard`           | `LINEA_ENVIRONMENT_ID` and an identity provider                                         |
+| [`sdk-react-copilotkit`](sdk-react-copilotkit) | `CopilotKitApprovalAction` mounted in an existing CopilotKit app                    | `LINEA_ENVIRONMENT_ID`, an identity provider and a signed-in session                    |
 
 ## Run one from a clean checkout
 
@@ -36,6 +36,11 @@ export LINEA_ENVIRONMENT_ID=...   # the Environment ID, shown in the Linea UI
 #           http is accepted for localhost only), PORT (default 4100)
 pnpm --filter linea-sdk-react-example start
 ```
+
+`sdk-react-copilotkit` has no model behind it: a small agent in the page answers
+a chat turn, and when the message holds the id of a pending Approval Request it
+shows that request to decide. Sign in with `sdk-browser` first, on the same port
+and in the same browser, then stop it and start this one.
 
 Open http://localhost:4100. In that Environment's trust settings, add
 `http://localhost:4100` to **Allowed browser origins** and **Allowed redirect

@@ -78,7 +78,21 @@ const entryPoint = ["src/main.tsx", "src/main.ts"].find((file) =>
 if (!entryPoint)
   throw new Error(`${example} has no src/main.ts or src/main.tsx`)
 
+// CopilotKit's A2UI package is written for zod 3 and crashes on load without its API, which this
+// repository's zod override moves to `zod/v3`. An install without the override has that path too.
+const zodThreeForA2ui = {
+  name: "zod-3-for-a2ui",
+  setup({ onResolve, resolve }) {
+    onResolve({ filter: /^zod$/ }, ({ importer, kind, resolveDir }) =>
+      /[\\/]@a2ui[\\/]web_core[\\/]/.test(importer)
+        ? resolve("zod/v3", { kind, resolveDir })
+        : undefined
+    )
+  },
+}
+
 const options = {
+  plugins: [zodThreeForA2ui],
   entryPoints: [entryPoint],
   bundle: true,
   format: "esm",

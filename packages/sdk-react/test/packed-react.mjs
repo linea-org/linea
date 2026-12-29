@@ -93,7 +93,12 @@ try {
     )
     execFileSync(
       pnpmCommand,
-      pnpmArguments(["install", "--ignore-scripts", "--no-lockfile"]),
+      pnpmArguments([
+        "install",
+        "--ignore-scripts",
+        "--no-lockfile",
+        "--strict-peer-dependencies",
+      ]),
       { cwd: consumerDirectory, stdio: "inherit" }
     )
     // Server Components rely on the directive being in the published entry files.
@@ -119,6 +124,33 @@ try {
       cwd: consumerDirectory,
       stdio: "inherit",
     })
+    // The examples skip library checks for their dependencies' sake, so check ours on their own.
+    writeFileSync(
+      join(consumerDirectory, "linea-types.ts"),
+      [
+        "@linealabs/sdk/user",
+        "@linealabs/sdk-react",
+        "@linealabs/sdk-react/copilotkit",
+      ]
+        .map(
+          (entry, index) =>
+            `import * as entry${index} from "${entry}"\nexport { entry${index} }\n`
+        )
+        .join("")
+    )
+    writeFileSync(
+      join(consumerDirectory, "tsconfig.linea.json"),
+      JSON.stringify({
+        extends: "./tsconfig.json",
+        compilerOptions: { skipLibCheck: false, types: [] },
+        include: ["linea-types.ts"],
+      })
+    )
+    execFileSync(
+      pnpmCommand,
+      pnpmArguments(["exec", "tsc", "--project", "tsconfig.linea.json"]),
+      { cwd: consumerDirectory, stdio: "inherit" }
+    )
     await verifyBrowserExample({
       directory: consumerDirectory,
       pnpmCommand,

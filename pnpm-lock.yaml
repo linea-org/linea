@@ -168,6 +168,9 @@ importers:
       react-dom:
         specifier: ^19.2.6
         version: 19.3.1(react@19.3.1)
+      rxjs:
+        specifier: 7.8.1
+        version: 7.8.1
       zod:
         specifier: ^4.6.7
         version: 4.6.7
@@ -181,6 +184,9 @@ importers:
       esbuild:
         specifier: 0.28.1
         version: 0.28.1
+      jsdom:
+        specifier: ^31.3.0
+        version: 31.3.0
       typescript:
         specifier: ^7.1.2
         version: 7.1.2
