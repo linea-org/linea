@@ -115,6 +115,7 @@ jobs:
 
       - run: pnpm check:contracts
       - run: pnpm exec turbo build --filter @linealabs/sdk --filter @linealabs/sdk-react
+      - run: pnpm check:samples
       - run: pnpm test:pack
 
   test:

@@ -57,7 +57,7 @@ runtimes, and React Native. It never accepts an API key.
 import { LineaUser } from "@linealabs/sdk/user"
 
 const client = new LineaUser({
-  environmentId: "env_123",
+  environmentId: "8f1d6a52-3c1e-4d1b-b6a5-0d9a7f2c4e31",
   baseUrl: "https://api.getlinea.app", // local stack: "http://localhost:3000"
 })
 
@@ -78,9 +78,10 @@ await client.session.completeAuthorization({
   state: callback.searchParams.get("state")!,
 })
 
-const conversation = await client.conversations.create({})
+const workflowId = "b3a9d7f2-1c64-4e0b-9a58-7d2f4c6e1a05"
+const conversation = await client.conversations.create({ workflowId })
 const execution = await client.executions.start({
-  workflowId: "workflow_123",
+  workflowId,
   conversationId: conversation.id,
   input: {},
 })
@@ -202,7 +203,7 @@ Method names come from one verb list: `create`, `get`, `list`, `update`,
 
 ```ts
 const workflow = await linea.workflows.create({
-  applicationId: "app_123",
+  applicationId: "6e2c9b41-8a3d-4f17-b0c5-1d9e7a4f2b68",
   name: "Support triage",
   slug: "support-triage",
   graph: {
@@ -271,17 +272,25 @@ match throws `LineaProtocolError`.
 Production starts use an Environment key from the Environment's
 **Backend keys** tab, and the Workflow binding must allow backend starts.
 
+Every start names an External Subject, Linea's record of one of your users.
+Provision it first with the subject your identity provider issues for that user;
+provisioning the same subject again returns the same record. The Environment,
+Workflow and External Subject ids are UUIDs.
+
 ```ts
 import { LineaEnvironment, environmentKey } from "@linealabs/sdk"
 
 const production = new LineaEnvironment({
-  environmentId: "env_123",
+  environmentId: "8f1d6a52-3c1e-4d1b-b6a5-0d9a7f2c4e31",
   environmentKey: environmentKey(process.env.LINEA_ENVIRONMENT_KEY!),
   baseUrl: "https://api.getlinea.app",
 })
+const subject = await production.subjects.provision({
+  issuerSubject: "user_123", // the user's subject at your identity provider
+})
 const started = await production.executions.start({
-  workflowId: "wf_123",
-  externalSubjectId: "user_123",
+  workflowId: "b3a9d7f2-1c64-4e0b-9a58-7d2f4c6e1a05",
+  externalSubjectId: subject.id,
   input: { ticketId: "T-123" },
 })
 const result = await production.executions.wait(started.id)
@@ -326,6 +335,32 @@ start and the wait, `signal` stops both, and neither cancels the Execution. A
 
 Both use the route behind `executions.start`, and passing it an `agentId` still
 works.
+
+### Start once per intent
+
+A start with no `idempotencyKey` gets a random one. That covers the retries
+inside one call and nothing else: a process that restarts, or an agent that runs
+the same step again, sends a new key and starts a second run. When something must
+happen once, build the key from what it is for and pass the same one every time:
+
+```ts
+const pullRequest = { id: 481, repository: "acme/demo" }
+
+await production.agents.start<{ repository: string }>(
+  "5f0c8c4e-8b1a-4f3b-9d55-2a6c1c0e7a10",
+  {
+    externalSubjectId: subject.id,
+    input: { repository: pullRequest.repository },
+  },
+  { idempotencyKey: `review:${pullRequest.id}` }
+)
+```
+
+A repeated key returns the first run. The same key with a different input rejects
+with `idempotency_conflict`. Keys are remembered per Environment key, so a retry
+sent with another one, after a rotation for example, is a new request. A key is up
+to 255 printable ASCII characters without spaces. `executions.start` takes the
+same option.
 
 ### Why a run failed
 
@@ -450,7 +485,9 @@ while (page.nextCursor) {
 ### List and resolve signals
 
 ```ts
-const signals = await linea.signals.list({ workflowId: "wf_123" })
+const signals = await linea.signals.list({
+  workflowId: "b3a9d7f2-1c64-4e0b-9a58-7d2f4c6e1a05",
+})
 const detail = await linea.signals.get(signals[0]!.id)
 await linea.signals.resolve(detail.id)
 ```
@@ -520,7 +557,7 @@ import {
 } from "@linealabs/sdk"
 
 try {
-  await linea.executions.get("does-not-exist")
+  await linea.executions.get("00000000-0000-4000-8000-000000000000")
 } catch (error) {
   if (error instanceof LineaApiError) {
     // The server responded, but with an error status.

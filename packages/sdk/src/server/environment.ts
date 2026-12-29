@@ -138,8 +138,12 @@ class Executions {
    * once; use `wait` or webhooks to learn the result. Passing an `agentId`
    * starts an Agent, which `agents.start` does with a typed input.
    *
-   * Ids must be UUIDs, and the Workflow must be bound to this Environment. A
-   * random `idempotencyKey` is used if you pass none.
+   * Ids must be UUIDs, and the Workflow must be bound to this Environment. The
+   * External Subject id is the one `subjects.provision` returns.
+   *
+   * A random `idempotencyKey` is used if you pass none. It covers the retries
+   * inside this call, not a second call: to start exactly once per intent, such
+   * as across a process restart, pass the same key built from that intent.
    *
    * @throws {LineaApiError} The call was rejected, for example
    * `validation_failed` or `workflow_binding_not_found`.
@@ -207,7 +211,8 @@ class Agents {
    * The SDK cannot read the Agent's input contract, so pass its shape as the
    * type argument to have TypeScript check `input`. Without one, `input` is a
    * `Record<string, unknown>`. The API checks it against the contract either
-   * way. A random `idempotencyKey` is used if you pass none.
+   * way. A random `idempotencyKey` is used if you pass none; to start exactly
+   * once per intent, pass your own, as `executions.start` describes.
    *
    * @throws {LineaApiError} The call was rejected, for example
    * `validation_failed` when `input` does not match the contract.
