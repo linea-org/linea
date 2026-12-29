@@ -57,7 +57,7 @@ runtimes, and React Native. It never accepts an API key.
 import { LineaUser } from "@linealabs/sdk/user"
 
 const client = new LineaUser({
-  environmentId: "env_123",
+  environmentId: "8f1d6a52-3c1e-4d1b-b6a5-0d9a7f2c4e31",
   baseUrl: "https://api.getlinea.app", // local stack: "http://localhost:3000"
 })
 
@@ -78,9 +78,10 @@ await client.session.completeAuthorization({
   state: callback.searchParams.get("state")!,
 })
 
-const conversation = await client.conversations.create({})
+const workflowId = "b3a9d7f2-1c64-4e0b-9a58-7d2f4c6e1a05"
+const conversation = await client.conversations.create({ workflowId })
 const execution = await client.executions.start({
-  workflowId: "workflow_123",
+  workflowId,
   conversationId: conversation.id,
   input: {},
 })
@@ -103,21 +104,44 @@ await client.approvalRequests.decide(
 )
 ```
 
-Browsers persist authorization, session, and non-extractable proof-key state
-in IndexedDB. Any runtime without IndexedDB (edge runtimes, Node, React Native)
-keeps no state unless you pass both `storage` and `proofKeys`; without them the
-client can be constructed, but calls that need state fail with an error. React
-Native applications should inject durable implementations backed by the
-platform's secure application storage and key store. Whatever you inject holds
-one End User's session, so create one client per user rather than sharing a
-module-level client between users. `proofKeys` returns only
-an opaque key identifier and public JWK; private key material must remain in
-the platform key store. `fetch` and `crypto` can also be injected when they
-are not available on `globalThis`.
-
 `session.get()` returns public metadata or `undefined`; it never returns the
 opaque token or proof key. Expired, revoked, or terminally rejected sessions
-are removed with their proof key. Call `session.revoke()` for explicit sign-out.
+are removed with their proof key. Call `session.revoke()` for explicit sign-out,
+and before signing a different user in.
+
+### What the browser stores
+
+In a browser the client keeps one IndexedDB database, `linea-user-sdk`, with
+one record per `baseUrl` and `environmentId`:
+
+| Store        | What it holds                                                                                               | Removed                                                            |
+| ------------ | ----------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------ |
+| `state`      | While sign-in is pending: `state`, `redirectUri` and the PKCE `codeVerifier`                                | When the sign-in completes                                         |
+| `state`      | While signed in: `accessToken`, `dpopNonce`, `expiresAt`, `externalSubjectId`, `proofKeyId` and `publicJwk` | On `revoke()`, or once the session is found expired or refused     |
+| `proof-keys` | The private P-256 signing key of each session, as a non-extractable `CryptoKey`                             | With its session. A sign-in over a live session leaves the old key |
+
+No API key, password or identity provider token is stored. The access token is
+stored as is, but the API accepts it only with a proof signed by the matching
+key, which cannot be exported. A script running on your page can still use both
+while it runs there, so protect the page against injected scripts as you would
+for any signed-in app.
+
+### Native apps and other runtimes
+
+Any runtime without IndexedDB (edge runtimes, Node, React Native) keeps no state
+unless you pass both `storage` and `proofKeys`; without them the client can be
+constructed, but calls that need state fail with an error.
+
+- `storage` is an async `getItem`, `setItem` and `removeItem`. It receives the
+  `state` record above as one JSON string that includes the access token, so
+  back it with the platform's secure storage.
+- `proofKeys` creates, signs with and removes the signing keys. It returns only
+  an opaque key id and the public JWK; private key material must remain in the
+  platform key store.
+
+Whatever you inject holds one End User's session, so create one client per user
+rather than sharing a module-level client between users. `fetch` and `crypto`
+can also be injected when they are not available on `globalThis`.
 
 ### Refreshing a session
 
@@ -202,7 +226,7 @@ Method names come from one verb list: `create`, `get`, `list`, `update`,
 
 ```ts
 const workflow = await linea.workflows.create({
-  applicationId: "app_123",
+  applicationId: "6e2c9b41-8a3d-4f17-b0c5-1d9e7a4f2b68",
   name: "Support triage",
   slug: "support-triage",
   graph: {
@@ -227,6 +251,37 @@ const version = await linea.workflows.createVersion(workflow.id, {
 
 Publishing a version and binding it to an Environment are dashboard-only.
 Both require a signed-in workspace admin, not an API key.
+
+An `ai` step is a node with a `model` and a `prompt`. Write
+`satisfies AiWorkflowNode` on it to have TypeScript check its `config`; without
+it, `config` accepts any object:
+
+```ts
+import type { AiWorkflowNode, WorkflowGraph } from "@linealabs/sdk"
+
+const triage: WorkflowGraph = {
+  version: 1,
+  trigger: { type: "api" },
+  entryNodeId: "start",
+  nodes: [
+    { id: "start", type: "start" },
+    {
+      id: "triage",
+      type: "ai",
+      config: {
+        model: "claude-sonnet-5",
+        prompt: "Say which team should handle this ticket.",
+      },
+    } satisfies AiWorkflowNode,
+    { id: "end", type: "end" },
+  ],
+  edges: [
+    { from: "start", to: "triage" },
+    { from: "triage", to: "end" },
+  ],
+}
+await linea.workflows.createVersion(workflow.id, { graph: triage })
+```
 
 `replaceDraft` replaces whatever draft is stored, including one a teammate is
 editing in the builder. To be refused instead, send the `draftUpdatedAt` your
@@ -271,17 +326,25 @@ match throws `LineaProtocolError`.
 Production starts use an Environment key from the Environment's
 **Backend keys** tab, and the Workflow binding must allow backend starts.
 
+Every start names an External Subject, Linea's record of one of your users.
+Provision it first with the subject your identity provider issues for that user;
+provisioning the same subject again returns the same record. The Environment,
+Workflow and External Subject ids are UUIDs.
+
 ```ts
 import { LineaEnvironment, environmentKey } from "@linealabs/sdk"
 
 const production = new LineaEnvironment({
-  environmentId: "env_123",
+  environmentId: "8f1d6a52-3c1e-4d1b-b6a5-0d9a7f2c4e31",
   environmentKey: environmentKey(process.env.LINEA_ENVIRONMENT_KEY!),
   baseUrl: "https://api.getlinea.app",
 })
+const subject = await production.subjects.provision({
+  issuerSubject: "user_123", // the user's subject at your identity provider
+})
 const started = await production.executions.start({
-  workflowId: "wf_123",
-  externalSubjectId: "user_123",
+  workflowId: "b3a9d7f2-1c64-4e0b-9a58-7d2f4c6e1a05",
+  externalSubjectId: subject.id,
   input: { ticketId: "T-123" },
 })
 const result = await production.executions.wait(started.id)
@@ -326,6 +389,32 @@ start and the wait, `signal` stops both, and neither cancels the Execution. A
 
 Both use the route behind `executions.start`, and passing it an `agentId` still
 works.
+
+### Start once per intent
+
+A start with no `idempotencyKey` gets a random one. That covers the retries
+inside one call and nothing else: a process that restarts, or an agent that runs
+the same step again, sends a new key and starts a second run. When something must
+happen once, build the key from what it is for and pass the same one every time:
+
+```ts
+const pullRequest = { id: 481, repository: "acme/demo" }
+
+await production.agents.start<{ repository: string }>(
+  "5f0c8c4e-8b1a-4f3b-9d55-2a6c1c0e7a10",
+  {
+    externalSubjectId: subject.id,
+    input: { repository: pullRequest.repository },
+  },
+  { idempotencyKey: `review:${pullRequest.id}` }
+)
+```
+
+A repeated key returns the first run. The same key with a different input rejects
+with `idempotency_conflict`. Keys are remembered per Environment key, so a retry
+sent with another one, after a rotation for example, is a new request. A key is up
+to 255 printable ASCII characters without spaces. `executions.start` takes the
+same option.
 
 ### Why a run failed
 
@@ -450,7 +539,9 @@ while (page.nextCursor) {
 ### List and resolve signals
 
 ```ts
-const signals = await linea.signals.list({ workflowId: "wf_123" })
+const signals = await linea.signals.list({
+  workflowId: "b3a9d7f2-1c64-4e0b-9a58-7d2f4c6e1a05",
+})
 const detail = await linea.signals.get(signals[0]!.id)
 await linea.signals.resolve(detail.id)
 ```
@@ -520,7 +611,7 @@ import {
 } from "@linealabs/sdk"
 
 try {
-  await linea.executions.get("does-not-exist")
+  await linea.executions.get("00000000-0000-4000-8000-000000000000")
 } catch (error) {
   if (error instanceof LineaApiError) {
     // The server responded, but with an error status.
@@ -549,6 +640,10 @@ not from `@linealabs/sdk`, and they are not subclasses of the workspace errors,
 so `error instanceof LineaApiError` does not match them. Catch `LineaError`
 (exported from both entry points) to handle either set; `instanceof` fails if
 the app has two copies of the package.
+
+`LineaApiError.code` is `undefined` when the API sends no code and the status has
+no usual one: `400`, `401`, `403`, `404`, `429` and `503` have one on `Linea`
+workflows, executions and signals, while `409` or `500`, for example, do not.
 
 `LineaUserSessionError.code` can be `session_unavailable`, which is local to
 the SDK and is not a public API error code. If a refresh was refused, its HTTP
@@ -630,6 +725,36 @@ const webhook = await verifyWebhookRequest(
 A body that was parsed and serialised again no longer matches the signature.
 `WebhookEnvelope` and `EventType` are exported from the same entry point, to
 type your own handlers.
+
+### Handle events by type
+
+`routeWebhookEvent` calls the handler for a verified event's type, and types each
+handler's `data` for you:
+
+```ts
+import {
+  routeWebhookEvent,
+  verifyWebhookRequest,
+} from "@linealabs/sdk/webhooks"
+
+export async function POST(request: Request): Promise<Response> {
+  const webhook = await verifyWebhookRequest(request, {
+    secret: process.env.LINEA_WEBHOOK_SECRET!,
+  })
+  if (!webhook.valid) return new Response(null, { status: 400 })
+  await routeWebhookEvent(webhook.envelope, {
+    "approval_request.created": ({ data }) =>
+      console.log(data.approvalRequestId, data.reviewUrl),
+    "execution.failed": ({ data }) => console.log(data.executionId),
+  })
+  return new Response(null, { status: 204 })
+}
+```
+
+An event with no handler does nothing, and so does a type this version of the SDK
+does not know. What a handler throws is thrown on, so the request fails and Linea
+retries it. [`examples/webhooks`](https://github.com/linea-org/linea/tree/main/examples/webhooks)
+is a server you can run.
 
 ### Headers
 

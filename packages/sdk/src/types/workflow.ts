@@ -1,4 +1,9 @@
 export type {
+  AiNodeConfig,
+  AiNodeMcpServer,
+  AiNodeTool,
+  AiWorkflowNode,
+  NodeRetryPolicy,
   Workflow,
   WorkflowEdge,
   WorkflowGraph,

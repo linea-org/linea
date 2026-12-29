@@ -1,0 +1,19 @@
+{
+  "name": "linea-webhooks-example",
+  "version": "0.0.1",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "pnpm --filter \"linea-webhooks-example^...\" build && node src/main.ts",
+    "send-test-event": "node src/send-test-event.ts",
+    "typecheck": "tsc",
+    "test": "node --test src/*.test.ts"
+  },
+  "dependencies": {
+    "@linealabs/sdk": "workspace:*"
+  },
+  "devDependencies": {
+    "@types/node": "^26",
+    "typescript": "^7.1.2"
+  }
+}

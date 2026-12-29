@@ -90,9 +90,10 @@ const linea = new Linea({
   baseUrl: "https://api.getlinea.app",
 })
 
-const execution = await linea.executions.start("wf_123", {
-  input: { ticketId: "T-123" },
-})
+const execution = await linea.executions.start(
+  "b3a9d7f2-1c64-4e0b-9a58-7d2f4c6e1a05", // the Workflow ID
+  { input: { ticketId: "T-123" } }
+)
 const { execution: finished, steps } = await linea.executions.wait(execution.id)
 
 console.log(finished.status, steps.length)
@@ -117,9 +118,9 @@ operation. Both are generated from the protocol package.
 
 ## Examples
 
-Each example is a workspace package that runs from a clean checkout. Every one
-needs a real Linea Environment, so they work once you have early access. None of
-them ships a mock API.
+Each example is a workspace package that runs from a clean checkout.
+`webhooks` runs on its own; the others need a real Linea Environment, so they
+work once you have early access. None of them ships a mock API.
 
 | Example                                                 | What it shows                                                                       |
 | ------------------------------------------------------- | ----------------------------------------------------------------------------------- |
@@ -128,6 +129,7 @@ them ships a mock API.
 | [`sdk-browser`](examples/sdk-browser)                   | `LineaUser` from plain browser code: sign in, connect GitHub, decide                |
 | [`sdk-react`](examples/sdk-react)                       | The same flow with `@linealabs/sdk-react` hooks and `ApprovalRequestCard`           |
 | [`sdk-react-copilotkit`](examples/sdk-react-copilotkit) | `CopilotKitApprovalAction` mounted in an existing CopilotKit app                    |
+| [`webhooks`](examples/webhooks)                         | A server that verifies webhooks and handles each event type; runs without Linea     |
 
 Run [`hello-agent`](examples/hello-agent) first; `company-app` is the guide to
 read after it. `hello-agent` has its own README. How to run the others, and what

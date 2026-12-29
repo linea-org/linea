@@ -11,6 +11,7 @@
     "test": "turbo test",
     "test:pack": "pnpm --filter @linealabs/sdk --filter @linealabs/sdk-react test:pack",
     "generate:contracts": "pnpm --filter @linealabs/protocol build && node packages/protocol/scripts/generate-public-contracts.mjs",
+    "check:samples": "node scripts/check-samples.mjs",
     "check:contracts": "pnpm --filter @linealabs/protocol build && node packages/protocol/scripts/generate-public-contracts.mjs --check",
     "changeset": "changeset",
     "version-packages": "changeset version && pnpm install --lockfile-only",
@@ -65,6 +66,7 @@
       "qs": "^6.16.1",
       "shell-quote": "^1.11.0",
       "solid-js": "1.9.19",
+      "terser@5": "^5.51.3",
       "uuid@7": "11.1.1",
       "zod@4": "^4.6.7",
       "zod@3": "^4.6.7"

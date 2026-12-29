@@ -5,8 +5,8 @@
 > and the API they call is early access and not live yet, so there is no
 > `npm install @linealabs/...` that works today. These examples use the
 > packages in this repository, linked as pnpm workspace packages. Every example
-> needs a real Linea Environment to do anything useful; none of them ships a
-> mock API. See the [versioning policy](../docs/versioning.md).
+> except `webhooks` needs a real Linea Environment to do anything useful; none
+> of them ships a mock API. See the [versioning policy](../docs/versioning.md).
 
 | Example                                        | What it shows                                                                       | Needs                                                                                   |
 | ---------------------------------------------- | ----------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------- |
@@ -14,6 +14,7 @@
 | [`sdk-browser`](sdk-browser)                   | `LineaUser` from plain browser code: sign in, connect GitHub, decide                | `LINEA_ENVIRONMENT_ID` and an identity provider                                         |
 | [`sdk-react`](sdk-react)                       | The same flow with `@linealabs/sdk-react` hooks and `ApprovalRequestCard`           | `LINEA_ENVIRONMENT_ID` and an identity provider                                         |
 | [`sdk-react-copilotkit`](sdk-react-copilotkit) | `CopilotKitApprovalAction` mounted in an existing CopilotKit app                    | `LINEA_ENVIRONMENT_ID`, an identity provider and a signed-in session                    |
+| [`webhooks`](webhooks)                         | A server that verifies webhooks and handles each event type                         | Nothing: it can send itself a signed test event                                         |
 
 ## Run one from a clean checkout
 
