@@ -10,4 +10,8 @@ export const builderErrors = [
   "scope_denied",
   "resource_not_found",
   "rate_limited",
+  "conflict",
+  "unprocessable",
+  "payload_too_large",
+  "internal_error",
 ] as const

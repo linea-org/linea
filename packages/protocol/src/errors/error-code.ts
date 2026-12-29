@@ -32,6 +32,11 @@ export const publicErrorCodes = [
   "workflow_binding_incompatible",
   "action_intent_stale",
   "rate_limited",
+  "conflict",
+  "unprocessable",
+  "payload_too_large",
+  "internal_error",
+  "recent_authentication_required",
 ] as const
 
 /** Validates a {@link PublicErrorCode}. */
@@ -77,4 +82,9 @@ export const publicErrorStatuses = {
   workflow_binding_incompatible: 409,
   action_intent_stale: 409,
   rate_limited: 429,
+  conflict: 409,
+  unprocessable: 422,
+  payload_too_large: 413,
+  internal_error: 500,
+  recent_authentication_required: 403,
 } as const satisfies Record<PublicErrorCode, number>

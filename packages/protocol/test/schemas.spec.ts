@@ -368,8 +368,23 @@ describe("public protocol schemas", () => {
       "workflow_binding_incompatible",
       "action_intent_stale",
       "rate_limited",
+      "conflict",
+      "unprocessable",
+      "payload_too_large",
+      "internal_error",
+      "recent_authentication_required",
     ])
     expect(environmentKeyScopes).toHaveLength(9)
+  })
+
+  it("gives each general refusal the status the API already answers with", () => {
+    expect(publicErrorStatuses).toMatchObject({
+      conflict: 409,
+      unprocessable: 422,
+      payload_too_large: 413,
+      internal_error: 500,
+      recent_authentication_required: 403,
+    })
   })
 
   it("answers a refused session refresh with 401", () => {

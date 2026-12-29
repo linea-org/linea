@@ -1795,7 +1795,10 @@
                       "additionalProperties": false,
                       "properties": {
                         "code": {
-                          "enum": ["scope_denied"],
+                          "enum": [
+                            "scope_denied",
+                            "recent_authentication_required"
+                          ],
                           "type": "string"
                         },
                         "message": {
@@ -1812,7 +1815,7 @@
                 }
               }
             },
-            "description": "Stable errors: scope_denied"
+            "description": "Stable errors: scope_denied, recent_authentication_required"
           },
           "404": {
             "content": {
@@ -2036,7 +2039,10 @@
                       "additionalProperties": false,
                       "properties": {
                         "code": {
-                          "enum": ["scope_denied"],
+                          "enum": [
+                            "scope_denied",
+                            "recent_authentication_required"
+                          ],
                           "type": "string"
                         },
                         "message": {
@@ -2053,7 +2059,7 @@
                 }
               }
             },
-            "description": "Stable errors: scope_denied"
+            "description": "Stable errors: scope_denied, recent_authentication_required"
           },
           "404": {
             "content": {
@@ -2273,7 +2279,10 @@
                       "additionalProperties": false,
                       "properties": {
                         "code": {
-                          "enum": ["scope_denied"],
+                          "enum": [
+                            "scope_denied",
+                            "recent_authentication_required"
+                          ],
                           "type": "string"
                         },
                         "message": {
@@ -2290,7 +2299,7 @@
                 }
               }
             },
-            "description": "Stable errors: scope_denied"
+            "description": "Stable errors: scope_denied, recent_authentication_required"
           },
           "404": {
             "content": {
@@ -2793,7 +2802,10 @@
                       "additionalProperties": false,
                       "properties": {
                         "code": {
-                          "enum": ["scope_denied"],
+                          "enum": [
+                            "scope_denied",
+                            "recent_authentication_required"
+                          ],
                           "type": "string"
                         },
                         "message": {
@@ -2810,7 +2822,7 @@
                 }
               }
             },
-            "description": "Stable errors: scope_denied"
+            "description": "Stable errors: scope_denied, recent_authentication_required"
           },
           "404": {
             "content": {
@@ -3025,7 +3037,10 @@
                       "additionalProperties": false,
                       "properties": {
                         "code": {
-                          "enum": ["scope_denied"],
+                          "enum": [
+                            "scope_denied",
+                            "recent_authentication_required"
+                          ],
                           "type": "string"
                         },
                         "message": {
@@ -3042,7 +3057,7 @@
                 }
               }
             },
-            "description": "Stable errors: scope_denied"
+            "description": "Stable errors: scope_denied, recent_authentication_required"
           },
           "404": {
             "content": {
@@ -3345,7 +3360,10 @@
                       "additionalProperties": false,
                       "properties": {
                         "code": {
-                          "enum": ["scope_denied"],
+                          "enum": [
+                            "scope_denied",
+                            "recent_authentication_required"
+                          ],
                           "type": "string"
                         },
                         "message": {
@@ -3362,7 +3380,7 @@
                 }
               }
             },
-            "description": "Stable errors: scope_denied"
+            "description": "Stable errors: scope_denied, recent_authentication_required"
           },
           "404": {
             "content": {
@@ -6873,6 +6891,180 @@
             },
             "description": "Stable errors: resource_not_found. Builder routes usually answer with `{ statusCode, message, error }` and no code; the SDK derives the code from the status."
           },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "additionalProperties": false,
+                      "properties": {
+                        "error": {
+                          "additionalProperties": false,
+                          "properties": {
+                            "code": {
+                              "enum": ["conflict"],
+                              "type": "string"
+                            },
+                            "message": {
+                              "minLength": 1,
+                              "type": "string"
+                            }
+                          },
+                          "required": ["code", "message"],
+                          "type": "object"
+                        }
+                      },
+                      "required": ["error"],
+                      "type": "object"
+                    },
+                    {
+                      "properties": {
+                        "error": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "anyOf": [
+                            {
+                              "type": "string"
+                            },
+                            {
+                              "items": {
+                                "type": "object"
+                              },
+                              "type": "array"
+                            }
+                          ]
+                        },
+                        "statusCode": {
+                          "type": "integer"
+                        }
+                      },
+                      "required": ["statusCode", "message"],
+                      "type": "object"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Stable errors: conflict. Builder routes usually answer with `{ statusCode, message, error }` and no code; the SDK derives the code from the status."
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "additionalProperties": false,
+                      "properties": {
+                        "error": {
+                          "additionalProperties": false,
+                          "properties": {
+                            "code": {
+                              "enum": ["payload_too_large"],
+                              "type": "string"
+                            },
+                            "message": {
+                              "minLength": 1,
+                              "type": "string"
+                            }
+                          },
+                          "required": ["code", "message"],
+                          "type": "object"
+                        }
+                      },
+                      "required": ["error"],
+                      "type": "object"
+                    },
+                    {
+                      "properties": {
+                        "error": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "anyOf": [
+                            {
+                              "type": "string"
+                            },
+                            {
+                              "items": {
+                                "type": "object"
+                              },
+                              "type": "array"
+                            }
+                          ]
+                        },
+                        "statusCode": {
+                          "type": "integer"
+                        }
+                      },
+                      "required": ["statusCode", "message"],
+                      "type": "object"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Stable errors: payload_too_large. Builder routes usually answer with `{ statusCode, message, error }` and no code; the SDK derives the code from the status."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "additionalProperties": false,
+                      "properties": {
+                        "error": {
+                          "additionalProperties": false,
+                          "properties": {
+                            "code": {
+                              "enum": ["unprocessable"],
+                              "type": "string"
+                            },
+                            "message": {
+                              "minLength": 1,
+                              "type": "string"
+                            }
+                          },
+                          "required": ["code", "message"],
+                          "type": "object"
+                        }
+                      },
+                      "required": ["error"],
+                      "type": "object"
+                    },
+                    {
+                      "properties": {
+                        "error": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "anyOf": [
+                            {
+                              "type": "string"
+                            },
+                            {
+                              "items": {
+                                "type": "object"
+                              },
+                              "type": "array"
+                            }
+                          ]
+                        },
+                        "statusCode": {
+                          "type": "integer"
+                        }
+                      },
+                      "required": ["statusCode", "message"],
+                      "type": "object"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Stable errors: unprocessable. Builder routes usually answer with `{ statusCode, message, error }` and no code; the SDK derives the code from the status."
+          },
           "429": {
             "content": {
               "application/json": {
@@ -6930,6 +7122,64 @@
               }
             },
             "description": "Stable errors: rate_limited. Builder routes usually answer with `{ statusCode, message, error }` and no code; the SDK derives the code from the status."
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "additionalProperties": false,
+                      "properties": {
+                        "error": {
+                          "additionalProperties": false,
+                          "properties": {
+                            "code": {
+                              "enum": ["internal_error"],
+                              "type": "string"
+                            },
+                            "message": {
+                              "minLength": 1,
+                              "type": "string"
+                            }
+                          },
+                          "required": ["code", "message"],
+                          "type": "object"
+                        }
+                      },
+                      "required": ["error"],
+                      "type": "object"
+                    },
+                    {
+                      "properties": {
+                        "error": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "anyOf": [
+                            {
+                              "type": "string"
+                            },
+                            {
+                              "items": {
+                                "type": "object"
+                              },
+                              "type": "array"
+                            }
+                          ]
+                        },
+                        "statusCode": {
+                          "type": "integer"
+                        }
+                      },
+                      "required": ["statusCode", "message"],
+                      "type": "object"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Stable errors: internal_error. Builder routes usually answer with `{ statusCode, message, error }` and no code; the SDK derives the code from the status."
           }
         },
         "security": [
@@ -8689,6 +8939,180 @@
             },
             "description": "Stable errors: resource_not_found. Builder routes usually answer with `{ statusCode, message, error }` and no code; the SDK derives the code from the status."
           },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "additionalProperties": false,
+                      "properties": {
+                        "error": {
+                          "additionalProperties": false,
+                          "properties": {
+                            "code": {
+                              "enum": ["conflict"],
+                              "type": "string"
+                            },
+                            "message": {
+                              "minLength": 1,
+                              "type": "string"
+                            }
+                          },
+                          "required": ["code", "message"],
+                          "type": "object"
+                        }
+                      },
+                      "required": ["error"],
+                      "type": "object"
+                    },
+                    {
+                      "properties": {
+                        "error": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "anyOf": [
+                            {
+                              "type": "string"
+                            },
+                            {
+                              "items": {
+                                "type": "object"
+                              },
+                              "type": "array"
+                            }
+                          ]
+                        },
+                        "statusCode": {
+                          "type": "integer"
+                        }
+                      },
+                      "required": ["statusCode", "message"],
+                      "type": "object"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Stable errors: conflict. Builder routes usually answer with `{ statusCode, message, error }` and no code; the SDK derives the code from the status."
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "additionalProperties": false,
+                      "properties": {
+                        "error": {
+                          "additionalProperties": false,
+                          "properties": {
+                            "code": {
+                              "enum": ["payload_too_large"],
+                              "type": "string"
+                            },
+                            "message": {
+                              "minLength": 1,
+                              "type": "string"
+                            }
+                          },
+                          "required": ["code", "message"],
+                          "type": "object"
+                        }
+                      },
+                      "required": ["error"],
+                      "type": "object"
+                    },
+                    {
+                      "properties": {
+                        "error": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "anyOf": [
+                            {
+                              "type": "string"
+                            },
+                            {
+                              "items": {
+                                "type": "object"
+                              },
+                              "type": "array"
+                            }
+                          ]
+                        },
+                        "statusCode": {
+                          "type": "integer"
+                        }
+                      },
+                      "required": ["statusCode", "message"],
+                      "type": "object"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Stable errors: payload_too_large. Builder routes usually answer with `{ statusCode, message, error }` and no code; the SDK derives the code from the status."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "additionalProperties": false,
+                      "properties": {
+                        "error": {
+                          "additionalProperties": false,
+                          "properties": {
+                            "code": {
+                              "enum": ["unprocessable"],
+                              "type": "string"
+                            },
+                            "message": {
+                              "minLength": 1,
+                              "type": "string"
+                            }
+                          },
+                          "required": ["code", "message"],
+                          "type": "object"
+                        }
+                      },
+                      "required": ["error"],
+                      "type": "object"
+                    },
+                    {
+                      "properties": {
+                        "error": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "anyOf": [
+                            {
+                              "type": "string"
+                            },
+                            {
+                              "items": {
+                                "type": "object"
+                              },
+                              "type": "array"
+                            }
+                          ]
+                        },
+                        "statusCode": {
+                          "type": "integer"
+                        }
+                      },
+                      "required": ["statusCode", "message"],
+                      "type": "object"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Stable errors: unprocessable. Builder routes usually answer with `{ statusCode, message, error }` and no code; the SDK derives the code from the status."
+          },
           "429": {
             "content": {
               "application/json": {
@@ -8746,6 +9170,64 @@
               }
             },
             "description": "Stable errors: rate_limited. Builder routes usually answer with `{ statusCode, message, error }` and no code; the SDK derives the code from the status."
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "additionalProperties": false,
+                      "properties": {
+                        "error": {
+                          "additionalProperties": false,
+                          "properties": {
+                            "code": {
+                              "enum": ["internal_error"],
+                              "type": "string"
+                            },
+                            "message": {
+                              "minLength": 1,
+                              "type": "string"
+                            }
+                          },
+                          "required": ["code", "message"],
+                          "type": "object"
+                        }
+                      },
+                      "required": ["error"],
+                      "type": "object"
+                    },
+                    {
+                      "properties": {
+                        "error": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "anyOf": [
+                            {
+                              "type": "string"
+                            },
+                            {
+                              "items": {
+                                "type": "object"
+                              },
+                              "type": "array"
+                            }
+                          ]
+                        },
+                        "statusCode": {
+                          "type": "integer"
+                        }
+                      },
+                      "required": ["statusCode", "message"],
+                      "type": "object"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Stable errors: internal_error. Builder routes usually answer with `{ statusCode, message, error }` and no code; the SDK derives the code from the status."
           }
         },
         "security": [
@@ -9115,6 +9597,180 @@
             },
             "description": "Stable errors: resource_not_found. Builder routes usually answer with `{ statusCode, message, error }` and no code; the SDK derives the code from the status."
           },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "additionalProperties": false,
+                      "properties": {
+                        "error": {
+                          "additionalProperties": false,
+                          "properties": {
+                            "code": {
+                              "enum": ["conflict"],
+                              "type": "string"
+                            },
+                            "message": {
+                              "minLength": 1,
+                              "type": "string"
+                            }
+                          },
+                          "required": ["code", "message"],
+                          "type": "object"
+                        }
+                      },
+                      "required": ["error"],
+                      "type": "object"
+                    },
+                    {
+                      "properties": {
+                        "error": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "anyOf": [
+                            {
+                              "type": "string"
+                            },
+                            {
+                              "items": {
+                                "type": "object"
+                              },
+                              "type": "array"
+                            }
+                          ]
+                        },
+                        "statusCode": {
+                          "type": "integer"
+                        }
+                      },
+                      "required": ["statusCode", "message"],
+                      "type": "object"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Stable errors: conflict. Builder routes usually answer with `{ statusCode, message, error }` and no code; the SDK derives the code from the status."
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "additionalProperties": false,
+                      "properties": {
+                        "error": {
+                          "additionalProperties": false,
+                          "properties": {
+                            "code": {
+                              "enum": ["payload_too_large"],
+                              "type": "string"
+                            },
+                            "message": {
+                              "minLength": 1,
+                              "type": "string"
+                            }
+                          },
+                          "required": ["code", "message"],
+                          "type": "object"
+                        }
+                      },
+                      "required": ["error"],
+                      "type": "object"
+                    },
+                    {
+                      "properties": {
+                        "error": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "anyOf": [
+                            {
+                              "type": "string"
+                            },
+                            {
+                              "items": {
+                                "type": "object"
+                              },
+                              "type": "array"
+                            }
+                          ]
+                        },
+                        "statusCode": {
+                          "type": "integer"
+                        }
+                      },
+                      "required": ["statusCode", "message"],
+                      "type": "object"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Stable errors: payload_too_large. Builder routes usually answer with `{ statusCode, message, error }` and no code; the SDK derives the code from the status."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "additionalProperties": false,
+                      "properties": {
+                        "error": {
+                          "additionalProperties": false,
+                          "properties": {
+                            "code": {
+                              "enum": ["unprocessable"],
+                              "type": "string"
+                            },
+                            "message": {
+                              "minLength": 1,
+                              "type": "string"
+                            }
+                          },
+                          "required": ["code", "message"],
+                          "type": "object"
+                        }
+                      },
+                      "required": ["error"],
+                      "type": "object"
+                    },
+                    {
+                      "properties": {
+                        "error": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "anyOf": [
+                            {
+                              "type": "string"
+                            },
+                            {
+                              "items": {
+                                "type": "object"
+                              },
+                              "type": "array"
+                            }
+                          ]
+                        },
+                        "statusCode": {
+                          "type": "integer"
+                        }
+                      },
+                      "required": ["statusCode", "message"],
+                      "type": "object"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Stable errors: unprocessable. Builder routes usually answer with `{ statusCode, message, error }` and no code; the SDK derives the code from the status."
+          },
           "429": {
             "content": {
               "application/json": {
@@ -9172,6 +9828,64 @@
               }
             },
             "description": "Stable errors: rate_limited. Builder routes usually answer with `{ statusCode, message, error }` and no code; the SDK derives the code from the status."
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "additionalProperties": false,
+                      "properties": {
+                        "error": {
+                          "additionalProperties": false,
+                          "properties": {
+                            "code": {
+                              "enum": ["internal_error"],
+                              "type": "string"
+                            },
+                            "message": {
+                              "minLength": 1,
+                              "type": "string"
+                            }
+                          },
+                          "required": ["code", "message"],
+                          "type": "object"
+                        }
+                      },
+                      "required": ["error"],
+                      "type": "object"
+                    },
+                    {
+                      "properties": {
+                        "error": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "anyOf": [
+                            {
+                              "type": "string"
+                            },
+                            {
+                              "items": {
+                                "type": "object"
+                              },
+                              "type": "array"
+                            }
+                          ]
+                        },
+                        "statusCode": {
+                          "type": "integer"
+                        }
+                      },
+                      "required": ["statusCode", "message"],
+                      "type": "object"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Stable errors: internal_error. Builder routes usually answer with `{ statusCode, message, error }` and no code; the SDK derives the code from the status."
           }
         },
         "security": [
@@ -9764,6 +10478,180 @@
             },
             "description": "Stable errors: resource_not_found. Builder routes usually answer with `{ statusCode, message, error }` and no code; the SDK derives the code from the status."
           },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "additionalProperties": false,
+                      "properties": {
+                        "error": {
+                          "additionalProperties": false,
+                          "properties": {
+                            "code": {
+                              "enum": ["conflict"],
+                              "type": "string"
+                            },
+                            "message": {
+                              "minLength": 1,
+                              "type": "string"
+                            }
+                          },
+                          "required": ["code", "message"],
+                          "type": "object"
+                        }
+                      },
+                      "required": ["error"],
+                      "type": "object"
+                    },
+                    {
+                      "properties": {
+                        "error": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "anyOf": [
+                            {
+                              "type": "string"
+                            },
+                            {
+                              "items": {
+                                "type": "object"
+                              },
+                              "type": "array"
+                            }
+                          ]
+                        },
+                        "statusCode": {
+                          "type": "integer"
+                        }
+                      },
+                      "required": ["statusCode", "message"],
+                      "type": "object"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Stable errors: conflict. Builder routes usually answer with `{ statusCode, message, error }` and no code; the SDK derives the code from the status."
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "additionalProperties": false,
+                      "properties": {
+                        "error": {
+                          "additionalProperties": false,
+                          "properties": {
+                            "code": {
+                              "enum": ["payload_too_large"],
+                              "type": "string"
+                            },
+                            "message": {
+                              "minLength": 1,
+                              "type": "string"
+                            }
+                          },
+                          "required": ["code", "message"],
+                          "type": "object"
+                        }
+                      },
+                      "required": ["error"],
+                      "type": "object"
+                    },
+                    {
+                      "properties": {
+                        "error": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "anyOf": [
+                            {
+                              "type": "string"
+                            },
+                            {
+                              "items": {
+                                "type": "object"
+                              },
+                              "type": "array"
+                            }
+                          ]
+                        },
+                        "statusCode": {
+                          "type": "integer"
+                        }
+                      },
+                      "required": ["statusCode", "message"],
+                      "type": "object"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Stable errors: payload_too_large. Builder routes usually answer with `{ statusCode, message, error }` and no code; the SDK derives the code from the status."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "additionalProperties": false,
+                      "properties": {
+                        "error": {
+                          "additionalProperties": false,
+                          "properties": {
+                            "code": {
+                              "enum": ["unprocessable"],
+                              "type": "string"
+                            },
+                            "message": {
+                              "minLength": 1,
+                              "type": "string"
+                            }
+                          },
+                          "required": ["code", "message"],
+                          "type": "object"
+                        }
+                      },
+                      "required": ["error"],
+                      "type": "object"
+                    },
+                    {
+                      "properties": {
+                        "error": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "anyOf": [
+                            {
+                              "type": "string"
+                            },
+                            {
+                              "items": {
+                                "type": "object"
+                              },
+                              "type": "array"
+                            }
+                          ]
+                        },
+                        "statusCode": {
+                          "type": "integer"
+                        }
+                      },
+                      "required": ["statusCode", "message"],
+                      "type": "object"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Stable errors: unprocessable. Builder routes usually answer with `{ statusCode, message, error }` and no code; the SDK derives the code from the status."
+          },
           "429": {
             "content": {
               "application/json": {
@@ -9821,6 +10709,64 @@
               }
             },
             "description": "Stable errors: rate_limited. Builder routes usually answer with `{ statusCode, message, error }` and no code; the SDK derives the code from the status."
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "additionalProperties": false,
+                      "properties": {
+                        "error": {
+                          "additionalProperties": false,
+                          "properties": {
+                            "code": {
+                              "enum": ["internal_error"],
+                              "type": "string"
+                            },
+                            "message": {
+                              "minLength": 1,
+                              "type": "string"
+                            }
+                          },
+                          "required": ["code", "message"],
+                          "type": "object"
+                        }
+                      },
+                      "required": ["error"],
+                      "type": "object"
+                    },
+                    {
+                      "properties": {
+                        "error": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "anyOf": [
+                            {
+                              "type": "string"
+                            },
+                            {
+                              "items": {
+                                "type": "object"
+                              },
+                              "type": "array"
+                            }
+                          ]
+                        },
+                        "statusCode": {
+                          "type": "integer"
+                        }
+                      },
+                      "required": ["statusCode", "message"],
+                      "type": "object"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Stable errors: internal_error. Builder routes usually answer with `{ statusCode, message, error }` and no code; the SDK derives the code from the status."
           }
         },
         "security": [
@@ -10168,6 +11114,180 @@
             },
             "description": "Stable errors: resource_not_found. Builder routes usually answer with `{ statusCode, message, error }` and no code; the SDK derives the code from the status."
           },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "additionalProperties": false,
+                      "properties": {
+                        "error": {
+                          "additionalProperties": false,
+                          "properties": {
+                            "code": {
+                              "enum": ["conflict"],
+                              "type": "string"
+                            },
+                            "message": {
+                              "minLength": 1,
+                              "type": "string"
+                            }
+                          },
+                          "required": ["code", "message"],
+                          "type": "object"
+                        }
+                      },
+                      "required": ["error"],
+                      "type": "object"
+                    },
+                    {
+                      "properties": {
+                        "error": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "anyOf": [
+                            {
+                              "type": "string"
+                            },
+                            {
+                              "items": {
+                                "type": "object"
+                              },
+                              "type": "array"
+                            }
+                          ]
+                        },
+                        "statusCode": {
+                          "type": "integer"
+                        }
+                      },
+                      "required": ["statusCode", "message"],
+                      "type": "object"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Stable errors: conflict. Builder routes usually answer with `{ statusCode, message, error }` and no code; the SDK derives the code from the status."
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "additionalProperties": false,
+                      "properties": {
+                        "error": {
+                          "additionalProperties": false,
+                          "properties": {
+                            "code": {
+                              "enum": ["payload_too_large"],
+                              "type": "string"
+                            },
+                            "message": {
+                              "minLength": 1,
+                              "type": "string"
+                            }
+                          },
+                          "required": ["code", "message"],
+                          "type": "object"
+                        }
+                      },
+                      "required": ["error"],
+                      "type": "object"
+                    },
+                    {
+                      "properties": {
+                        "error": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "anyOf": [
+                            {
+                              "type": "string"
+                            },
+                            {
+                              "items": {
+                                "type": "object"
+                              },
+                              "type": "array"
+                            }
+                          ]
+                        },
+                        "statusCode": {
+                          "type": "integer"
+                        }
+                      },
+                      "required": ["statusCode", "message"],
+                      "type": "object"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Stable errors: payload_too_large. Builder routes usually answer with `{ statusCode, message, error }` and no code; the SDK derives the code from the status."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "additionalProperties": false,
+                      "properties": {
+                        "error": {
+                          "additionalProperties": false,
+                          "properties": {
+                            "code": {
+                              "enum": ["unprocessable"],
+                              "type": "string"
+                            },
+                            "message": {
+                              "minLength": 1,
+                              "type": "string"
+                            }
+                          },
+                          "required": ["code", "message"],
+                          "type": "object"
+                        }
+                      },
+                      "required": ["error"],
+                      "type": "object"
+                    },
+                    {
+                      "properties": {
+                        "error": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "anyOf": [
+                            {
+                              "type": "string"
+                            },
+                            {
+                              "items": {
+                                "type": "object"
+                              },
+                              "type": "array"
+                            }
+                          ]
+                        },
+                        "statusCode": {
+                          "type": "integer"
+                        }
+                      },
+                      "required": ["statusCode", "message"],
+                      "type": "object"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Stable errors: unprocessable. Builder routes usually answer with `{ statusCode, message, error }` and no code; the SDK derives the code from the status."
+          },
           "429": {
             "content": {
               "application/json": {
@@ -10225,6 +11345,64 @@
               }
             },
             "description": "Stable errors: rate_limited. Builder routes usually answer with `{ statusCode, message, error }` and no code; the SDK derives the code from the status."
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "additionalProperties": false,
+                      "properties": {
+                        "error": {
+                          "additionalProperties": false,
+                          "properties": {
+                            "code": {
+                              "enum": ["internal_error"],
+                              "type": "string"
+                            },
+                            "message": {
+                              "minLength": 1,
+                              "type": "string"
+                            }
+                          },
+                          "required": ["code", "message"],
+                          "type": "object"
+                        }
+                      },
+                      "required": ["error"],
+                      "type": "object"
+                    },
+                    {
+                      "properties": {
+                        "error": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "anyOf": [
+                            {
+                              "type": "string"
+                            },
+                            {
+                              "items": {
+                                "type": "object"
+                              },
+                              "type": "array"
+                            }
+                          ]
+                        },
+                        "statusCode": {
+                          "type": "integer"
+                        }
+                      },
+                      "required": ["statusCode", "message"],
+                      "type": "object"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Stable errors: internal_error. Builder routes usually answer with `{ statusCode, message, error }` and no code; the SDK derives the code from the status."
           }
         },
         "security": [
@@ -10532,6 +11710,180 @@
             },
             "description": "Stable errors: resource_not_found. Builder routes usually answer with `{ statusCode, message, error }` and no code; the SDK derives the code from the status."
           },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "additionalProperties": false,
+                      "properties": {
+                        "error": {
+                          "additionalProperties": false,
+                          "properties": {
+                            "code": {
+                              "enum": ["conflict"],
+                              "type": "string"
+                            },
+                            "message": {
+                              "minLength": 1,
+                              "type": "string"
+                            }
+                          },
+                          "required": ["code", "message"],
+                          "type": "object"
+                        }
+                      },
+                      "required": ["error"],
+                      "type": "object"
+                    },
+                    {
+                      "properties": {
+                        "error": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "anyOf": [
+                            {
+                              "type": "string"
+                            },
+                            {
+                              "items": {
+                                "type": "object"
+                              },
+                              "type": "array"
+                            }
+                          ]
+                        },
+                        "statusCode": {
+                          "type": "integer"
+                        }
+                      },
+                      "required": ["statusCode", "message"],
+                      "type": "object"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Stable errors: conflict. Builder routes usually answer with `{ statusCode, message, error }` and no code; the SDK derives the code from the status."
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "additionalProperties": false,
+                      "properties": {
+                        "error": {
+                          "additionalProperties": false,
+                          "properties": {
+                            "code": {
+                              "enum": ["payload_too_large"],
+                              "type": "string"
+                            },
+                            "message": {
+                              "minLength": 1,
+                              "type": "string"
+                            }
+                          },
+                          "required": ["code", "message"],
+                          "type": "object"
+                        }
+                      },
+                      "required": ["error"],
+                      "type": "object"
+                    },
+                    {
+                      "properties": {
+                        "error": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "anyOf": [
+                            {
+                              "type": "string"
+                            },
+                            {
+                              "items": {
+                                "type": "object"
+                              },
+                              "type": "array"
+                            }
+                          ]
+                        },
+                        "statusCode": {
+                          "type": "integer"
+                        }
+                      },
+                      "required": ["statusCode", "message"],
+                      "type": "object"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Stable errors: payload_too_large. Builder routes usually answer with `{ statusCode, message, error }` and no code; the SDK derives the code from the status."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "additionalProperties": false,
+                      "properties": {
+                        "error": {
+                          "additionalProperties": false,
+                          "properties": {
+                            "code": {
+                              "enum": ["unprocessable"],
+                              "type": "string"
+                            },
+                            "message": {
+                              "minLength": 1,
+                              "type": "string"
+                            }
+                          },
+                          "required": ["code", "message"],
+                          "type": "object"
+                        }
+                      },
+                      "required": ["error"],
+                      "type": "object"
+                    },
+                    {
+                      "properties": {
+                        "error": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "anyOf": [
+                            {
+                              "type": "string"
+                            },
+                            {
+                              "items": {
+                                "type": "object"
+                              },
+                              "type": "array"
+                            }
+                          ]
+                        },
+                        "statusCode": {
+                          "type": "integer"
+                        }
+                      },
+                      "required": ["statusCode", "message"],
+                      "type": "object"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Stable errors: unprocessable. Builder routes usually answer with `{ statusCode, message, error }` and no code; the SDK derives the code from the status."
+          },
           "429": {
             "content": {
               "application/json": {
@@ -10589,6 +11941,64 @@
               }
             },
             "description": "Stable errors: rate_limited. Builder routes usually answer with `{ statusCode, message, error }` and no code; the SDK derives the code from the status."
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "additionalProperties": false,
+                      "properties": {
+                        "error": {
+                          "additionalProperties": false,
+                          "properties": {
+                            "code": {
+                              "enum": ["internal_error"],
+                              "type": "string"
+                            },
+                            "message": {
+                              "minLength": 1,
+                              "type": "string"
+                            }
+                          },
+                          "required": ["code", "message"],
+                          "type": "object"
+                        }
+                      },
+                      "required": ["error"],
+                      "type": "object"
+                    },
+                    {
+                      "properties": {
+                        "error": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "anyOf": [
+                            {
+                              "type": "string"
+                            },
+                            {
+                              "items": {
+                                "type": "object"
+                              },
+                              "type": "array"
+                            }
+                          ]
+                        },
+                        "statusCode": {
+                          "type": "integer"
+                        }
+                      },
+                      "required": ["statusCode", "message"],
+                      "type": "object"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Stable errors: internal_error. Builder routes usually answer with `{ statusCode, message, error }` and no code; the SDK derives the code from the status."
           }
         },
         "security": [
@@ -19322,6 +20732,180 @@
             },
             "description": "Stable errors: resource_not_found. Builder routes usually answer with `{ statusCode, message, error }` and no code; the SDK derives the code from the status."
           },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "additionalProperties": false,
+                      "properties": {
+                        "error": {
+                          "additionalProperties": false,
+                          "properties": {
+                            "code": {
+                              "enum": ["conflict"],
+                              "type": "string"
+                            },
+                            "message": {
+                              "minLength": 1,
+                              "type": "string"
+                            }
+                          },
+                          "required": ["code", "message"],
+                          "type": "object"
+                        }
+                      },
+                      "required": ["error"],
+                      "type": "object"
+                    },
+                    {
+                      "properties": {
+                        "error": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "anyOf": [
+                            {
+                              "type": "string"
+                            },
+                            {
+                              "items": {
+                                "type": "object"
+                              },
+                              "type": "array"
+                            }
+                          ]
+                        },
+                        "statusCode": {
+                          "type": "integer"
+                        }
+                      },
+                      "required": ["statusCode", "message"],
+                      "type": "object"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Stable errors: conflict. Builder routes usually answer with `{ statusCode, message, error }` and no code; the SDK derives the code from the status."
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "additionalProperties": false,
+                      "properties": {
+                        "error": {
+                          "additionalProperties": false,
+                          "properties": {
+                            "code": {
+                              "enum": ["payload_too_large"],
+                              "type": "string"
+                            },
+                            "message": {
+                              "minLength": 1,
+                              "type": "string"
+                            }
+                          },
+                          "required": ["code", "message"],
+                          "type": "object"
+                        }
+                      },
+                      "required": ["error"],
+                      "type": "object"
+                    },
+                    {
+                      "properties": {
+                        "error": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "anyOf": [
+                            {
+                              "type": "string"
+                            },
+                            {
+                              "items": {
+                                "type": "object"
+                              },
+                              "type": "array"
+                            }
+                          ]
+                        },
+                        "statusCode": {
+                          "type": "integer"
+                        }
+                      },
+                      "required": ["statusCode", "message"],
+                      "type": "object"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Stable errors: payload_too_large. Builder routes usually answer with `{ statusCode, message, error }` and no code; the SDK derives the code from the status."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "additionalProperties": false,
+                      "properties": {
+                        "error": {
+                          "additionalProperties": false,
+                          "properties": {
+                            "code": {
+                              "enum": ["unprocessable"],
+                              "type": "string"
+                            },
+                            "message": {
+                              "minLength": 1,
+                              "type": "string"
+                            }
+                          },
+                          "required": ["code", "message"],
+                          "type": "object"
+                        }
+                      },
+                      "required": ["error"],
+                      "type": "object"
+                    },
+                    {
+                      "properties": {
+                        "error": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "anyOf": [
+                            {
+                              "type": "string"
+                            },
+                            {
+                              "items": {
+                                "type": "object"
+                              },
+                              "type": "array"
+                            }
+                          ]
+                        },
+                        "statusCode": {
+                          "type": "integer"
+                        }
+                      },
+                      "required": ["statusCode", "message"],
+                      "type": "object"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Stable errors: unprocessable. Builder routes usually answer with `{ statusCode, message, error }` and no code; the SDK derives the code from the status."
+          },
           "429": {
             "content": {
               "application/json": {
@@ -19379,6 +20963,64 @@
               }
             },
             "description": "Stable errors: rate_limited. Builder routes usually answer with `{ statusCode, message, error }` and no code; the SDK derives the code from the status."
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "additionalProperties": false,
+                      "properties": {
+                        "error": {
+                          "additionalProperties": false,
+                          "properties": {
+                            "code": {
+                              "enum": ["internal_error"],
+                              "type": "string"
+                            },
+                            "message": {
+                              "minLength": 1,
+                              "type": "string"
+                            }
+                          },
+                          "required": ["code", "message"],
+                          "type": "object"
+                        }
+                      },
+                      "required": ["error"],
+                      "type": "object"
+                    },
+                    {
+                      "properties": {
+                        "error": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "anyOf": [
+                            {
+                              "type": "string"
+                            },
+                            {
+                              "items": {
+                                "type": "object"
+                              },
+                              "type": "array"
+                            }
+                          ]
+                        },
+                        "statusCode": {
+                          "type": "integer"
+                        }
+                      },
+                      "required": ["statusCode", "message"],
+                      "type": "object"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Stable errors: internal_error. Builder routes usually answer with `{ statusCode, message, error }` and no code; the SDK derives the code from the status."
           }
         },
         "security": [
@@ -19769,6 +21411,180 @@
             },
             "description": "Stable errors: resource_not_found. Builder routes usually answer with `{ statusCode, message, error }` and no code; the SDK derives the code from the status."
           },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "additionalProperties": false,
+                      "properties": {
+                        "error": {
+                          "additionalProperties": false,
+                          "properties": {
+                            "code": {
+                              "enum": ["conflict"],
+                              "type": "string"
+                            },
+                            "message": {
+                              "minLength": 1,
+                              "type": "string"
+                            }
+                          },
+                          "required": ["code", "message"],
+                          "type": "object"
+                        }
+                      },
+                      "required": ["error"],
+                      "type": "object"
+                    },
+                    {
+                      "properties": {
+                        "error": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "anyOf": [
+                            {
+                              "type": "string"
+                            },
+                            {
+                              "items": {
+                                "type": "object"
+                              },
+                              "type": "array"
+                            }
+                          ]
+                        },
+                        "statusCode": {
+                          "type": "integer"
+                        }
+                      },
+                      "required": ["statusCode", "message"],
+                      "type": "object"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Stable errors: conflict. Builder routes usually answer with `{ statusCode, message, error }` and no code; the SDK derives the code from the status."
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "additionalProperties": false,
+                      "properties": {
+                        "error": {
+                          "additionalProperties": false,
+                          "properties": {
+                            "code": {
+                              "enum": ["payload_too_large"],
+                              "type": "string"
+                            },
+                            "message": {
+                              "minLength": 1,
+                              "type": "string"
+                            }
+                          },
+                          "required": ["code", "message"],
+                          "type": "object"
+                        }
+                      },
+                      "required": ["error"],
+                      "type": "object"
+                    },
+                    {
+                      "properties": {
+                        "error": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "anyOf": [
+                            {
+                              "type": "string"
+                            },
+                            {
+                              "items": {
+                                "type": "object"
+                              },
+                              "type": "array"
+                            }
+                          ]
+                        },
+                        "statusCode": {
+                          "type": "integer"
+                        }
+                      },
+                      "required": ["statusCode", "message"],
+                      "type": "object"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Stable errors: payload_too_large. Builder routes usually answer with `{ statusCode, message, error }` and no code; the SDK derives the code from the status."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "additionalProperties": false,
+                      "properties": {
+                        "error": {
+                          "additionalProperties": false,
+                          "properties": {
+                            "code": {
+                              "enum": ["unprocessable"],
+                              "type": "string"
+                            },
+                            "message": {
+                              "minLength": 1,
+                              "type": "string"
+                            }
+                          },
+                          "required": ["code", "message"],
+                          "type": "object"
+                        }
+                      },
+                      "required": ["error"],
+                      "type": "object"
+                    },
+                    {
+                      "properties": {
+                        "error": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "anyOf": [
+                            {
+                              "type": "string"
+                            },
+                            {
+                              "items": {
+                                "type": "object"
+                              },
+                              "type": "array"
+                            }
+                          ]
+                        },
+                        "statusCode": {
+                          "type": "integer"
+                        }
+                      },
+                      "required": ["statusCode", "message"],
+                      "type": "object"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Stable errors: unprocessable. Builder routes usually answer with `{ statusCode, message, error }` and no code; the SDK derives the code from the status."
+          },
           "429": {
             "content": {
               "application/json": {
@@ -19826,6 +21642,64 @@
               }
             },
             "description": "Stable errors: rate_limited. Builder routes usually answer with `{ statusCode, message, error }` and no code; the SDK derives the code from the status."
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "additionalProperties": false,
+                      "properties": {
+                        "error": {
+                          "additionalProperties": false,
+                          "properties": {
+                            "code": {
+                              "enum": ["internal_error"],
+                              "type": "string"
+                            },
+                            "message": {
+                              "minLength": 1,
+                              "type": "string"
+                            }
+                          },
+                          "required": ["code", "message"],
+                          "type": "object"
+                        }
+                      },
+                      "required": ["error"],
+                      "type": "object"
+                    },
+                    {
+                      "properties": {
+                        "error": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "anyOf": [
+                            {
+                              "type": "string"
+                            },
+                            {
+                              "items": {
+                                "type": "object"
+                              },
+                              "type": "array"
+                            }
+                          ]
+                        },
+                        "statusCode": {
+                          "type": "integer"
+                        }
+                      },
+                      "required": ["statusCode", "message"],
+                      "type": "object"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Stable errors: internal_error. Builder routes usually answer with `{ statusCode, message, error }` and no code; the SDK derives the code from the status."
           }
         },
         "security": [
@@ -20186,6 +22060,180 @@
             },
             "description": "Stable errors: resource_not_found. Builder routes usually answer with `{ statusCode, message, error }` and no code; the SDK derives the code from the status."
           },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "additionalProperties": false,
+                      "properties": {
+                        "error": {
+                          "additionalProperties": false,
+                          "properties": {
+                            "code": {
+                              "enum": ["conflict"],
+                              "type": "string"
+                            },
+                            "message": {
+                              "minLength": 1,
+                              "type": "string"
+                            }
+                          },
+                          "required": ["code", "message"],
+                          "type": "object"
+                        }
+                      },
+                      "required": ["error"],
+                      "type": "object"
+                    },
+                    {
+                      "properties": {
+                        "error": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "anyOf": [
+                            {
+                              "type": "string"
+                            },
+                            {
+                              "items": {
+                                "type": "object"
+                              },
+                              "type": "array"
+                            }
+                          ]
+                        },
+                        "statusCode": {
+                          "type": "integer"
+                        }
+                      },
+                      "required": ["statusCode", "message"],
+                      "type": "object"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Stable errors: conflict. Builder routes usually answer with `{ statusCode, message, error }` and no code; the SDK derives the code from the status."
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "additionalProperties": false,
+                      "properties": {
+                        "error": {
+                          "additionalProperties": false,
+                          "properties": {
+                            "code": {
+                              "enum": ["payload_too_large"],
+                              "type": "string"
+                            },
+                            "message": {
+                              "minLength": 1,
+                              "type": "string"
+                            }
+                          },
+                          "required": ["code", "message"],
+                          "type": "object"
+                        }
+                      },
+                      "required": ["error"],
+                      "type": "object"
+                    },
+                    {
+                      "properties": {
+                        "error": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "anyOf": [
+                            {
+                              "type": "string"
+                            },
+                            {
+                              "items": {
+                                "type": "object"
+                              },
+                              "type": "array"
+                            }
+                          ]
+                        },
+                        "statusCode": {
+                          "type": "integer"
+                        }
+                      },
+                      "required": ["statusCode", "message"],
+                      "type": "object"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Stable errors: payload_too_large. Builder routes usually answer with `{ statusCode, message, error }` and no code; the SDK derives the code from the status."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "additionalProperties": false,
+                      "properties": {
+                        "error": {
+                          "additionalProperties": false,
+                          "properties": {
+                            "code": {
+                              "enum": ["unprocessable"],
+                              "type": "string"
+                            },
+                            "message": {
+                              "minLength": 1,
+                              "type": "string"
+                            }
+                          },
+                          "required": ["code", "message"],
+                          "type": "object"
+                        }
+                      },
+                      "required": ["error"],
+                      "type": "object"
+                    },
+                    {
+                      "properties": {
+                        "error": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "anyOf": [
+                            {
+                              "type": "string"
+                            },
+                            {
+                              "items": {
+                                "type": "object"
+                              },
+                              "type": "array"
+                            }
+                          ]
+                        },
+                        "statusCode": {
+                          "type": "integer"
+                        }
+                      },
+                      "required": ["statusCode", "message"],
+                      "type": "object"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Stable errors: unprocessable. Builder routes usually answer with `{ statusCode, message, error }` and no code; the SDK derives the code from the status."
+          },
           "429": {
             "content": {
               "application/json": {
@@ -20243,6 +22291,64 @@
               }
             },
             "description": "Stable errors: rate_limited. Builder routes usually answer with `{ statusCode, message, error }` and no code; the SDK derives the code from the status."
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "additionalProperties": false,
+                      "properties": {
+                        "error": {
+                          "additionalProperties": false,
+                          "properties": {
+                            "code": {
+                              "enum": ["internal_error"],
+                              "type": "string"
+                            },
+                            "message": {
+                              "minLength": 1,
+                              "type": "string"
+                            }
+                          },
+                          "required": ["code", "message"],
+                          "type": "object"
+                        }
+                      },
+                      "required": ["error"],
+                      "type": "object"
+                    },
+                    {
+                      "properties": {
+                        "error": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "anyOf": [
+                            {
+                              "type": "string"
+                            },
+                            {
+                              "items": {
+                                "type": "object"
+                              },
+                              "type": "array"
+                            }
+                          ]
+                        },
+                        "statusCode": {
+                          "type": "integer"
+                        }
+                      },
+                      "required": ["statusCode", "message"],
+                      "type": "object"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Stable errors: internal_error. Builder routes usually answer with `{ statusCode, message, error }` and no code; the SDK derives the code from the status."
           }
         },
         "security": [
@@ -20632,6 +22738,180 @@
             },
             "description": "Stable errors: resource_not_found. Builder routes usually answer with `{ statusCode, message, error }` and no code; the SDK derives the code from the status."
           },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "additionalProperties": false,
+                      "properties": {
+                        "error": {
+                          "additionalProperties": false,
+                          "properties": {
+                            "code": {
+                              "enum": ["conflict"],
+                              "type": "string"
+                            },
+                            "message": {
+                              "minLength": 1,
+                              "type": "string"
+                            }
+                          },
+                          "required": ["code", "message"],
+                          "type": "object"
+                        }
+                      },
+                      "required": ["error"],
+                      "type": "object"
+                    },
+                    {
+                      "properties": {
+                        "error": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "anyOf": [
+                            {
+                              "type": "string"
+                            },
+                            {
+                              "items": {
+                                "type": "object"
+                              },
+                              "type": "array"
+                            }
+                          ]
+                        },
+                        "statusCode": {
+                          "type": "integer"
+                        }
+                      },
+                      "required": ["statusCode", "message"],
+                      "type": "object"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Stable errors: conflict. Builder routes usually answer with `{ statusCode, message, error }` and no code; the SDK derives the code from the status."
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "additionalProperties": false,
+                      "properties": {
+                        "error": {
+                          "additionalProperties": false,
+                          "properties": {
+                            "code": {
+                              "enum": ["payload_too_large"],
+                              "type": "string"
+                            },
+                            "message": {
+                              "minLength": 1,
+                              "type": "string"
+                            }
+                          },
+                          "required": ["code", "message"],
+                          "type": "object"
+                        }
+                      },
+                      "required": ["error"],
+                      "type": "object"
+                    },
+                    {
+                      "properties": {
+                        "error": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "anyOf": [
+                            {
+                              "type": "string"
+                            },
+                            {
+                              "items": {
+                                "type": "object"
+                              },
+                              "type": "array"
+                            }
+                          ]
+                        },
+                        "statusCode": {
+                          "type": "integer"
+                        }
+                      },
+                      "required": ["statusCode", "message"],
+                      "type": "object"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Stable errors: payload_too_large. Builder routes usually answer with `{ statusCode, message, error }` and no code; the SDK derives the code from the status."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "additionalProperties": false,
+                      "properties": {
+                        "error": {
+                          "additionalProperties": false,
+                          "properties": {
+                            "code": {
+                              "enum": ["unprocessable"],
+                              "type": "string"
+                            },
+                            "message": {
+                              "minLength": 1,
+                              "type": "string"
+                            }
+                          },
+                          "required": ["code", "message"],
+                          "type": "object"
+                        }
+                      },
+                      "required": ["error"],
+                      "type": "object"
+                    },
+                    {
+                      "properties": {
+                        "error": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "anyOf": [
+                            {
+                              "type": "string"
+                            },
+                            {
+                              "items": {
+                                "type": "object"
+                              },
+                              "type": "array"
+                            }
+                          ]
+                        },
+                        "statusCode": {
+                          "type": "integer"
+                        }
+                      },
+                      "required": ["statusCode", "message"],
+                      "type": "object"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Stable errors: unprocessable. Builder routes usually answer with `{ statusCode, message, error }` and no code; the SDK derives the code from the status."
+          },
           "429": {
             "content": {
               "application/json": {
@@ -20689,6 +22969,64 @@
               }
             },
             "description": "Stable errors: rate_limited. Builder routes usually answer with `{ statusCode, message, error }` and no code; the SDK derives the code from the status."
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "additionalProperties": false,
+                      "properties": {
+                        "error": {
+                          "additionalProperties": false,
+                          "properties": {
+                            "code": {
+                              "enum": ["internal_error"],
+                              "type": "string"
+                            },
+                            "message": {
+                              "minLength": 1,
+                              "type": "string"
+                            }
+                          },
+                          "required": ["code", "message"],
+                          "type": "object"
+                        }
+                      },
+                      "required": ["error"],
+                      "type": "object"
+                    },
+                    {
+                      "properties": {
+                        "error": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "anyOf": [
+                            {
+                              "type": "string"
+                            },
+                            {
+                              "items": {
+                                "type": "object"
+                              },
+                              "type": "array"
+                            }
+                          ]
+                        },
+                        "statusCode": {
+                          "type": "integer"
+                        }
+                      },
+                      "required": ["statusCode", "message"],
+                      "type": "object"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Stable errors: internal_error. Builder routes usually answer with `{ statusCode, message, error }` and no code; the SDK derives the code from the status."
           }
         },
         "security": [
@@ -21082,6 +23420,180 @@
             },
             "description": "Stable errors: resource_not_found. Builder routes usually answer with `{ statusCode, message, error }` and no code; the SDK derives the code from the status."
           },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "additionalProperties": false,
+                      "properties": {
+                        "error": {
+                          "additionalProperties": false,
+                          "properties": {
+                            "code": {
+                              "enum": ["conflict"],
+                              "type": "string"
+                            },
+                            "message": {
+                              "minLength": 1,
+                              "type": "string"
+                            }
+                          },
+                          "required": ["code", "message"],
+                          "type": "object"
+                        }
+                      },
+                      "required": ["error"],
+                      "type": "object"
+                    },
+                    {
+                      "properties": {
+                        "error": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "anyOf": [
+                            {
+                              "type": "string"
+                            },
+                            {
+                              "items": {
+                                "type": "object"
+                              },
+                              "type": "array"
+                            }
+                          ]
+                        },
+                        "statusCode": {
+                          "type": "integer"
+                        }
+                      },
+                      "required": ["statusCode", "message"],
+                      "type": "object"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Stable errors: conflict. Builder routes usually answer with `{ statusCode, message, error }` and no code; the SDK derives the code from the status."
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "additionalProperties": false,
+                      "properties": {
+                        "error": {
+                          "additionalProperties": false,
+                          "properties": {
+                            "code": {
+                              "enum": ["payload_too_large"],
+                              "type": "string"
+                            },
+                            "message": {
+                              "minLength": 1,
+                              "type": "string"
+                            }
+                          },
+                          "required": ["code", "message"],
+                          "type": "object"
+                        }
+                      },
+                      "required": ["error"],
+                      "type": "object"
+                    },
+                    {
+                      "properties": {
+                        "error": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "anyOf": [
+                            {
+                              "type": "string"
+                            },
+                            {
+                              "items": {
+                                "type": "object"
+                              },
+                              "type": "array"
+                            }
+                          ]
+                        },
+                        "statusCode": {
+                          "type": "integer"
+                        }
+                      },
+                      "required": ["statusCode", "message"],
+                      "type": "object"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Stable errors: payload_too_large. Builder routes usually answer with `{ statusCode, message, error }` and no code; the SDK derives the code from the status."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "additionalProperties": false,
+                      "properties": {
+                        "error": {
+                          "additionalProperties": false,
+                          "properties": {
+                            "code": {
+                              "enum": ["unprocessable"],
+                              "type": "string"
+                            },
+                            "message": {
+                              "minLength": 1,
+                              "type": "string"
+                            }
+                          },
+                          "required": ["code", "message"],
+                          "type": "object"
+                        }
+                      },
+                      "required": ["error"],
+                      "type": "object"
+                    },
+                    {
+                      "properties": {
+                        "error": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "anyOf": [
+                            {
+                              "type": "string"
+                            },
+                            {
+                              "items": {
+                                "type": "object"
+                              },
+                              "type": "array"
+                            }
+                          ]
+                        },
+                        "statusCode": {
+                          "type": "integer"
+                        }
+                      },
+                      "required": ["statusCode", "message"],
+                      "type": "object"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Stable errors: unprocessable. Builder routes usually answer with `{ statusCode, message, error }` and no code; the SDK derives the code from the status."
+          },
           "429": {
             "content": {
               "application/json": {
@@ -21139,6 +23651,64 @@
               }
             },
             "description": "Stable errors: rate_limited. Builder routes usually answer with `{ statusCode, message, error }` and no code; the SDK derives the code from the status."
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "additionalProperties": false,
+                      "properties": {
+                        "error": {
+                          "additionalProperties": false,
+                          "properties": {
+                            "code": {
+                              "enum": ["internal_error"],
+                              "type": "string"
+                            },
+                            "message": {
+                              "minLength": 1,
+                              "type": "string"
+                            }
+                          },
+                          "required": ["code", "message"],
+                          "type": "object"
+                        }
+                      },
+                      "required": ["error"],
+                      "type": "object"
+                    },
+                    {
+                      "properties": {
+                        "error": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "anyOf": [
+                            {
+                              "type": "string"
+                            },
+                            {
+                              "items": {
+                                "type": "object"
+                              },
+                              "type": "array"
+                            }
+                          ]
+                        },
+                        "statusCode": {
+                          "type": "integer"
+                        }
+                      },
+                      "required": ["statusCode", "message"],
+                      "type": "object"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Stable errors: internal_error. Builder routes usually answer with `{ statusCode, message, error }` and no code; the SDK derives the code from the status."
           }
         },
         "security": [
@@ -21513,6 +24083,180 @@
             },
             "description": "Stable errors: resource_not_found. Builder routes usually answer with `{ statusCode, message, error }` and no code; the SDK derives the code from the status."
           },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "additionalProperties": false,
+                      "properties": {
+                        "error": {
+                          "additionalProperties": false,
+                          "properties": {
+                            "code": {
+                              "enum": ["conflict"],
+                              "type": "string"
+                            },
+                            "message": {
+                              "minLength": 1,
+                              "type": "string"
+                            }
+                          },
+                          "required": ["code", "message"],
+                          "type": "object"
+                        }
+                      },
+                      "required": ["error"],
+                      "type": "object"
+                    },
+                    {
+                      "properties": {
+                        "error": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "anyOf": [
+                            {
+                              "type": "string"
+                            },
+                            {
+                              "items": {
+                                "type": "object"
+                              },
+                              "type": "array"
+                            }
+                          ]
+                        },
+                        "statusCode": {
+                          "type": "integer"
+                        }
+                      },
+                      "required": ["statusCode", "message"],
+                      "type": "object"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Stable errors: conflict. Builder routes usually answer with `{ statusCode, message, error }` and no code; the SDK derives the code from the status."
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "additionalProperties": false,
+                      "properties": {
+                        "error": {
+                          "additionalProperties": false,
+                          "properties": {
+                            "code": {
+                              "enum": ["payload_too_large"],
+                              "type": "string"
+                            },
+                            "message": {
+                              "minLength": 1,
+                              "type": "string"
+                            }
+                          },
+                          "required": ["code", "message"],
+                          "type": "object"
+                        }
+                      },
+                      "required": ["error"],
+                      "type": "object"
+                    },
+                    {
+                      "properties": {
+                        "error": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "anyOf": [
+                            {
+                              "type": "string"
+                            },
+                            {
+                              "items": {
+                                "type": "object"
+                              },
+                              "type": "array"
+                            }
+                          ]
+                        },
+                        "statusCode": {
+                          "type": "integer"
+                        }
+                      },
+                      "required": ["statusCode", "message"],
+                      "type": "object"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Stable errors: payload_too_large. Builder routes usually answer with `{ statusCode, message, error }` and no code; the SDK derives the code from the status."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "additionalProperties": false,
+                      "properties": {
+                        "error": {
+                          "additionalProperties": false,
+                          "properties": {
+                            "code": {
+                              "enum": ["unprocessable"],
+                              "type": "string"
+                            },
+                            "message": {
+                              "minLength": 1,
+                              "type": "string"
+                            }
+                          },
+                          "required": ["code", "message"],
+                          "type": "object"
+                        }
+                      },
+                      "required": ["error"],
+                      "type": "object"
+                    },
+                    {
+                      "properties": {
+                        "error": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "anyOf": [
+                            {
+                              "type": "string"
+                            },
+                            {
+                              "items": {
+                                "type": "object"
+                              },
+                              "type": "array"
+                            }
+                          ]
+                        },
+                        "statusCode": {
+                          "type": "integer"
+                        }
+                      },
+                      "required": ["statusCode", "message"],
+                      "type": "object"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Stable errors: unprocessable. Builder routes usually answer with `{ statusCode, message, error }` and no code; the SDK derives the code from the status."
+          },
           "429": {
             "content": {
               "application/json": {
@@ -21570,6 +24314,64 @@
               }
             },
             "description": "Stable errors: rate_limited. Builder routes usually answer with `{ statusCode, message, error }` and no code; the SDK derives the code from the status."
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "additionalProperties": false,
+                      "properties": {
+                        "error": {
+                          "additionalProperties": false,
+                          "properties": {
+                            "code": {
+                              "enum": ["internal_error"],
+                              "type": "string"
+                            },
+                            "message": {
+                              "minLength": 1,
+                              "type": "string"
+                            }
+                          },
+                          "required": ["code", "message"],
+                          "type": "object"
+                        }
+                      },
+                      "required": ["error"],
+                      "type": "object"
+                    },
+                    {
+                      "properties": {
+                        "error": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "anyOf": [
+                            {
+                              "type": "string"
+                            },
+                            {
+                              "items": {
+                                "type": "object"
+                              },
+                              "type": "array"
+                            }
+                          ]
+                        },
+                        "statusCode": {
+                          "type": "integer"
+                        }
+                      },
+                      "required": ["statusCode", "message"],
+                      "type": "object"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Stable errors: internal_error. Builder routes usually answer with `{ statusCode, message, error }` and no code; the SDK derives the code from the status."
           }
         },
         "security": [
@@ -22107,6 +24909,180 @@
             },
             "description": "Stable errors: resource_not_found. Builder routes usually answer with `{ statusCode, message, error }` and no code; the SDK derives the code from the status."
           },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "additionalProperties": false,
+                      "properties": {
+                        "error": {
+                          "additionalProperties": false,
+                          "properties": {
+                            "code": {
+                              "enum": ["conflict"],
+                              "type": "string"
+                            },
+                            "message": {
+                              "minLength": 1,
+                              "type": "string"
+                            }
+                          },
+                          "required": ["code", "message"],
+                          "type": "object"
+                        }
+                      },
+                      "required": ["error"],
+                      "type": "object"
+                    },
+                    {
+                      "properties": {
+                        "error": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "anyOf": [
+                            {
+                              "type": "string"
+                            },
+                            {
+                              "items": {
+                                "type": "object"
+                              },
+                              "type": "array"
+                            }
+                          ]
+                        },
+                        "statusCode": {
+                          "type": "integer"
+                        }
+                      },
+                      "required": ["statusCode", "message"],
+                      "type": "object"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Stable errors: conflict. Builder routes usually answer with `{ statusCode, message, error }` and no code; the SDK derives the code from the status."
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "additionalProperties": false,
+                      "properties": {
+                        "error": {
+                          "additionalProperties": false,
+                          "properties": {
+                            "code": {
+                              "enum": ["payload_too_large"],
+                              "type": "string"
+                            },
+                            "message": {
+                              "minLength": 1,
+                              "type": "string"
+                            }
+                          },
+                          "required": ["code", "message"],
+                          "type": "object"
+                        }
+                      },
+                      "required": ["error"],
+                      "type": "object"
+                    },
+                    {
+                      "properties": {
+                        "error": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "anyOf": [
+                            {
+                              "type": "string"
+                            },
+                            {
+                              "items": {
+                                "type": "object"
+                              },
+                              "type": "array"
+                            }
+                          ]
+                        },
+                        "statusCode": {
+                          "type": "integer"
+                        }
+                      },
+                      "required": ["statusCode", "message"],
+                      "type": "object"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Stable errors: payload_too_large. Builder routes usually answer with `{ statusCode, message, error }` and no code; the SDK derives the code from the status."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "additionalProperties": false,
+                      "properties": {
+                        "error": {
+                          "additionalProperties": false,
+                          "properties": {
+                            "code": {
+                              "enum": ["unprocessable"],
+                              "type": "string"
+                            },
+                            "message": {
+                              "minLength": 1,
+                              "type": "string"
+                            }
+                          },
+                          "required": ["code", "message"],
+                          "type": "object"
+                        }
+                      },
+                      "required": ["error"],
+                      "type": "object"
+                    },
+                    {
+                      "properties": {
+                        "error": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "anyOf": [
+                            {
+                              "type": "string"
+                            },
+                            {
+                              "items": {
+                                "type": "object"
+                              },
+                              "type": "array"
+                            }
+                          ]
+                        },
+                        "statusCode": {
+                          "type": "integer"
+                        }
+                      },
+                      "required": ["statusCode", "message"],
+                      "type": "object"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Stable errors: unprocessable. Builder routes usually answer with `{ statusCode, message, error }` and no code; the SDK derives the code from the status."
+          },
           "429": {
             "content": {
               "application/json": {
@@ -22164,6 +25140,64 @@
               }
             },
             "description": "Stable errors: rate_limited. Builder routes usually answer with `{ statusCode, message, error }` and no code; the SDK derives the code from the status."
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "additionalProperties": false,
+                      "properties": {
+                        "error": {
+                          "additionalProperties": false,
+                          "properties": {
+                            "code": {
+                              "enum": ["internal_error"],
+                              "type": "string"
+                            },
+                            "message": {
+                              "minLength": 1,
+                              "type": "string"
+                            }
+                          },
+                          "required": ["code", "message"],
+                          "type": "object"
+                        }
+                      },
+                      "required": ["error"],
+                      "type": "object"
+                    },
+                    {
+                      "properties": {
+                        "error": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "anyOf": [
+                            {
+                              "type": "string"
+                            },
+                            {
+                              "items": {
+                                "type": "object"
+                              },
+                              "type": "array"
+                            }
+                          ]
+                        },
+                        "statusCode": {
+                          "type": "integer"
+                        }
+                      },
+                      "required": ["statusCode", "message"],
+                      "type": "object"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Stable errors: internal_error. Builder routes usually answer with `{ statusCode, message, error }` and no code; the SDK derives the code from the status."
           }
         },
         "security": [
@@ -22543,6 +25577,180 @@
             },
             "description": "Stable errors: resource_not_found. Builder routes usually answer with `{ statusCode, message, error }` and no code; the SDK derives the code from the status."
           },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "additionalProperties": false,
+                      "properties": {
+                        "error": {
+                          "additionalProperties": false,
+                          "properties": {
+                            "code": {
+                              "enum": ["conflict"],
+                              "type": "string"
+                            },
+                            "message": {
+                              "minLength": 1,
+                              "type": "string"
+                            }
+                          },
+                          "required": ["code", "message"],
+                          "type": "object"
+                        }
+                      },
+                      "required": ["error"],
+                      "type": "object"
+                    },
+                    {
+                      "properties": {
+                        "error": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "anyOf": [
+                            {
+                              "type": "string"
+                            },
+                            {
+                              "items": {
+                                "type": "object"
+                              },
+                              "type": "array"
+                            }
+                          ]
+                        },
+                        "statusCode": {
+                          "type": "integer"
+                        }
+                      },
+                      "required": ["statusCode", "message"],
+                      "type": "object"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Stable errors: conflict. Builder routes usually answer with `{ statusCode, message, error }` and no code; the SDK derives the code from the status."
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "additionalProperties": false,
+                      "properties": {
+                        "error": {
+                          "additionalProperties": false,
+                          "properties": {
+                            "code": {
+                              "enum": ["payload_too_large"],
+                              "type": "string"
+                            },
+                            "message": {
+                              "minLength": 1,
+                              "type": "string"
+                            }
+                          },
+                          "required": ["code", "message"],
+                          "type": "object"
+                        }
+                      },
+                      "required": ["error"],
+                      "type": "object"
+                    },
+                    {
+                      "properties": {
+                        "error": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "anyOf": [
+                            {
+                              "type": "string"
+                            },
+                            {
+                              "items": {
+                                "type": "object"
+                              },
+                              "type": "array"
+                            }
+                          ]
+                        },
+                        "statusCode": {
+                          "type": "integer"
+                        }
+                      },
+                      "required": ["statusCode", "message"],
+                      "type": "object"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Stable errors: payload_too_large. Builder routes usually answer with `{ statusCode, message, error }` and no code; the SDK derives the code from the status."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "additionalProperties": false,
+                      "properties": {
+                        "error": {
+                          "additionalProperties": false,
+                          "properties": {
+                            "code": {
+                              "enum": ["unprocessable"],
+                              "type": "string"
+                            },
+                            "message": {
+                              "minLength": 1,
+                              "type": "string"
+                            }
+                          },
+                          "required": ["code", "message"],
+                          "type": "object"
+                        }
+                      },
+                      "required": ["error"],
+                      "type": "object"
+                    },
+                    {
+                      "properties": {
+                        "error": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "anyOf": [
+                            {
+                              "type": "string"
+                            },
+                            {
+                              "items": {
+                                "type": "object"
+                              },
+                              "type": "array"
+                            }
+                          ]
+                        },
+                        "statusCode": {
+                          "type": "integer"
+                        }
+                      },
+                      "required": ["statusCode", "message"],
+                      "type": "object"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Stable errors: unprocessable. Builder routes usually answer with `{ statusCode, message, error }` and no code; the SDK derives the code from the status."
+          },
           "429": {
             "content": {
               "application/json": {
@@ -22600,6 +25808,64 @@
               }
             },
             "description": "Stable errors: rate_limited. Builder routes usually answer with `{ statusCode, message, error }` and no code; the SDK derives the code from the status."
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "additionalProperties": false,
+                      "properties": {
+                        "error": {
+                          "additionalProperties": false,
+                          "properties": {
+                            "code": {
+                              "enum": ["internal_error"],
+                              "type": "string"
+                            },
+                            "message": {
+                              "minLength": 1,
+                              "type": "string"
+                            }
+                          },
+                          "required": ["code", "message"],
+                          "type": "object"
+                        }
+                      },
+                      "required": ["error"],
+                      "type": "object"
+                    },
+                    {
+                      "properties": {
+                        "error": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "anyOf": [
+                            {
+                              "type": "string"
+                            },
+                            {
+                              "items": {
+                                "type": "object"
+                              },
+                              "type": "array"
+                            }
+                          ]
+                        },
+                        "statusCode": {
+                          "type": "integer"
+                        }
+                      },
+                      "required": ["statusCode", "message"],
+                      "type": "object"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Stable errors: internal_error. Builder routes usually answer with `{ statusCode, message, error }` and no code; the SDK derives the code from the status."
           }
         },
         "security": [
@@ -23029,6 +26295,180 @@
             },
             "description": "Stable errors: resource_not_found. Builder routes usually answer with `{ statusCode, message, error }` and no code; the SDK derives the code from the status."
           },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "additionalProperties": false,
+                      "properties": {
+                        "error": {
+                          "additionalProperties": false,
+                          "properties": {
+                            "code": {
+                              "enum": ["conflict"],
+                              "type": "string"
+                            },
+                            "message": {
+                              "minLength": 1,
+                              "type": "string"
+                            }
+                          },
+                          "required": ["code", "message"],
+                          "type": "object"
+                        }
+                      },
+                      "required": ["error"],
+                      "type": "object"
+                    },
+                    {
+                      "properties": {
+                        "error": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "anyOf": [
+                            {
+                              "type": "string"
+                            },
+                            {
+                              "items": {
+                                "type": "object"
+                              },
+                              "type": "array"
+                            }
+                          ]
+                        },
+                        "statusCode": {
+                          "type": "integer"
+                        }
+                      },
+                      "required": ["statusCode", "message"],
+                      "type": "object"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Stable errors: conflict. Builder routes usually answer with `{ statusCode, message, error }` and no code; the SDK derives the code from the status."
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "additionalProperties": false,
+                      "properties": {
+                        "error": {
+                          "additionalProperties": false,
+                          "properties": {
+                            "code": {
+                              "enum": ["payload_too_large"],
+                              "type": "string"
+                            },
+                            "message": {
+                              "minLength": 1,
+                              "type": "string"
+                            }
+                          },
+                          "required": ["code", "message"],
+                          "type": "object"
+                        }
+                      },
+                      "required": ["error"],
+                      "type": "object"
+                    },
+                    {
+                      "properties": {
+                        "error": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "anyOf": [
+                            {
+                              "type": "string"
+                            },
+                            {
+                              "items": {
+                                "type": "object"
+                              },
+                              "type": "array"
+                            }
+                          ]
+                        },
+                        "statusCode": {
+                          "type": "integer"
+                        }
+                      },
+                      "required": ["statusCode", "message"],
+                      "type": "object"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Stable errors: payload_too_large. Builder routes usually answer with `{ statusCode, message, error }` and no code; the SDK derives the code from the status."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "additionalProperties": false,
+                      "properties": {
+                        "error": {
+                          "additionalProperties": false,
+                          "properties": {
+                            "code": {
+                              "enum": ["unprocessable"],
+                              "type": "string"
+                            },
+                            "message": {
+                              "minLength": 1,
+                              "type": "string"
+                            }
+                          },
+                          "required": ["code", "message"],
+                          "type": "object"
+                        }
+                      },
+                      "required": ["error"],
+                      "type": "object"
+                    },
+                    {
+                      "properties": {
+                        "error": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "anyOf": [
+                            {
+                              "type": "string"
+                            },
+                            {
+                              "items": {
+                                "type": "object"
+                              },
+                              "type": "array"
+                            }
+                          ]
+                        },
+                        "statusCode": {
+                          "type": "integer"
+                        }
+                      },
+                      "required": ["statusCode", "message"],
+                      "type": "object"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Stable errors: unprocessable. Builder routes usually answer with `{ statusCode, message, error }` and no code; the SDK derives the code from the status."
+          },
           "429": {
             "content": {
               "application/json": {
@@ -23086,6 +26526,64 @@
               }
             },
             "description": "Stable errors: rate_limited. Builder routes usually answer with `{ statusCode, message, error }` and no code; the SDK derives the code from the status."
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "additionalProperties": false,
+                      "properties": {
+                        "error": {
+                          "additionalProperties": false,
+                          "properties": {
+                            "code": {
+                              "enum": ["internal_error"],
+                              "type": "string"
+                            },
+                            "message": {
+                              "minLength": 1,
+                              "type": "string"
+                            }
+                          },
+                          "required": ["code", "message"],
+                          "type": "object"
+                        }
+                      },
+                      "required": ["error"],
+                      "type": "object"
+                    },
+                    {
+                      "properties": {
+                        "error": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "anyOf": [
+                            {
+                              "type": "string"
+                            },
+                            {
+                              "items": {
+                                "type": "object"
+                              },
+                              "type": "array"
+                            }
+                          ]
+                        },
+                        "statusCode": {
+                          "type": "integer"
+                        }
+                      },
+                      "required": ["statusCode", "message"],
+                      "type": "object"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Stable errors: internal_error. Builder routes usually answer with `{ statusCode, message, error }` and no code; the SDK derives the code from the status."
           }
         },
         "security": [
@@ -23559,7 +27057,7 @@
                           "additionalProperties": false,
                           "properties": {
                             "code": {
-                              "enum": ["idempotency_conflict"],
+                              "enum": ["conflict", "idempotency_conflict"],
                               "type": "string"
                             },
                             "message": {
@@ -23603,7 +27101,123 @@
                 }
               }
             },
-            "description": "Stable errors: idempotency_conflict. Builder routes usually answer with `{ statusCode, message, error }` and no code; the SDK derives the code from the status."
+            "description": "Stable errors: conflict, idempotency_conflict. Builder routes usually answer with `{ statusCode, message, error }` and no code; the SDK derives the code from the status."
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "additionalProperties": false,
+                      "properties": {
+                        "error": {
+                          "additionalProperties": false,
+                          "properties": {
+                            "code": {
+                              "enum": ["payload_too_large"],
+                              "type": "string"
+                            },
+                            "message": {
+                              "minLength": 1,
+                              "type": "string"
+                            }
+                          },
+                          "required": ["code", "message"],
+                          "type": "object"
+                        }
+                      },
+                      "required": ["error"],
+                      "type": "object"
+                    },
+                    {
+                      "properties": {
+                        "error": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "anyOf": [
+                            {
+                              "type": "string"
+                            },
+                            {
+                              "items": {
+                                "type": "object"
+                              },
+                              "type": "array"
+                            }
+                          ]
+                        },
+                        "statusCode": {
+                          "type": "integer"
+                        }
+                      },
+                      "required": ["statusCode", "message"],
+                      "type": "object"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Stable errors: payload_too_large. Builder routes usually answer with `{ statusCode, message, error }` and no code; the SDK derives the code from the status."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "additionalProperties": false,
+                      "properties": {
+                        "error": {
+                          "additionalProperties": false,
+                          "properties": {
+                            "code": {
+                              "enum": ["unprocessable"],
+                              "type": "string"
+                            },
+                            "message": {
+                              "minLength": 1,
+                              "type": "string"
+                            }
+                          },
+                          "required": ["code", "message"],
+                          "type": "object"
+                        }
+                      },
+                      "required": ["error"],
+                      "type": "object"
+                    },
+                    {
+                      "properties": {
+                        "error": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "anyOf": [
+                            {
+                              "type": "string"
+                            },
+                            {
+                              "items": {
+                                "type": "object"
+                              },
+                              "type": "array"
+                            }
+                          ]
+                        },
+                        "statusCode": {
+                          "type": "integer"
+                        }
+                      },
+                      "required": ["statusCode", "message"],
+                      "type": "object"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Stable errors: unprocessable. Builder routes usually answer with `{ statusCode, message, error }` and no code; the SDK derives the code from the status."
           },
           "429": {
             "content": {
@@ -23662,6 +27276,64 @@
               }
             },
             "description": "Stable errors: rate_limited. Builder routes usually answer with `{ statusCode, message, error }` and no code; the SDK derives the code from the status."
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "additionalProperties": false,
+                      "properties": {
+                        "error": {
+                          "additionalProperties": false,
+                          "properties": {
+                            "code": {
+                              "enum": ["internal_error"],
+                              "type": "string"
+                            },
+                            "message": {
+                              "minLength": 1,
+                              "type": "string"
+                            }
+                          },
+                          "required": ["code", "message"],
+                          "type": "object"
+                        }
+                      },
+                      "required": ["error"],
+                      "type": "object"
+                    },
+                    {
+                      "properties": {
+                        "error": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "anyOf": [
+                            {
+                              "type": "string"
+                            },
+                            {
+                              "items": {
+                                "type": "object"
+                              },
+                              "type": "array"
+                            }
+                          ]
+                        },
+                        "statusCode": {
+                          "type": "integer"
+                        }
+                      },
+                      "required": ["statusCode", "message"],
+                      "type": "object"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Stable errors: internal_error. Builder routes usually answer with `{ statusCode, message, error }` and no code; the SDK derives the code from the status."
           }
         },
         "security": [
@@ -23929,6 +27601,35 @@
             },
             "description": "Stable errors: resource_not_found"
           },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "error": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "code": {
+                          "enum": ["conflict"],
+                          "type": "string"
+                        },
+                        "message": {
+                          "minLength": 1,
+                          "type": "string"
+                        }
+                      },
+                      "required": ["code", "message"],
+                      "type": "object"
+                    }
+                  },
+                  "required": ["error"],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Stable errors: conflict"
+          },
           "429": {
             "content": {
               "application/json": {
@@ -23957,6 +27658,35 @@
               }
             },
             "description": "Stable errors: rate_limited"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "error": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "code": {
+                          "enum": ["internal_error"],
+                          "type": "string"
+                        },
+                        "message": {
+                          "minLength": 1,
+                          "type": "string"
+                        }
+                      },
+                      "required": ["code", "message"],
+                      "type": "object"
+                    }
+                  },
+                  "required": ["error"],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Stable errors: internal_error"
           }
         },
         "security": [
@@ -24220,6 +27950,35 @@
             },
             "description": "Stable errors: resource_not_found"
           },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "error": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "code": {
+                          "enum": ["conflict"],
+                          "type": "string"
+                        },
+                        "message": {
+                          "minLength": 1,
+                          "type": "string"
+                        }
+                      },
+                      "required": ["code", "message"],
+                      "type": "object"
+                    }
+                  },
+                  "required": ["error"],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Stable errors: conflict"
+          },
           "429": {
             "content": {
               "application/json": {
@@ -24248,6 +28007,35 @@
               }
             },
             "description": "Stable errors: rate_limited"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "error": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "code": {
+                          "enum": ["internal_error"],
+                          "type": "string"
+                        },
+                        "message": {
+                          "minLength": 1,
+                          "type": "string"
+                        }
+                      },
+                      "required": ["code", "message"],
+                      "type": "object"
+                    }
+                  },
+                  "required": ["error"],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Stable errors: internal_error"
           }
         },
         "security": [
@@ -24517,6 +28305,35 @@
             },
             "description": "Stable errors: resource_not_found"
           },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "error": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "code": {
+                          "enum": ["conflict"],
+                          "type": "string"
+                        },
+                        "message": {
+                          "minLength": 1,
+                          "type": "string"
+                        }
+                      },
+                      "required": ["code", "message"],
+                      "type": "object"
+                    }
+                  },
+                  "required": ["error"],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Stable errors: conflict"
+          },
           "429": {
             "content": {
               "application/json": {
@@ -24545,6 +28362,35 @@
               }
             },
             "description": "Stable errors: rate_limited"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "error": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "code": {
+                          "enum": ["internal_error"],
+                          "type": "string"
+                        },
+                        "message": {
+                          "minLength": 1,
+                          "type": "string"
+                        }
+                      },
+                      "required": ["code", "message"],
+                      "type": "object"
+                    }
+                  },
+                  "required": ["error"],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Stable errors: internal_error"
           }
         },
         "security": [
@@ -24814,6 +28660,35 @@
             },
             "description": "Stable errors: resource_not_found"
           },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "error": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "code": {
+                          "enum": ["conflict"],
+                          "type": "string"
+                        },
+                        "message": {
+                          "minLength": 1,
+                          "type": "string"
+                        }
+                      },
+                      "required": ["code", "message"],
+                      "type": "object"
+                    }
+                  },
+                  "required": ["error"],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Stable errors: conflict"
+          },
           "429": {
             "content": {
               "application/json": {
@@ -24842,6 +28717,35 @@
               }
             },
             "description": "Stable errors: rate_limited"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "error": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "code": {
+                          "enum": ["internal_error"],
+                          "type": "string"
+                        },
+                        "message": {
+                          "minLength": 1,
+                          "type": "string"
+                        }
+                      },
+                      "required": ["code", "message"],
+                      "type": "object"
+                    }
+                  },
+                  "required": ["error"],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Stable errors: internal_error"
           }
         },
         "security": [
@@ -25082,6 +28986,35 @@
             },
             "description": "Stable errors: resource_not_found"
           },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "error": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "code": {
+                          "enum": ["conflict"],
+                          "type": "string"
+                        },
+                        "message": {
+                          "minLength": 1,
+                          "type": "string"
+                        }
+                      },
+                      "required": ["code", "message"],
+                      "type": "object"
+                    }
+                  },
+                  "required": ["error"],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Stable errors: conflict"
+          },
           "429": {
             "content": {
               "application/json": {
@@ -25110,6 +29043,35 @@
               }
             },
             "description": "Stable errors: rate_limited"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "error": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "code": {
+                          "enum": ["internal_error"],
+                          "type": "string"
+                        },
+                        "message": {
+                          "minLength": 1,
+                          "type": "string"
+                        }
+                      },
+                      "required": ["code", "message"],
+                      "type": "object"
+                    }
+                  },
+                  "required": ["error"],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Stable errors: internal_error"
           }
         },
         "security": [
@@ -25308,6 +29270,35 @@
             },
             "description": "Stable errors: resource_not_found"
           },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "error": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "code": {
+                          "enum": ["conflict"],
+                          "type": "string"
+                        },
+                        "message": {
+                          "minLength": 1,
+                          "type": "string"
+                        }
+                      },
+                      "required": ["code", "message"],
+                      "type": "object"
+                    }
+                  },
+                  "required": ["error"],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Stable errors: conflict"
+          },
           "429": {
             "content": {
               "application/json": {
@@ -25336,6 +29327,35 @@
               }
             },
             "description": "Stable errors: rate_limited"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "error": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "code": {
+                          "enum": ["internal_error"],
+                          "type": "string"
+                        },
+                        "message": {
+                          "minLength": 1,
+                          "type": "string"
+                        }
+                      },
+                      "required": ["code", "message"],
+                      "type": "object"
+                    }
+                  },
+                  "required": ["error"],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Stable errors: internal_error"
           }
         },
         "security": [
@@ -25623,6 +29643,35 @@
             },
             "description": "Stable errors: resource_not_found"
           },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "error": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "code": {
+                          "enum": ["conflict"],
+                          "type": "string"
+                        },
+                        "message": {
+                          "minLength": 1,
+                          "type": "string"
+                        }
+                      },
+                      "required": ["code", "message"],
+                      "type": "object"
+                    }
+                  },
+                  "required": ["error"],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Stable errors: conflict"
+          },
           "429": {
             "content": {
               "application/json": {
@@ -25651,6 +29700,35 @@
               }
             },
             "description": "Stable errors: rate_limited"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "error": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "code": {
+                          "enum": ["internal_error"],
+                          "type": "string"
+                        },
+                        "message": {
+                          "minLength": 1,
+                          "type": "string"
+                        }
+                      },
+                      "required": ["code", "message"],
+                      "type": "object"
+                    }
+                  },
+                  "required": ["error"],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Stable errors: internal_error"
           }
         },
         "security": [
@@ -26352,6 +30430,180 @@
             },
             "description": "Stable errors: resource_not_found. Builder routes usually answer with `{ statusCode, message, error }` and no code; the SDK derives the code from the status."
           },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "additionalProperties": false,
+                      "properties": {
+                        "error": {
+                          "additionalProperties": false,
+                          "properties": {
+                            "code": {
+                              "enum": ["conflict"],
+                              "type": "string"
+                            },
+                            "message": {
+                              "minLength": 1,
+                              "type": "string"
+                            }
+                          },
+                          "required": ["code", "message"],
+                          "type": "object"
+                        }
+                      },
+                      "required": ["error"],
+                      "type": "object"
+                    },
+                    {
+                      "properties": {
+                        "error": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "anyOf": [
+                            {
+                              "type": "string"
+                            },
+                            {
+                              "items": {
+                                "type": "object"
+                              },
+                              "type": "array"
+                            }
+                          ]
+                        },
+                        "statusCode": {
+                          "type": "integer"
+                        }
+                      },
+                      "required": ["statusCode", "message"],
+                      "type": "object"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Stable errors: conflict. Builder routes usually answer with `{ statusCode, message, error }` and no code; the SDK derives the code from the status."
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "additionalProperties": false,
+                      "properties": {
+                        "error": {
+                          "additionalProperties": false,
+                          "properties": {
+                            "code": {
+                              "enum": ["payload_too_large"],
+                              "type": "string"
+                            },
+                            "message": {
+                              "minLength": 1,
+                              "type": "string"
+                            }
+                          },
+                          "required": ["code", "message"],
+                          "type": "object"
+                        }
+                      },
+                      "required": ["error"],
+                      "type": "object"
+                    },
+                    {
+                      "properties": {
+                        "error": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "anyOf": [
+                            {
+                              "type": "string"
+                            },
+                            {
+                              "items": {
+                                "type": "object"
+                              },
+                              "type": "array"
+                            }
+                          ]
+                        },
+                        "statusCode": {
+                          "type": "integer"
+                        }
+                      },
+                      "required": ["statusCode", "message"],
+                      "type": "object"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Stable errors: payload_too_large. Builder routes usually answer with `{ statusCode, message, error }` and no code; the SDK derives the code from the status."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "additionalProperties": false,
+                      "properties": {
+                        "error": {
+                          "additionalProperties": false,
+                          "properties": {
+                            "code": {
+                              "enum": ["unprocessable"],
+                              "type": "string"
+                            },
+                            "message": {
+                              "minLength": 1,
+                              "type": "string"
+                            }
+                          },
+                          "required": ["code", "message"],
+                          "type": "object"
+                        }
+                      },
+                      "required": ["error"],
+                      "type": "object"
+                    },
+                    {
+                      "properties": {
+                        "error": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "anyOf": [
+                            {
+                              "type": "string"
+                            },
+                            {
+                              "items": {
+                                "type": "object"
+                              },
+                              "type": "array"
+                            }
+                          ]
+                        },
+                        "statusCode": {
+                          "type": "integer"
+                        }
+                      },
+                      "required": ["statusCode", "message"],
+                      "type": "object"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Stable errors: unprocessable. Builder routes usually answer with `{ statusCode, message, error }` and no code; the SDK derives the code from the status."
+          },
           "429": {
             "content": {
               "application/json": {
@@ -26409,6 +30661,64 @@
               }
             },
             "description": "Stable errors: rate_limited. Builder routes usually answer with `{ statusCode, message, error }` and no code; the SDK derives the code from the status."
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "additionalProperties": false,
+                      "properties": {
+                        "error": {
+                          "additionalProperties": false,
+                          "properties": {
+                            "code": {
+                              "enum": ["internal_error"],
+                              "type": "string"
+                            },
+                            "message": {
+                              "minLength": 1,
+                              "type": "string"
+                            }
+                          },
+                          "required": ["code", "message"],
+                          "type": "object"
+                        }
+                      },
+                      "required": ["error"],
+                      "type": "object"
+                    },
+                    {
+                      "properties": {
+                        "error": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "anyOf": [
+                            {
+                              "type": "string"
+                            },
+                            {
+                              "items": {
+                                "type": "object"
+                              },
+                              "type": "array"
+                            }
+                          ]
+                        },
+                        "statusCode": {
+                          "type": "integer"
+                        }
+                      },
+                      "required": ["statusCode", "message"],
+                      "type": "object"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Stable errors: internal_error. Builder routes usually answer with `{ statusCode, message, error }` and no code; the SDK derives the code from the status."
           }
         },
         "security": [
