@@ -7,6 +7,7 @@ import {
   regressionRunDetailSchema,
   regressionRunSchema,
   triggerRegressionRunSchema,
+  updateRegressionCaseAssertionsSchema,
 } from "../resources/regression"
 import type { OperationDefinition } from "./operation"
 
@@ -117,6 +118,30 @@ export const archiveRegressionCaseOperation = {
     body: z.undefined(),
   },
   response: { status: 201, body: regressionCaseSchema },
+  errors: workspaceErrors,
+} as const satisfies OperationDefinition
+
+/**
+ * Replaces the assertions of a Regression Case. Later runs check the new ones;
+ * past results are unchanged.
+ *
+ * `PUT /v1/workflows/{workflowId}/regression-cases/{id}/assertions`
+ *
+ * Needs an Operator session.
+ */
+export const updateRegressionCaseAssertionsOperation = {
+  operationId: "updateRegressionCaseAssertions",
+  method: "PUT",
+  path: "/v1/workflows/{workflowId}/regression-cases/{id}/assertions",
+  plane: "control",
+  auth: { kind: "workspace_session", scopes: [] },
+  request: {
+    path: regressionCasePathSchema,
+    query: emptySchema,
+    headers: emptySchema,
+    body: updateRegressionCaseAssertionsSchema,
+  },
+  response: { status: 200, body: regressionCaseSchema },
   errors: workspaceErrors,
 } as const satisfies OperationDefinition
 
