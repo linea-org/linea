@@ -128,6 +128,34 @@ describe("headless React hooks", () => {
       expect(result.current.messages.at(-1)?.content).toBe("Ship it")
     )
   })
+  it("shows a message written elsewhere only after refresh", async () => {
+    const stored = [message]
+    server.use(
+      http.get(`${apiBaseUrl}/v1/user/conversations/${conversationId}`, () =>
+        HttpResponse.json(conversation)
+      ),
+      http.get(
+        `${apiBaseUrl}/v1/user/conversations/${conversationId}/messages`,
+        () => HttpResponse.json({ data: stored, nextCursor: null })
+      )
+    )
+    const client = await authenticatedClient()
+    const { result } = renderHook(() => useConversation(conversationId), {
+      wrapper: providerFor(client),
+    })
+    await waitFor(() => expect(result.current.messages).toEqual([message]))
+    const elsewhere = {
+      ...message,
+      id: "d0000000-0000-4000-8000-00000000000d",
+      sequence: message.sequence + 1,
+    }
+    stored.push(elsewhere)
+
+    expect(result.current.messages).toEqual([message])
+    await act(() => result.current.refresh())
+
+    expect(result.current.messages).toEqual([message, elsewhere])
+  })
   it("loads executions and submits decisions", async () => {
     server.use(
       http.get(`${apiBaseUrl}/v1/user/events`, () => new Promise(() => {})),
