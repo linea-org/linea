@@ -216,6 +216,15 @@ describe("operation registry", () => {
       listConnections: "read",
     })
   })
+  it("lists rate_limited for every operation of a workspace API key or session", () => {
+    const missing = operationRegistry
+      .filter(({ auth }) =>
+        ["workspace_key", "workspace_session"].includes(auth.kind)
+      )
+      .filter(({ errors }) => !errors.includes("rate_limited"))
+      .map(({ operationId }) => operationId)
+    expect(missing).toEqual([])
+  })
   it("registers a session refresh that takes no body and returns a new credential", () => {
     const refresh = operationRegistry.find(
       ({ operationId }) => operationId === "refreshEndUserSession"

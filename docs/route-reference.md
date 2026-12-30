@@ -173,6 +173,7 @@ Status: `200`
 | `authentication_failed` |    401 | not automatically retryable |
 | `scope_denied`          |    403 | not automatically retryable |
 | `resource_not_found`    |    404 | not automatically retryable |
+| `rate_limited`          |    429 | retryable                   |
 
 ### TypeScript
 
@@ -400,6 +401,7 @@ Status: `201`
 | `authentication_failed`          |    401 | not automatically retryable |
 | `scope_denied`                   |    403 | not automatically retryable |
 | `resource_not_found`             |    404 | not automatically retryable |
+| `rate_limited`                   |    429 | retryable                   |
 | `recent_authentication_required` |    403 | not automatically retryable |
 
 ### TypeScript
@@ -571,6 +573,7 @@ Status: `200`
 | `authentication_failed` |    401 | not automatically retryable |
 | `scope_denied`          |    403 | not automatically retryable |
 | `resource_not_found`    |    404 | not automatically retryable |
+| `rate_limited`          |    429 | retryable                   |
 
 ### TypeScript
 
@@ -714,6 +717,7 @@ Status: `201`
 | `authentication_failed`          |    401 | not automatically retryable |
 | `scope_denied`                   |    403 | not automatically retryable |
 | `resource_not_found`             |    404 | not automatically retryable |
+| `rate_limited`                   |    429 | retryable                   |
 | `recent_authentication_required` |    403 | not automatically retryable |
 
 ### TypeScript
@@ -852,6 +856,7 @@ Status: `200`
 | `authentication_failed`          |    401 | not automatically retryable |
 | `scope_denied`                   |    403 | not automatically retryable |
 | `resource_not_found`             |    404 | not automatically retryable |
+| `rate_limited`                   |    429 | retryable                   |
 | `recent_authentication_required` |    403 | not automatically retryable |
 
 ### TypeScript
@@ -989,6 +994,7 @@ Status: `201`
 | `authentication_failed`          |    401 | not automatically retryable |
 | `scope_denied`                   |    403 | not automatically retryable |
 | `resource_not_found`             |    404 | not automatically retryable |
+| `rate_limited`                   |    429 | retryable                   |
 | `recent_authentication_required` |    403 | not automatically retryable |
 
 ### TypeScript
@@ -1118,6 +1124,7 @@ Status: `200`
 | `authentication_failed`          |    401 | not automatically retryable |
 | `scope_denied`                   |    403 | not automatically retryable |
 | `resource_not_found`             |    404 | not automatically retryable |
+| `rate_limited`                   |    429 | retryable                   |
 | `recent_authentication_required` |    403 | not automatically retryable |
 
 ### TypeScript
@@ -1301,6 +1308,7 @@ Status: `200`
 | `authentication_failed`          |    401 | not automatically retryable |
 | `scope_denied`                   |    403 | not automatically retryable |
 | `resource_not_found`             |    404 | not automatically retryable |
+| `rate_limited`                   |    429 | retryable                   |
 | `recent_authentication_required` |    403 | not automatically retryable |
 
 ### TypeScript
@@ -1915,6 +1923,7 @@ Status: `200`
 | `validation_failed`     |    400 | not automatically retryable |
 | `authentication_failed` |    401 | not automatically retryable |
 | `scope_denied`          |    403 | not automatically retryable |
+| `rate_limited`          |    429 | retryable                   |
 
 ### TypeScript
 

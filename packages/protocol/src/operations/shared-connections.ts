@@ -36,6 +36,7 @@ export const listEnvironmentConnectionsOperation = {
     "authentication_failed",
     "scope_denied",
     "resource_not_found",
+    "rate_limited",
   ],
 } as const satisfies OperationDefinition
 
@@ -65,6 +66,7 @@ export const createGithubInstallationConnectionOperation = {
     "authentication_failed",
     "scope_denied",
     "resource_not_found",
+    "rate_limited",
     "recent_authentication_required",
   ],
 } as const satisfies OperationDefinition
@@ -96,6 +98,7 @@ export const getConnectionAuthoritiesOperation = {
     "authentication_failed",
     "scope_denied",
     "resource_not_found",
+    "rate_limited",
   ],
 } as const satisfies OperationDefinition
 
@@ -126,6 +129,7 @@ export const grantConnectionAccessOperation = {
     "authentication_failed",
     "scope_denied",
     "resource_not_found",
+    "rate_limited",
     "recent_authentication_required",
   ],
 } as const satisfies OperationDefinition
@@ -160,6 +164,7 @@ export const revokeConnectionAccessOperation = {
     "authentication_failed",
     "scope_denied",
     "resource_not_found",
+    "rate_limited",
     "recent_authentication_required",
   ],
 } as const satisfies OperationDefinition
@@ -190,6 +195,7 @@ export const assignConnectionReviewerOperation = {
     "authentication_failed",
     "scope_denied",
     "resource_not_found",
+    "rate_limited",
     "recent_authentication_required",
   ],
 } as const satisfies OperationDefinition
@@ -224,6 +230,7 @@ export const revokeConnectionReviewerOperation = {
     "authentication_failed",
     "scope_denied",
     "resource_not_found",
+    "rate_limited",
     "recent_authentication_required",
   ],
 } as const satisfies OperationDefinition
@@ -254,6 +261,7 @@ export const revokeSharedConnectionOperation = {
     "authentication_failed",
     "scope_denied",
     "resource_not_found",
+    "rate_limited",
     "recent_authentication_required",
   ],
 } as const satisfies OperationDefinition
