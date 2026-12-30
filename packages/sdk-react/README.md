@@ -6,9 +6,9 @@
 > deprecated for at least one minor release before they are removed. Read the
 > [versioning and deprecation policy](https://github.com/linea-org/linea/blob/main/docs/versioning.md).
 >
-> **API availability.** The hosted `/v1` API at `https://api.getlinea.app` opens
-> to early-access workspaces on 14 January 2027. Until launch, there is no hosted
-> API for these clients to call. [Join the waitlist](https://platform.getlinea.app).
+> **API availability.** The hosted `/v1` API at `https://api.getlinea.app` isn't
+> open yet. Until it is, there is no hosted API for these clients to call.
+> [Join the waitlist](https://platform.getlinea.app).
 
 ```sh
 npm install @linealabs/sdk-react @linealabs/sdk react

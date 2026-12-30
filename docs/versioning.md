@@ -22,10 +22,10 @@ From then on, breaking changes need a new major version.
 
 ## API availability
 
-The hosted `/v1` API at `https://api.getlinea.app` opens to early-access
-workspaces on 14 January 2027. Until launch, there is no hosted API for the SDKs
-to call. [Join the waitlist](https://platform.getlinea.app) for early access,
-or pass `baseUrl` to point a client at a different API.
+The hosted `/v1` API at `https://api.getlinea.app` isn't open yet. Until it is,
+there is no hosted API for the SDKs to call.
+[Join the waitlist](https://platform.getlinea.app) for early access, or pass
+`baseUrl` to point a client at a different API.
 
 ## One version for every package
 
