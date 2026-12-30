@@ -53,8 +53,12 @@ with its `sendMessage`. It does not follow anything else: the API has no event f
 a new Message, so a Message written by a run, another tab or another device
 appears only after `refresh()`.
 
-Call `refresh()` when you have a reason to think something changed, such as when
-the user returns to the page. To poll, call it on your own interval, and know what
+A Message you send starts its reply. `sendMessage` returns it with the
+`executionId` of that run, which `useExecution` can follow; call `refresh()` when
+the run succeeds to load the reply.
+
+Call `refresh()` when you have another reason to think something changed, such as
+when the user returns to the page. To poll, call it on your own interval, and know what
 each call costs: it reads the Conversation and every page of Messages, 100 to a
 page, and sets `isLoading` while it does.
 

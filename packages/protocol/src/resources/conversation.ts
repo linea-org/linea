@@ -115,6 +115,8 @@ export type Conversation = z.infer<typeof conversationSchema>
 export type CreateMessage = z.infer<typeof createMessageSchema>
 /**
  * One turn in a Conversation, from the `user` or the `assistant`. Sort by
- * `sequence`, not by time.
+ * `sequence`, not by time. `executionId` is the Execution a `user` Message
+ * started, or the one that wrote an `assistant` Message, whose
+ * `respondsToMessageId` is the Message it answers.
  */
 export type Message = z.infer<typeof messageSchema>
