@@ -36,6 +36,7 @@ import {
   getEndUserConversationOperation,
   getEndUserExecutionOperation,
   listEnvironmentConversationsOperation,
+  listEnvironmentMessagesOperation,
   listEndUserConversationsOperation,
   listEndUserMessagesOperation,
   provisionEnvironmentSubjectOperation,
@@ -247,6 +248,10 @@ export const operationRegistry = createOperationRegistry([
   registerOperation(
     getEnvironmentConversationOperation,
     operationMetadata.getEnvironmentConversation
+  ),
+  registerOperation(
+    listEnvironmentMessagesOperation,
+    operationMetadata.listEnvironmentMessages
   ),
   registerOperation(
     startEnvironmentExecutionOperation,

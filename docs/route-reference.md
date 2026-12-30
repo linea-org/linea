@@ -5291,6 +5291,216 @@ curl --request GET "https://api.getlinea.app/v1/environments/$ENVIRONMENT_ID/con
   --header "Authorization: Bearer $LINEA_ENVIRONMENT_KEY"
 ```
 
+<!-- operation:listEnvironmentMessages -->
+
+## listEnvironmentMessages
+
+List the messages of one Conversation visible to an Environment.
+
+- Caller plane: `control`
+- Intended caller: A trusted Operator backend acting for one Environment.
+- Authentication: environment_key; scopes: conversations:read
+- Impact: `read`
+- Method and path: `GET /v1/environments/{environmentId}/conversations/{conversationId}/messages`
+- Idempotency: None.
+- Rate limits: Environment-key reads share 600 requests per key and 3,000 per workspace each minute.
+- Pagination or event resumption: Cursor pagination through limit and cursor query parameters.
+- Emitted events/webhooks: None.
+- SDK method: `LineaEnvironment.messages.list` from `@linealabs/sdk/server`
+
+### Request
+
+Path parameters:
+
+```json
+{
+  "additionalProperties": false,
+  "properties": {
+    "conversationId": {
+      "format": "uuid",
+      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+      "type": "string"
+    },
+    "environmentId": {
+      "format": "uuid",
+      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+      "type": "string"
+    }
+  },
+  "required": ["environmentId", "conversationId"],
+  "type": "object"
+}
+```
+
+Query parameters:
+
+```json
+{
+  "additionalProperties": false,
+  "properties": {
+    "cursor": {
+      "maxLength": 2048,
+      "minLength": 1,
+      "pattern": "^[A-Za-z0-9_-]+$",
+      "type": "string"
+    },
+    "limit": {
+      "default": 20,
+      "maximum": 100,
+      "minimum": 1,
+      "type": "integer"
+    }
+  },
+  "type": "object"
+}
+```
+
+Header parameters:
+
+```json
+{
+  "additionalProperties": false,
+  "properties": {
+    "authorization": {
+      "format": "starts_with",
+      "pattern": "^Bearer .*",
+      "type": "string"
+    }
+  },
+  "required": ["authorization"],
+  "type": "object"
+}
+```
+
+Body:
+
+None.
+
+### Response
+
+Status: `200`
+
+```json
+{
+  "additionalProperties": false,
+  "properties": {
+    "data": {
+      "items": {
+        "additionalProperties": false,
+        "properties": {
+          "clientMessageId": {
+            "type": ["string", "null"]
+          },
+          "content": {
+            "type": "string"
+          },
+          "conversationId": {
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+            "type": "string"
+          },
+          "createdAt": {
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$",
+            "type": "string"
+          },
+          "executionId": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "id": {
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+            "type": "string"
+          },
+          "respondsToMessageId": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "role": {
+            "enum": ["user", "assistant"],
+            "type": "string"
+          },
+          "sequence": {
+            "exclusiveMinimum": 0,
+            "maximum": 9007199254740991,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "conversationId",
+          "clientMessageId",
+          "executionId",
+          "respondsToMessageId",
+          "sequence",
+          "role",
+          "content",
+          "createdAt"
+        ],
+        "type": "object"
+      },
+      "type": "array"
+    },
+    "nextCursor": {
+      "anyOf": [
+        {
+          "maxLength": 2048,
+          "minLength": 1,
+          "pattern": "^[A-Za-z0-9_-]+$",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    }
+  },
+  "required": ["data", "nextCursor"],
+  "type": "object"
+}
+```
+
+### Stable errors
+
+| Code                    | Status | Retryability                |
+| ----------------------- | -----: | --------------------------- |
+| `validation_failed`     |    400 | not automatically retryable |
+| `authentication_failed` |    401 | not automatically retryable |
+| `resource_not_found`    |    404 | not automatically retryable |
+| `rate_limited`          |    429 | retryable                   |
+
+### TypeScript
+
+```ts
+import { LineaEnvironment } from "@linealabs/sdk/server"
+
+await client.messages.list(/* typed arguments */)
+```
+
+### cURL
+
+```sh
+curl --request GET "https://api.getlinea.app/v1/environments/$ENVIRONMENT_ID/conversations/$CONVERSATION_ID/messages" \
+  --header "Authorization: Bearer $LINEA_ENVIRONMENT_KEY"
+```
+
 <!-- operation:startEnvironmentExecution -->
 
 ## startEnvironmentExecution

@@ -368,6 +368,16 @@ export const operationMetadata = {
     events: none,
     sdk: environmentSdk("conversations.get"),
   },
+  listEnvironmentMessages: {
+    impact: "read",
+    purpose: "List the messages of one Conversation visible to an Environment.",
+    caller: environmentCaller,
+    idempotency: none,
+    rateLimit: environmentKeyRead,
+    pagination: cursorPagination,
+    events: none,
+    sdk: environmentSdk("messages.list"),
+  },
   startEnvironmentExecution: {
     impact: "write_irreversible",
     purpose: "Start an Execution through an Environment workflow binding.",

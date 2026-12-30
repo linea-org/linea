@@ -178,6 +178,33 @@ export const getEnvironmentConversationOperation = {
 } as const satisfies OperationDefinition
 
 /**
+ * Lists the Messages of one Conversation in an Environment.
+ *
+ * `GET /v1/environments/{environmentId}/conversations/{conversationId}/messages`
+ *
+ * The first page holds the newest Messages, and `nextCursor` leads to older
+ * ones. Each page is in `sequence` order.
+ *
+ * Needs an Environment key with the `conversations:read` scope. In the SDK:
+ * `messages.list` on `LineaEnvironment`.
+ */
+export const listEnvironmentMessagesOperation = {
+  operationId: "listEnvironmentMessages",
+  method: "GET",
+  path: "/v1/environments/{environmentId}/conversations/{conversationId}/messages",
+  plane: "control",
+  auth: { kind: "environment_key", scopes: ["conversations:read"] },
+  request: {
+    path: conversationPathSchema,
+    query: paginationQuerySchema,
+    headers: environmentHeadersSchema,
+    body: z.undefined(),
+  },
+  response: { status: 200, body: paginatedResponseSchema(messageSchema) },
+  errors: runtimeErrors,
+} as const satisfies OperationDefinition
+
+/**
  * Starts an Execution of a bound Workflow for an External Subject.
  *
  * `POST /v1/environments/{environmentId}/executions`

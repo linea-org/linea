@@ -332,6 +332,40 @@ describe("server SDK public HTTP contract", () => {
       "Invalid protocol response"
     )
   })
+  it("lists a conversation's messages with the Environment key", async () => {
+    const environmentId = "00000000-0000-4000-8000-000000000002"
+    const conversationId = "00000000-0000-4000-8000-000000000005"
+    const message = {
+      id: "00000000-0000-4000-8000-000000000006",
+      conversationId,
+      clientMessageId: null,
+      executionId: "00000000-0000-4000-8000-000000000001",
+      respondsToMessageId: null,
+      sequence: 7,
+      role: "user",
+      content: "Where is my refund?",
+      createdAt: "2026-09-18T10:00:00.000Z",
+    }
+    const server = await testServer((_request, response) =>
+      json(response, { data: [message], nextCursor: "older" })
+    )
+    const client = new LineaEnvironment({
+      environmentId,
+      environmentKey: environmentKey("lin_env_secret"),
+      baseUrl: server.baseUrl,
+    })
+
+    await expect(
+      client.messages.list(conversationId, { limit: 1, cursor: "newer" })
+    ).resolves.toEqual({ data: [message], nextCursor: "older" })
+    expect(server.requests).toMatchObject([
+      {
+        method: "GET",
+        url: `/v1/environments/${environmentId}/conversations/${conversationId}/messages?limit=1&cursor=newer`,
+        authorization: "Bearer lin_env_secret",
+      },
+    ])
+  })
   it("uses the workspace key for Signal and Regression operations", async () => {
     const server = await testServer((request, response) => {
       if (request.url === "/v1/signals") json(response, [])
