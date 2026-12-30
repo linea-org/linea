@@ -367,6 +367,42 @@ const result = await production.executions.wait(started.id)
 console.log(result.status, result.output)
 ```
 
+### Hold a conversation
+
+A run in a Conversation whose input has a text `prompt` is one turn of a chat.
+The prompt is saved as a `user` Message. The Workflow's AI steps answer it with
+the earlier turns as history, and the reply is saved as an `assistant` Message
+when the run succeeds:
+
+```ts
+const workflowId = "b3a9d7f2-1c64-4e0b-9a58-7d2f4c6e1a05"
+const conversation = await production.conversations.create({
+  workflowId,
+  externalSubjectId: subject.id,
+})
+for (const prompt of ["Where is my refund?", "When will it arrive?"]) {
+  const turn = await production.executions.start({
+    workflowId,
+    externalSubjectId: subject.id,
+    conversationId: conversation.id,
+    input: { prompt },
+  })
+  const { status } = await production.executions.wait(turn.id)
+  if (status !== "succeeded") throw new Error(`The turn ended as ${status}`)
+}
+
+const { data: messages } = await production.messages.list(conversation.id)
+for (const { role, content } of messages) console.log(`${role}: ${content}`)
+```
+
+Wait for each turn to finish before you start the next. A run sees only the
+earlier turns that already have a reply.
+
+`messages.list` returns the newest Messages, oldest first within the page. Pass
+`nextCursor` as `cursor` for the page before. Its key needs the
+`conversations:read` scope. To show only the reply to one turn, find the Message
+whose `role` is `assistant` and whose `executionId` is that run's id.
+
 ### Start an Agent
 
 An Agent and a Workflow are different things and start differently. A Workflow
