@@ -16931,6 +16931,35 @@
             },
             "description": "Stable errors: authentication_failed, session_expired, session_revoked, proof_invalid"
           },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "error": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "code": {
+                          "enum": ["workflow_start_not_allowed"],
+                          "type": "string"
+                        },
+                        "message": {
+                          "minLength": 1,
+                          "type": "string"
+                        }
+                      },
+                      "required": ["code", "message"],
+                      "type": "object"
+                    }
+                  },
+                  "required": ["error"],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Stable errors: workflow_start_not_allowed"
+          },
           "404": {
             "content": {
               "application/json": {
@@ -16970,7 +16999,10 @@
                       "additionalProperties": false,
                       "properties": {
                         "code": {
-                          "enum": ["idempotency_conflict"],
+                          "enum": [
+                            "workflow_binding_incompatible",
+                            "idempotency_conflict"
+                          ],
                           "type": "string"
                         },
                         "message": {
@@ -16987,7 +17019,7 @@
                 }
               }
             },
-            "description": "Stable errors: idempotency_conflict"
+            "description": "Stable errors: workflow_binding_incompatible, idempotency_conflict"
           },
           "429": {
             "content": {
@@ -17024,11 +17056,11 @@
             "endUserSession": []
           }
         ],
-        "summary": "Append a message to an End User's Conversation.",
+        "summary": "Append a message to an End User's Conversation and start the Workflow that replies to it.",
         "tags": ["end_user"],
-        "x-linea-idempotency": "Requires Idempotency-Key; replay returns the original response and conflicting input fails.",
+        "x-linea-idempotency": "Requires Idempotency-Key; replay returns the original response, starts nothing, and conflicting input fails.",
         "x-linea-impact": "write_irreversible",
-        "x-linea-rate-limit": "60 messages per End-User Session each minute.",
+        "x-linea-rate-limit": "60 messages per End-User Session each minute. Each message also counts toward the 10 Executions per External Subject each minute.",
         "x-linea-sdk": {
           "client": "LineaUser",
           "importPath": "@linealabs/sdk/user",

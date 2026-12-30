@@ -434,13 +434,15 @@ export const operationMetadata = {
   },
   createEndUserMessage: {
     impact: "write_irreversible",
-    purpose: "Append a message to an End User's Conversation.",
+    purpose:
+      "Append a message to an End User's Conversation and start the Workflow that replies to it.",
     caller: userCaller,
     idempotency:
-      "Requires Idempotency-Key; replay returns the original response and conflicting input fails.",
-    rateLimit: "60 messages per End-User Session each minute.",
+      "Requires Idempotency-Key; replay returns the original response, starts nothing, and conflicting input fails.",
+    rateLimit:
+      "60 messages per End-User Session each minute. Each message also counts toward the 10 Executions per External Subject each minute.",
     pagination: none,
-    events: none,
+    events: "May emit execution and approval events and configured webhooks.",
     sdk: userSdk("messages.create"),
   },
   listEndUserMessages: {

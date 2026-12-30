@@ -333,12 +333,18 @@ export const getEndUserConversationOperation = {
 } as const satisfies OperationDefinition
 
 /**
- * Adds a Message to one of the end user's Conversations.
+ * Adds a Message to one of the end user's Conversations and starts the reply.
  *
  * `POST /v1/user/conversations/{conversationId}/messages`
  *
- * Needs an end-user session. Send an `Idempotency-Key`; replaying it returns
- * the original response. In the SDK: `messages.create` on `LineaUser`.
+ * Starts the Conversation's Workflow with the input `{ prompt: content }`. The
+ * Message's `executionId` is that Execution. When it succeeds, its reply is an
+ * `assistant` Message of the Conversation. If the Workflow cannot start, no
+ * Message is added.
+ *
+ * Needs an end-user session, and a Workflow that end users may start. Send an
+ * `Idempotency-Key`; replaying it returns the original response and starts
+ * nothing. In the SDK: `messages.create` on `LineaUser`.
  */
 export const createEndUserMessageOperation = {
   operationId: "createEndUserMessage",
@@ -353,7 +359,12 @@ export const createEndUserMessageOperation = {
     body: createMessageSchema,
   },
   response: { status: 201, body: messageSchema },
-  errors: [...endUserErrors, "idempotency_conflict"],
+  errors: [
+    ...endUserErrors,
+    "workflow_start_not_allowed",
+    "workflow_binding_incompatible",
+    "idempotency_conflict",
+  ],
 } as const satisfies OperationDefinition
 
 /**

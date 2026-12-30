@@ -8025,17 +8025,17 @@ Not shown for browser/native credentials.
 
 ## createEndUserMessage
 
-Append a message to an End User's Conversation.
+Append a message to an End User's Conversation and start the Workflow that replies to it.
 
 - Caller plane: `end_user`
 - Intended caller: An End User's browser or native environment.
 - Authentication: end_user_session
 - Impact: `write_irreversible`
 - Method and path: `POST /v1/user/conversations/{conversationId}/messages`
-- Idempotency: Requires Idempotency-Key; replay returns the original response and conflicting input fails.
-- Rate limits: 60 messages per End-User Session each minute.
+- Idempotency: Requires Idempotency-Key; replay returns the original response, starts nothing, and conflicting input fails.
+- Rate limits: 60 messages per End-User Session each minute. Each message also counts toward the 10 Executions per External Subject each minute.
 - Pagination or event resumption: None.
-- Emitted events/webhooks: None.
+- Emitted events/webhooks: May emit execution and approval events and configured webhooks.
 - SDK method: `LineaUser.messages.create` from `@linealabs/sdk/user`
 
 ### Request
@@ -8195,16 +8195,18 @@ Status: `201`
 
 ### Stable errors
 
-| Code                    | Status | Retryability                |
-| ----------------------- | -----: | --------------------------- |
-| `validation_failed`     |    400 | not automatically retryable |
-| `authentication_failed` |    401 | not automatically retryable |
-| `resource_not_found`    |    404 | not automatically retryable |
-| `rate_limited`          |    429 | retryable                   |
-| `session_expired`       |    401 | not automatically retryable |
-| `session_revoked`       |    401 | not automatically retryable |
-| `proof_invalid`         |    401 | not automatically retryable |
-| `idempotency_conflict`  |    409 | not automatically retryable |
+| Code                            | Status | Retryability                |
+| ------------------------------- | -----: | --------------------------- |
+| `validation_failed`             |    400 | not automatically retryable |
+| `authentication_failed`         |    401 | not automatically retryable |
+| `resource_not_found`            |    404 | not automatically retryable |
+| `rate_limited`                  |    429 | retryable                   |
+| `session_expired`               |    401 | not automatically retryable |
+| `session_revoked`               |    401 | not automatically retryable |
+| `proof_invalid`                 |    401 | not automatically retryable |
+| `workflow_start_not_allowed`    |    403 | not automatically retryable |
+| `workflow_binding_incompatible` |    409 | not automatically retryable |
+| `idempotency_conflict`          |    409 | not automatically retryable |
 
 ### TypeScript
 

@@ -88,6 +88,22 @@ const execution = await client.executions.start({
 const latestExecution = await execution.refresh()
 ```
 
+To chat instead, send a message. It starts the Workflow with the input
+`{ prompt: content }`, and the reply is saved in the Conversation when that
+Execution succeeds:
+
+```ts
+const message = await client.messages.create(conversationId, {
+  content: "Where is my refund?",
+})
+if (!message.executionId) throw new Error("The message started no run")
+const run = await client.executions.get(message.executionId)
+if (run.current.status === "succeeded") {
+  const { data: messages } = await client.messages.list(conversationId)
+  console.log(messages.at(-1)?.content)
+}
+```
+
 `conversations.create`, `messages.create`, `executions.start`, and
 `approvalRequests.decide` send an
 `Idempotency-Key` header. By default each call gets a fresh random key, and a
