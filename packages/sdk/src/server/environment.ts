@@ -4,6 +4,7 @@ import {
   getEnvironmentConversationOperation,
   getEnvironmentExecutionOperation,
   listEnvironmentConversationsOperation,
+  listEnvironmentMessagesOperation,
   listEnvironmentConnectorAuditEventsOperation,
   listWebhookDeliveriesOperation,
   provisionEnvironmentSubjectOperation,
@@ -13,6 +14,7 @@ import type {
   Conversation,
   CreateEnvironmentConversation,
   ExternalSubject,
+  Message,
   OperatorConnectorAuditEvent,
   ProvisionExternalSubject,
   Execution,
@@ -122,6 +124,29 @@ class Conversations {
   ): Promise<Conversation> {
     return this.transport.execute(getEnvironmentConversationOperation, {
       path: { environmentId: this.environmentId, conversationId },
+      ...options,
+    })
+  }
+}
+
+class Messages {
+  constructor(
+    private readonly environmentId: string,
+    private readonly transport: ServerTransport
+  ) {}
+
+  /**
+   * Lists the Messages of a Conversation, in `sequence` order. The first page
+   * holds the newest ones; pass `nextCursor` as `cursor` for older ones.
+   */
+  list(
+    conversationId: string,
+    query: Partial<PaginationQuery> = {},
+    options: RequestOptions = {}
+  ): Promise<PaginatedResponse<Message>> {
+    return this.transport.execute(listEnvironmentMessagesOperation, {
+      path: { environmentId: this.environmentId, conversationId },
+      query,
       ...options,
     })
   }
@@ -320,8 +345,8 @@ class AuditEvents {
 
 /**
  * Backend client for one Environment, using an Environment key. Provision your
- * users, open Conversations, start Agents and Workflows and read webhook
- * deliveries and audit events.
+ * users, open Conversations and read their Messages, start Agents and Workflows
+ * and read webhook deliveries and audit events.
  *
  * Server-only: never ship the key to a browser or device.
  *
@@ -341,6 +366,7 @@ class AuditEvents {
 export class LineaEnvironment {
   readonly subjects: Subjects
   readonly conversations: Conversations
+  readonly messages: Messages
   readonly executions: Executions
   readonly agents: Agents
   readonly webhookDeliveries: WebhookDeliveries
@@ -355,6 +381,7 @@ export class LineaEnvironment {
     )
     this.subjects = new Subjects(options.environmentId, transport)
     this.conversations = new Conversations(options.environmentId, transport)
+    this.messages = new Messages(options.environmentId, transport)
     this.executions = new Executions(options.environmentId, transport)
     this.agents = new Agents(this.executions)
     this.webhookDeliveries = new WebhookDeliveries(

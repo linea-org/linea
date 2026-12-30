@@ -289,6 +289,88 @@ describe("createFakeEnvironment", () => {
     expect(await fake.environment.conversations.get(older.id)).toEqual(older)
   })
 
+  it("saves each turn of a conversation and pages back through them", async () => {
+    const fake = createFakeEnvironment({
+      outcome: ({ input }) => ({
+        status: "succeeded",
+        output: `Re: ${JSON.stringify(input.prompt)}`,
+      }),
+    })
+    const externalSubjectId = await subjectId(fake)
+    const { conversations, executions, messages } = fake.environment
+    const conversation = await conversations.create({
+      workflowId,
+      externalSubjectId,
+    })
+    const other = await conversations.create({ workflowId, externalSubjectId })
+    const say = (prompt: string, conversationId: string) =>
+      executions.start({
+        workflowId,
+        externalSubjectId,
+        conversationId,
+        input: { prompt },
+      })
+    const first = await say("one", conversation.id)
+    await say("elsewhere", other.id)
+    await say("two", conversation.id)
+
+    const newest = await messages.list(conversation.id, { limit: 3 })
+    const oldest = await messages.list(conversation.id, {
+      limit: 3,
+      cursor: newest.nextCursor ?? "",
+    })
+
+    expect(newest.data.map(({ content }) => content)).toEqual([
+      'Re: "one"',
+      "two",
+      'Re: "two"',
+    ])
+    expect(oldest).toMatchObject({
+      data: [{ role: "user", content: "one", executionId: first.id }],
+      nextCursor: null,
+    })
+    expect(newest.data[0]).toMatchObject({
+      role: "assistant",
+      executionId: first.id,
+      respondsToMessageId: oldest.data[0]?.id,
+    })
+    await expect(messages.list(crypto.randomUUID())).rejects.toMatchObject({
+      status: 404,
+    })
+  })
+
+  it("saves a reply only once a paused run is approved", async () => {
+    const fake = createFakeEnvironment({
+      outcome: () => ({ status: "paused", output: "sent" }),
+    })
+    const externalSubjectId = await subjectId(fake)
+    const { conversations, executions, messages } = fake.environment
+    const { id: conversationId } = await conversations.create({
+      workflowId,
+      externalSubjectId,
+    })
+    const start = (prompt: string) =>
+      executions.start({
+        workflowId,
+        externalSubjectId,
+        conversationId,
+        input: { prompt },
+      })
+    const approved = await start("send it")
+    const rejected = await start("send that")
+    const before = await messages.list(conversationId)
+
+    fake.approve(approved.id)
+    fake.reject(rejected.id)
+    const after = await messages.list(conversationId)
+
+    expect(before.data.map(({ role }) => role)).toEqual(["user", "user"])
+    expect(after.data.slice(2)).toMatchObject([
+      { role: "assistant", content: "sent", executionId: approved.id },
+    ])
+    expect(after.data).toHaveLength(3)
+  })
+
   it("has no webhook deliveries or audit events", async () => {
     const fake = createFakeEnvironment()
     const empty = { data: [], nextCursor: null }

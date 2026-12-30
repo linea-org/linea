@@ -10,6 +10,7 @@ import {
   getEnvironmentExecutionOperation,
   listEnvironmentConnectorAuditEventsOperation,
   listEnvironmentConversationsOperation,
+  listEnvironmentMessagesOperation,
   listWebhookDeliveriesOperation,
   provisionEnvironmentSubjectOperation,
   startEnvironmentExecutionOperation,
@@ -19,6 +20,7 @@ import type {
   Conversation,
   Execution,
   ExternalSubject,
+  Message,
   StartEnvironmentExecution,
 } from "@linealabs/protocol/resources"
 import type { JsonValue } from "@linealabs/protocol/shared"
@@ -174,7 +176,9 @@ const now = () => new Date().toISOString()
  *
  * Request input and responses are checked against the protocol schemas the real
  * client uses, so ids must be UUIDs and a subject must be provisioned before
- * it starts a run. Any Workflow or Agent id is accepted. There are no
+ * it starts a run. Any Workflow or Agent id is accepted. A run with a
+ * `conversationId` and an `input.prompt` adds that prompt to the Conversation's
+ * Messages, and its `output` as the reply when that is a string. There are no
  * Connections or webhook endpoints, so audit events and deliveries are empty.
  *
  * @example
@@ -195,6 +199,7 @@ export function createFakeEnvironment(
   const environmentId = options.environmentId ?? crypto.randomUUID()
   const subjects: ExternalSubject[] = []
   const conversations: Conversation[] = []
+  const messages: Message[] = []
   const runs = new Map<string, Run>()
   const webhookEvents: WebhookEnvelope[] = []
   const webhookRequests: SignedWebhook[] = []
@@ -237,7 +242,35 @@ export function createFakeEnvironment(
     }
   }
 
+  function addMessage(
+    message: Omit<Message, "id" | "clientMessageId" | "sequence" | "createdAt">
+  ) {
+    messages.push({
+      ...message,
+      id: crypto.randomUUID(),
+      clientMessageId: null,
+      sequence: messages.length + 1,
+      createdAt: now(),
+    })
+  }
+
   function settle(run: Run, status: "succeeded" | "failed") {
+    const turn = messages.find(
+      ({ executionId }) => executionId === run.execution.id
+    )
+    if (
+      turn &&
+      status === "succeeded" &&
+      typeof run.outputOnApproval === "string"
+    ) {
+      addMessage({
+        conversationId: turn.conversationId,
+        executionId: turn.executionId,
+        respondsToMessageId: turn.id,
+        role: "assistant",
+        content: run.outputOnApproval,
+      })
+    }
     run.execution = {
       ...run.execution,
       status,
@@ -367,6 +400,21 @@ export function createFakeEnvironment(
       ({ path }) =>
         conversations.find(({ id }) => id === path.conversationId) ?? notFound()
     ),
+    route(listEnvironmentMessagesOperation, ({ path, query }) => {
+      const { conversationId } = path
+      if (!conversations.some(({ id }) => id === conversationId)) notFound()
+      const older = messages.filter(
+        (message) =>
+          message.conversationId === conversationId &&
+          message.sequence < Number(query.cursor ?? Infinity)
+      )
+      const data = older.slice(-query.limit)
+      return {
+        data,
+        nextCursor:
+          older.length > data.length ? String(data[0]?.sequence) : null,
+      }
+    }),
     route(startEnvironmentExecutionOperation, (call) =>
       once(startEnvironmentExecutionOperation, call, () => {
         const input = call.body
@@ -409,6 +457,16 @@ export function createFakeEnvironment(
             outcome.status === "failed" ? null : (outcome.output ?? null),
         }
         runs.set(queued.id, run)
+        const { prompt } = input.input
+        if (conversationId && typeof prompt === "string" && prompt) {
+          addMessage({
+            conversationId,
+            executionId: queued.id,
+            respondsToMessageId: null,
+            role: "user",
+            content: prompt,
+          })
+        }
         if (outcome.status === "paused") {
           const approvalId = crypto.randomUUID()
           run.execution = {

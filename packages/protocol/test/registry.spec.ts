@@ -65,6 +65,7 @@ describe("operation registry", () => {
       "createEnvironmentConversation",
       "listEnvironmentConversations",
       "getEnvironmentConversation",
+      "listEnvironmentMessages",
       "startEnvironmentExecution",
       "getEnvironmentExecution",
       "cancelEnvironmentExecution",

@@ -874,6 +874,8 @@ signed with `fake.webhookSecret`, ready for your
 The fake covers `LineaEnvironment` only. It applies the API's schemas, so ids
 must be UUIDs and a subject must be provisioned before it starts a run, but it
 accepts any Workflow or Agent id and checks no key, binding or rate limit.
+A run with a `conversationId` and an `input.prompt` saves that prompt as a Message,
+and its `output` as the reply when the output is a string.
 Audit events and webhook deliveries are always empty.
 
 ## A note on `costMicros`
