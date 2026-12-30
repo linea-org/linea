@@ -96,7 +96,8 @@ Execution succeeds:
 const message = await client.messages.create(conversationId, {
   content: "Where is my refund?",
 })
-const run = await client.executions.get(message.executionId!)
+if (!message.executionId) throw new Error("The message started no run")
+const run = await client.executions.get(message.executionId)
 if (run.current.status === "succeeded") {
   const { data: messages } = await client.messages.list(conversationId)
   console.log(messages.at(-1)?.content)
