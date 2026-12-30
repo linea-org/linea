@@ -71,7 +71,12 @@ export const listWorkspaceConnectorAuditEventsOperation = {
     status: 200,
     body: paginatedResponseSchema(operatorConnectorAuditEventSchema),
   },
-  errors: ["validation_failed", "authentication_failed", "scope_denied"],
+  errors: [
+    "validation_failed",
+    "authentication_failed",
+    "scope_denied",
+    "rate_limited",
+  ],
 } as const satisfies OperationDefinition
 
 /**
