@@ -3,7 +3,6 @@
 import { useCallback, useEffect, useRef } from "react"
 import { LineaUserSessionError, type LineaUser } from "@linealabs/sdk/user"
 
-// How long before it expires a session is refreshed.
 const refreshWindowMs = 60_000
 // The longest delay a timer accepts; a longer wait is taken in steps.
 const longestTimerMs = 2_147_483_647
@@ -13,15 +12,9 @@ function remainingMs(expiresAt: string): number {
 }
 
 /**
- * Refreshes the signed-in session once, in the last minute before it expires,
- * and again for the new session if that one is long enough to need it. It
- * does nothing without a session, tries each session once, and stops on
- * unmount. `onRefused` hears of a refresh the server refused, which has ended
- * the session.
- *
- * The client does not announce a sign-in, so the hook looks for a session when
- * it mounts and whenever the returned function is called. Call that where the
- * hook already does work, such as before a request.
+ * Refreshes the session once in its last minute; `onRefused` reports a refusal,
+ * which has ended it. The client announces no sign-in, so call the returned
+ * function where the hook already does work.
  */
 export function useSessionRefresh(
   client: LineaUser,
@@ -44,7 +37,7 @@ export function useSessionRefresh(
       try {
         return (await client.session.get())?.expiresAt
       } catch {
-        // No storage to read: there is no session to look after.
+        // No storage to read, so no session to look after.
         return undefined
       }
     }

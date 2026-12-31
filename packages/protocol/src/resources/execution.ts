@@ -215,22 +215,18 @@ export type StartEnvironmentExecution = z.infer<
  */
 export type StartEndUserExecution = z.infer<typeof startEndUserExecutionSchema>
 /**
- * One run of a Workflow or an Agent. Poll it until `status` is `succeeded`,
- * `failed` or `cancelled`; `paused` means it is waiting.
+ * One run of a Workflow or an Agent. Poll until `status` is `succeeded`, `failed`
+ * or `cancelled`; `paused` means it is waiting.
  *
- * A failed run's `error.code` is an `ExecutionErrorCode`, and
- * `error.failedStep` names the step that failed. `approval` is the pending
- * Approval Request, or else the newest one, with its outcome. A rejection does
- * not always fail the run, so read `approval.outcome` too. An Environment key
- * gets `failedStep` and `approval`; an End User does not.
+ * Read a failed run's `error.code` as an `ExecutionErrorCode`. `approval` is the
+ * pending Approval Request, else the newest. A rejection does not always fail
+ * the run, so read `approval.outcome`, and treat a `status`, `outcome` or `reason`
+ * you do not know as not approved.
  *
- * `approval.status`, `outcome` and `reason` are strings, as a later release can
- * add values. Match the ones you handle and treat any other as not approved.
- *
- * While a pending request can be decided in Linea, `approval.reviewUrl` links
- * to the page where it is: for a workspace member, or, once the Environment
- * allows Linea's web address, for whoever decides a connector write. Treat the
- * URL as opaque. `approval.expiresAt` is when the request expires, or `null`
- * if it never does.
+ * `approval.reviewUrl`, while present, is an opaque link for deciding it in
+ * Linea: for a workspace member or, if the Environment allows Linea's web
+ * address, whoever decides a connector write. `approval.expiresAt` is `null` if
+ * it never expires. Only an Environment key gets `approval` and
+ * `error.failedStep`.
  */
 export type Execution = z.infer<typeof executionSchema>

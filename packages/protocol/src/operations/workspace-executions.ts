@@ -25,14 +25,7 @@ const startBodySchema = z.object({
   externalSubjectId: z.string().optional(),
 })
 
-/**
- * Starts an Execution of the version published to an Environment.
- *
- * `POST /v1/workflows/{workflowId}/executions`
- *
- * Needs a workspace API key with the `executions:start` scope. In the SDK:
- * `executions.start` on `Linea`.
- */
+/** Starts an Execution of the version published to an Environment. */
 export const startWorkflowExecutionOperation = {
   operationId: "startWorkflowExecution",
   method: "POST",
@@ -50,14 +43,7 @@ export const startWorkflowExecutionOperation = {
   errors: [...builderErrors, "idempotency_conflict"],
 } as const satisfies OperationDefinition
 
-/**
- * Lists the newest Executions of one Workflow.
- *
- * `GET /v1/workflows/{workflowId}/executions`
- *
- * Needs a workspace API key with the `executions:read` scope. In the SDK:
- * `executions.listForWorkflow` on `Linea`.
- */
+/** Lists the newest Executions of one Workflow. */
 export const listWorkflowExecutionsOperation = {
   operationId: "listWorkflowExecutions",
   method: "GET",
@@ -75,14 +61,7 @@ export const listWorkflowExecutionsOperation = {
   errors: builderErrors,
 } as const satisfies OperationDefinition
 
-/**
- * Lists one page of the Executions of the workspace.
- *
- * `GET /v1/executions`
- *
- * Needs a workspace API key with the `executions:read` scope. In the SDK:
- * `executions.list` on `Linea`.
- */
+/** Lists one page of the Executions of the workspace. */
 export const listWorkspaceExecutionsOperation = {
   operationId: "listWorkspaceExecutions",
   method: "GET",
@@ -100,14 +79,7 @@ export const listWorkspaceExecutionsOperation = {
   errors: builderErrors,
 } as const satisfies OperationDefinition
 
-/**
- * Counts the Executions created after a position.
- *
- * `GET /v1/executions/new-count`
- *
- * Needs a workspace API key with the `executions:read` scope. In the SDK:
- * `executions.count` on `Linea`.
- */
+/** Counts the Executions created after a position. */
 export const countWorkspaceExecutionsOperation = {
   operationId: "countWorkspaceExecutions",
   method: "GET",
@@ -125,14 +97,7 @@ export const countWorkspaceExecutionsOperation = {
   errors: builderErrors,
 } as const satisfies OperationDefinition
 
-/**
- * Returns one Execution with its trace steps.
- *
- * `GET /v1/workspace/executions/{id}`
- *
- * Needs a workspace API key with the `executions:read` scope. In the SDK:
- * `executions.get` on `Linea`.
- */
+/** Returns one Execution with its trace steps. */
 export const getWorkspaceExecutionOperation = {
   operationId: "getWorkspaceExecution",
   method: "GET",

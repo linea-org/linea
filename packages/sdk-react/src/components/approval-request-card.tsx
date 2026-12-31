@@ -4,10 +4,7 @@ import { useState, type ReactNode } from "react"
 import type { ApprovalRequest } from "@linealabs/sdk/user"
 import { showHiddenCharacters } from "./show-hidden-characters.js"
 
-/**
- * The display state of an Approval Request card: `pending`, `approved`,
- * `rejected`, `timeout-decided`, `cancelled`, `reconnecting` or `error`.
- */
+/** The display state of an Approval Request card. */
 export type ApprovalRequestPresentationState =
   | "pending"
   | "approved"
@@ -17,11 +14,7 @@ export type ApprovalRequestPresentationState =
   | "reconnecting"
   | "error"
 
-/**
- * Everything a custom `render` needs to draw one Approval Request: the
- * request, its `state`, a `label`, a `tone`, whether it is actionable and any
- * error.
- */
+/** Everything a custom `render` needs to draw one Approval Request. */
 export type ApprovalRequestPresentation = {
   request: ApprovalRequest
   state: ApprovalRequestPresentationState
@@ -31,10 +24,7 @@ export type ApprovalRequestPresentation = {
   error: unknown
 }
 
-/**
- * The `request` to show, the optional `connection` state and `error`, the
- * `onApprove` and `onReject` handlers, and a `render` override.
- */
+/** The `request` to show, its handlers and an optional `render` override. */
 export type ApprovalRequestCardProps = {
   request: ApprovalRequest
   connection?: "ready" | "reconnecting" | "error"
@@ -89,10 +79,10 @@ function errorMessage(error: unknown): string | undefined {
 }
 
 /**
- * Shows one Approval Request with approve and reject controls and an optional
- * comment. It is unstyled; pass `render` to draw your own. The default card
- * shows hidden and bidirectional control characters as codes such as
- * `[U+202E]`; `render` receives the request unchanged.
+ * Shows one Approval Request with approve and reject controls; unstyled, so
+ * pass `render` to draw your own. The default card shows hidden and
+ * bidirectional characters as codes such as `[U+202E]`, while `render` gets the
+ * request unchanged.
  *
  * @example
  * const { decide } = useDecision()

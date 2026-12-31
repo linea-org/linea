@@ -3,9 +3,7 @@ import type { OxlintConfig } from "oxlint"
 type Severity = "off" | "warn" | "error"
 type RuleEntry = Severity | [Severity, object]
 
-// The ESLint recommended rules typescript-eslint leaves enabled. Its TypeScript
-// replacements (no-unused-vars, no-undef, and the rest of the disabled base
-// rules) are not listed here.
+// ESLint's recommended rules that typescript-eslint leaves enabled.
 const eslintRecommended = [
   "for-direction",
   "no-array-constructor",
@@ -125,7 +123,7 @@ export type LineaOxlintOptions = {
   rules?: Record<string, RuleEntry>
 }
 
-// Formatting stays in `pnpm format:check`. These are the rules ESLint was running.
+// Formatting is left to `pnpm format:check`.
 export function createLineaOxlintConfig({
   ignorePatterns = [],
   env,

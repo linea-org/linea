@@ -1,8 +1,8 @@
 import type { ConnectionAuthorizationFailureReason } from "@linealabs/protocol/resources"
 
 /**
- * A message to show the user for each `failureReason`. An attempt whose
- * `status` is `expired` has no `failureReason`; use the `expired` message.
+ * A message for each `failureReason`. An `expired` attempt has none, so use the
+ * `expired` message.
  */
 export const connectionFailureMessages: Readonly<
   Record<ConnectionAuthorizationFailureReason, string>

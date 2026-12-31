@@ -3,10 +3,7 @@ import { abortReason, sleep } from "./http/request-control.js"
 
 const finishedStatuses = new Set(["succeeded", "failed", "cancelled"])
 
-/**
- * How `executions.wait` polls: `intervalMs` (default 1000), `timeoutMs`
- * (default 300000, five minutes) and an abort `signal`.
- */
+/** How `executions.wait` polls and stops. */
 export type WaitOptions = {
   /** Milliseconds between polls. Defaults to 1000. */
   intervalMs?: number
@@ -16,8 +13,10 @@ export type WaitOptions = {
   signal?: AbortSignal
 }
 
-/** Polls until the status is succeeded, failed or cancelled; a paused execution keeps waiting.
- * A read still pending at the deadline or abort is aborted through the signal `read` receives. */
+/**
+ * Polls until finished; a paused execution keeps waiting. A read still pending
+ * at the deadline or abort is aborted through the signal `read` gets.
+ */
 export function waitUntilFinished<T>(
   executionId: string,
   read: (signal: AbortSignal) => Promise<T>,
@@ -48,7 +47,8 @@ export function waitUntilFinished<T>(
   return poll()
 }
 
-// The rejection is issued before the abort so it, not the read's own abort error, settles the race.
+// Reject before aborting, so this rejection settles the race, not the read's
+// abort error.
 function whileWaiting<T>(
   pending: Promise<T>,
   reading: AbortController,

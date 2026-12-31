@@ -159,21 +159,17 @@ class Executions {
   ) {}
 
   /**
-   * Starts an Execution of a Workflow for an External Subject. It returns at
-   * once; use `wait` or webhooks to learn the result. Passing an `agentId`
-   * starts an Agent, which `agents.start` does with a typed input.
+   * Starts an Execution of a Workflow for an External Subject and returns at
+   * once; use `wait` or webhooks for the result. Passing `agentId` starts an
+   * Agent instead.
    *
-   * Ids must be UUIDs, and the Workflow must be bound to this Environment. The
-   * External Subject id is the one `subjects.provision` returns.
-   *
-   * A random `idempotencyKey` is used if you pass none. It covers the retries
-   * inside this call, not a second call: to start exactly once per intent, such
-   * as across a process restart, pass the same key built from that intent.
+   * Ids must be UUIDs, the subject's from `subjects.provision`, and the Workflow
+   * bound to this Environment. The default `idempotencyKey` only covers retries
+   * inside this call, so pass your own to start once per intent across
+   * restarts.
    *
    * @throws {LineaApiError} The call was rejected, for example
    * `validation_failed` or `workflow_binding_not_found`.
-   *
-   * @see {@link StartEnvironmentExecution}
    */
   start(
     input: StartEnvironmentExecution,
@@ -195,8 +191,8 @@ class Executions {
   }
 
   /**
-   * Polls until the Execution succeeds, fails or is cancelled. A paused
-   * Execution keeps waiting.
+   * Polls until the Execution succeeds, fails or is cancelled; a paused one
+   * keeps waiting.
    *
    * @throws {LineaTimeoutError} The Execution is still unfinished after
    * `timeoutMs`; the default is five minutes.
@@ -229,15 +225,12 @@ class Agents {
   constructor(private readonly executions: Executions) {}
 
   /**
-   * Starts an Execution of a deployed Agent for an External Subject. It returns
-   * at once; `run` also waits for the result. A Workflow is started with
-   * `executions.start` instead.
+   * Starts an Execution of a deployed Agent and returns at once; use `run` to
+   * wait, and `executions.start` for a Workflow.
    *
    * The SDK cannot read the Agent's input contract, so pass its shape as the
-   * type argument to have TypeScript check `input`. Without one, `input` is a
-   * `Record<string, unknown>`. The API checks it against the contract either
-   * way. A random `idempotencyKey` is used if you pass none; to start exactly
-   * once per intent, pass your own, as `executions.start` describes.
+   * type argument to check `input`; the API checks it either way. Pass your own
+   * `idempotencyKey` to start once per intent.
    *
    * @throws {LineaApiError} The call was rejected, for example
    * `validation_failed` when `input` does not match the contract.
@@ -265,13 +258,12 @@ class Agents {
   }
 
   /**
-   * Starts an Agent and polls until the Execution succeeds, fails or is
-   * cancelled. A paused Execution keeps waiting. Check `status`: a failed or
-   * cancelled Execution is returned, not thrown.
+   * Starts an Agent and polls until it finishes; a paused one keeps waiting,
+   * and a failed or cancelled one is returned, not thrown.
    *
-   * `timeoutMs` (default five minutes) covers the start and the wait, and
-   * `signal` stops both. Neither cancels the Execution. Pass your own
-   * `idempotencyKey` to repeat a call safely if the start itself fails.
+   * `timeoutMs` (default five minutes) and `signal` cover the start and the wait;
+   * neither cancels the Execution. Pass your own `idempotencyKey` to repeat a
+   * call safely.
    *
    * @throws {LineaTimeoutError} The Execution started but is still unfinished
    * after `timeoutMs`; its `executionId` can be passed to `executions.wait`.
@@ -344,11 +336,9 @@ class AuditEvents {
 }
 
 /**
- * Backend client for one Environment, using an Environment key. Provision your
- * users, open Conversations and read their Messages, start Agents and Workflows
- * and read webhook deliveries and audit events.
- *
- * Server-only: never ship the key to a browser or device.
+ * Backend client for one Environment: users, Conversations, Agents, Workflows,
+ * webhook deliveries and audit events. Server-only: never ship the Environment
+ * key to a browser or device.
  *
  * @example
  * const environment = new LineaEnvironment({

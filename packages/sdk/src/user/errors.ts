@@ -34,9 +34,10 @@ export class LineaUserApiError extends LineaError {
   }
 }
 
-/** The request never produced a response (offline, connection lost) or hit its `timeoutMs`
- * deadline, in which case `cause.name` is `TimeoutError`. A call ended by the caller's `signal`
- * rejects with the signal's own reason instead. */
+/**
+ * No response arrived, including at the `timeoutMs` deadline (`cause.name` is
+ * `TimeoutError`). A caller's `signal` rejects with its own reason instead.
+ */
 export class LineaUserNetworkError extends LineaError {
   override readonly endpoint: string
   override readonly cause: unknown
@@ -50,9 +51,8 @@ export class LineaUserNetworkError extends LineaError {
 }
 
 /**
- * A response to an end-user call did not match the protocol schema. `cause`
- * holds the validation failure, and the message names the first field that
- * failed.
+ * A response did not match the protocol schema; `cause` holds the validation
+ * failure.
  */
 export class LineaUserProtocolError extends LineaError {
   override readonly endpoint: string
@@ -67,9 +67,9 @@ export class LineaUserProtocolError extends LineaError {
 }
 
 /**
- * There is no usable end-user session. `session_expired` means sign in again,
- * including when `session.refresh` was refused (`cause` then holds the API
- * error); `session_unavailable` means none is stored.
+ * No usable end-user session: `session_expired` means sign in again (also after
+ * a refused refresh, with the API error as `cause`), `session_unavailable` that
+ * none is stored.
  */
 export class LineaUserSessionError extends LineaError {
   override readonly code: "session_expired" | "session_unavailable"

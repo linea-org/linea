@@ -1117,8 +1117,8 @@ describe("end-user client abort, deadline and retry", () => {
     vi.restoreAllMocks()
   })
 
-  // DPoP signing resolves on the real event loop, so only timers and the clock are faked and the
-  // tests wait for each attempt to reach fetch before moving the clock.
+  // DPoP signing resolves on the real event loop, so fake only timers and the
+  // clock, and wait for each attempt before advancing.
   function fakeTimers(): void {
     vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "Date"] })
   }

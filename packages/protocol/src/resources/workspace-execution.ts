@@ -193,9 +193,8 @@ export type WorkspaceExecutionStep = z.infer<
 /** An agent Execution started by a node of the parent Execution. */
 export type WorkspaceNestedAgent = z.infer<typeof workspaceNestedAgentSchema>
 /**
- * An Execution with its trace steps and waiting nodes.
- * `traceContentRestricted` is true when step content was removed for the
- * caller.
+ * An Execution with its trace steps and waiting nodes. `traceContentRestricted`
+ * means step content was removed.
  */
 export type WorkspaceExecutionDetail = z.infer<
   typeof workspaceExecutionDetailSchema
@@ -215,8 +214,8 @@ export type WorkspaceExecutionSort = z.infer<
   typeof workspaceExecutionSortSchema
 >
 /**
- * Filters, `sort` and `cursor` for listing Executions. A `cursor` only works
- * with the sort that issued it.
+ * Filters for listing Executions. A `cursor` only works with the sort that
+ * issued it.
  */
 export type ListWorkspaceExecutionsQuery = z.infer<
   typeof listWorkspaceExecutionsQuerySchema

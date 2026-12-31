@@ -13,8 +13,8 @@ export default defineConfig({
   sourcemap: true,
   target: "es2022",
   platform: "neutral",
-  // The bundler drops module-level directives from the sources, so restate the
-  // client boundary on every emitted file.
+  // The bundler drops module-level directives, so restate the client boundary
+  // on every emitted file.
   banner: { js: '"use client";' },
   external: [
     "react",

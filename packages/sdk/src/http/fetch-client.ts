@@ -35,12 +35,8 @@ function buildQueryString(
 }
 
 /**
- * The one place every `Linea` resource method routes through. Deliberately has no retry/backoff —
- * retrying a non-idempotent call like `executions.start` (`POST /v1/workflows/:id/executions`) on a
- * transient 5xx or 429 risks a duplicate execution, which is a bigger decision than a v0 client
- * should make silently. The API does rate-limit (`Retry-After`); `ServerTransport` retries
- * idempotent calls. Callers who want retries here should add their own, scoped to the calls that
- * are actually safe to repeat. `signal` and `timeoutMs` still apply to the one attempt.
+ * Never retries, since repeating `executions.start` after a 5xx or 429 could run
+ * it twice. `ServerTransport` does retry idempotent calls.
  */
 export function request<T>(config: RequestConfig): Promise<T> {
   return withRequestControl(config, (control) => send<T>(config, control))
@@ -71,10 +67,8 @@ async function send<T>(
 
   if (config.idempotencyKey) headers["Idempotency-Key"] = config.idempotencyKey
 
-  // fetch() and reading the body are treated as one unit — a stream failure while reading
-  // the response is just as much a "never got a usable response" case as fetch() itself
-  // rejecting, and callers should only ever see LineaNetworkError/LineaApiError, never a raw
-  // fetch/stream error.
+  // Reading the body is part of the request, so a stream failure there is a
+  // LineaNetworkError too.
   const fetchImplementation = config.fetch ?? fetch
   let response: Response
   let text: string
@@ -118,9 +112,8 @@ async function send<T>(
     })
   }
 
-  // Every endpoint this SDK wraps always returns a real JSON payload (including the bare-number
-  // response from GET /v1/executions/new-count) — an empty 2xx body means something is wrong
-  // upstream, not a legitimate "no content" case to swallow as `undefined`.
+  // Every endpoint returns JSON, `/executions/new-count` a bare number, so an
+  // empty 2xx body is an upstream fault.
   if (!text) {
     throw new LineaApiError({
       status: response.status,

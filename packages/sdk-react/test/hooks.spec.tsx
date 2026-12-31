@@ -22,7 +22,6 @@ import {
 } from "./fixtures.js"
 import { apiBaseUrl, environmentId, server } from "./server.js"
 
-// A short interval keeps the polling test fast.
 vi.mock("../src/hooks/follow-timing.js", () => ({ pollIntervalMs: 20 }))
 
 function deferred<T>(): { promise: Promise<T>; resolve: (value: T) => void } {

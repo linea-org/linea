@@ -35,9 +35,11 @@ export type UpdateWorkflow = {
 
 /** Options for `workflows.replaceDraft` on {@link Linea}. */
 export type ReplaceWorkflowDraftOptions = {
-  /** The `draftUpdatedAt` of the Workflow your graph is based on, or `null` if it had no draft.
-   * A draft saved since is left alone and the call throws a `LineaApiError` with `status` 409.
-   * Leave it out to replace the draft whatever is stored. */
+  /**
+   * The `draftUpdatedAt` your graph is based on, or `null` for no draft. A newer
+   * draft is kept and the call throws `LineaApiError` with `status` 409; leave it
+   * out to overwrite.
+   */
   expectedDraftUpdatedAt?: string | null
 }
 
@@ -50,14 +52,13 @@ export type CreateWorkflowVersion = {
   workflowContractRevisionId?: string
 }
 
-/**
- * Options for `executions.start` on {@link Linea}. `environment` defaults to
- * `dev`; a workspace API key cannot start `production` runs.
- */
+/** Options for `executions.start` on {@link Linea}. */
 export type StartWorkspaceExecution = {
   input?: Record<string, unknown>
-  /** Defaults to `"dev"`. A workspace API key cannot start production runs; the API rejects them
-   * with 403 and points at an Environment key. */
+  /**
+   * Defaults to `"dev"`. The API rejects a workspace API key's production run
+   * with 403; use an Environment key.
+   */
   environment?: "dev" | "production"
   externalSubjectId?: string
 }

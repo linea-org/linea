@@ -9,11 +9,7 @@ import type {
 } from "@linealabs/sdk/user"
 import { useLineaUser } from "../provider/linea-user-provider.js"
 
-/**
- * What {@link useConversation} returns: the Conversation and its Messages,
- * `isLoading` and `isSending` flags, the last `error`, `refresh` and
- * `sendMessage`.
- */
+/** What {@link useConversation} returns, with `refresh` and `sendMessage`. */
 export type ConversationState = {
   conversation: Conversation | undefined
   messages: Message[]
@@ -40,9 +36,8 @@ async function listAllMessages(
 }
 
 /**
- * Loads a Conversation with all its Messages and sends new ones. It loads once
- * and does not follow the Conversation: the API has no event for a new Message,
- * so call `refresh` to see what was written since.
+ * Loads a Conversation with all its Messages and sends new ones. It does not
+ * follow later ones, as the API has no event for them, so call `refresh`.
  *
  * @example
  * const { messages, sendMessage } = useConversation(conversationId)

@@ -7,10 +7,7 @@ import type { ApprovalRequest } from "@linealabs/sdk/user"
 import { useLineaUser } from "../provider/linea-user-provider.js"
 import { useSessionRefresh } from "./use-session-refresh.js"
 
-/**
- * How the live Approval Request feed is doing: `loading`, `ready`,
- * `reconnecting` or `error`.
- */
+/** How the live Approval Request feed is doing. */
 export type ApprovalRequestsConnection =
   "loading" | "ready" | "reconnecting" | "error"
 
@@ -23,8 +20,8 @@ export type ApprovalRequestsOptions = {
 }
 
 /**
- * What {@link useApprovalRequests} returns: every request, the `pending` ones,
- * the feed's `connection` state, the last `error` and `refresh`.
+ * What {@link useApprovalRequests} returns, including the feed's `connection`
+ * state.
  */
 export type ApprovalRequestsState = {
   requests: ApprovalRequest[]
@@ -50,9 +47,8 @@ function mergeRequests(
 }
 
 /**
- * Keeps an ordered, live list of the end user's Approval Requests from the
- * event stream, with a poll every 15 seconds as a backstop. Render `pending`
- * to ask for a decision.
+ * Keeps a live, ordered list of the end user's Approval Requests from the event
+ * stream, with a 15-second poll as a backstop.
  *
  * @example
  * const { pending } = useApprovalRequests()
@@ -143,14 +139,13 @@ export function useApprovalRequests(
     },
     [client, loadPending, replaceRequests]
   )
-  // A refused refresh ends the session: show the same error a call would, so the app asks the
-  // user to sign in again.
+  // A refused refresh ends the session, so show the same error a call would.
   const watchSession = useSessionRefresh(client, (cause) => {
     setError(cause)
     setConnection("error")
   })
   const refresh = useCallback(async () => {
-    // Every poll and reconnect also notices a session that was signed in after the hook mounted.
+    // Also notices a session signed in after the hook mounted.
     watchSession()
     const currentGeneration = ++generation.current
     setError(undefined)

@@ -20,12 +20,8 @@ function utf8ByteLength(value: string): number {
 }
 
 /**
- * Validates who or what made an Approval Request decision: `end_user` for the
- * End User it was shown to, `reviewer` for an assigned reviewer, `policy` for a
- * standing grant or rule, `system` for the timeout.
- *
- * This list is complete on purpose: a client that knows these four values keeps
- * working when a server starts sending `policy`. Treat an absent value as
+ * Validates who decided: `end_user`, `reviewer`, `policy` (a standing grant or
+ * rule) or `system`, a list that is closed on purpose. Treat an absent value as
  * `end_user`, or as `system` when `reason` is `timeout`.
  */
 export const approvalDecidedBySchema = z.enum([
@@ -36,10 +32,8 @@ export const approvalDecidedBySchema = z.enum([
 ])
 
 /**
- * Validates the fields that say who or what decided: `decidedBy`, and for a
- * `policy` decision the `policyGrantId` and `policyVersion` that decided it.
- * All are optional, and absent unless set; `policyGrantId` and `policyVersion`
- * only ever accompany `decidedBy: "policy"`.
+ * Validates the fields naming who decided. `policyGrantId` and `policyVersion`
+ * only accompany `decidedBy: "policy"`.
  */
 export const approvalDeciderFields = {
   decidedBy: approvalDecidedBySchema.optional(),
@@ -48,10 +42,8 @@ export const approvalDeciderFields = {
 }
 
 /**
- * Validates an {@link ApprovalDecision}.
- *
- * `reason` keeps its two required values; read the optional `decidedBy` to tell
- * a person from a policy.
+ * Validates an {@link ApprovalDecision}; `decidedBy` tells a person from a
+ * policy.
  */
 export const approvalDecisionSchema = z.strictObject({
   id: publicRuntimeIdSchema,
@@ -98,19 +90,15 @@ export const decideApprovalRequestSchema = z.strictObject({
 /** Who or what decided; see {@link approvalDecidedBySchema}. */
 export type ApprovalDecidedBy = z.infer<typeof approvalDecidedBySchema>
 /**
- * How an Approval Request was resolved: `approved` or `rejected`, by a `human`
- * or by `timeout`, with the optional comment. `decidedBy` says who or what.
+ * How an Approval Request was resolved; `decidedBy` says who or what did it.
  */
 export type ApprovalDecision = z.infer<typeof approvalDecisionSchema>
 /**
  * A pause in an Execution until a person approves or rejects. Render `display`
- * to the approver; `decision` is null until it is decided.
+ * to the approver.
  */
 export type ApprovalRequest = z.infer<typeof approvalRequestSchema>
-/**
- * Pagination plus an optional `conversationId` for listing Approval Requests.
- * Only `pending` can be listed.
- */
+/** Filters for listing Approval Requests; only `pending` can be listed. */
 export type ListApprovalRequestsQuery = z.infer<
   typeof listApprovalRequestsQuerySchema
 >

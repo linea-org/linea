@@ -1,4 +1,5 @@
-// Proves that the packages install and import the way a user will get them.
+// Proves the packed packages install, import and type-check the way a user gets
+// them.
 //
 //   node scripts/verify-packed.mjs                  pack the built packages, then verify
 //   node scripts/verify-packed.mjs --tarballs <dir> verify tarballs that were packed elsewhere
@@ -7,11 +8,6 @@
 //   node scripts/verify-packed.mjs --tarballs <dir> --imports-only
 //                                                   only install and import, with no repository
 //                                                   checkout or dependencies (run on each Node version)
-//
-// It checks the tarballs (what ships, no workspace specifiers, no unpublished
-// package referenced), runs publint and "are the types wrong", installs the
-// tarballs with npm into an empty project, then imports every entry point as
-// ESM and as CJS and type-checks both from a NodeNext project.
 import { execFileSync } from "node:child_process"
 import {
   mkdirSync,
@@ -54,8 +50,8 @@ const packages = [
     },
   },
 ]
-// Imports a stylesheet that only a bundler can load, so Node cannot import it. The pack tests
-// bundle it in an example app; here it is only type-checked.
+// Imports a stylesheet only a bundler can load, so it is type-checked here and
+// not imported by Node.
 const bundlerOnly = new Set(["@linealabs/sdk-react/copilotkit"])
 // Packages that must never be referenced by a published package, because they are not published.
 const unpublished = new Set(["@linealabs/protocol", "@linealabs/config"])
@@ -114,8 +110,7 @@ function tarballFor(directory, name) {
   return join(directory, matches[0])
 }
 
-// A tarball as a map from path (for example "package/package.json") to contents. Reading it here
-// keeps the check independent of any tar program.
+// Reading the tarball here keeps the check independent of any tar program.
 function readTarball(tarball) {
   const data = gunzipSync(readFileSync(tarball))
   const files = new Map()

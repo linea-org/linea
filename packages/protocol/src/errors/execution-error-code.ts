@@ -20,9 +20,8 @@ export const executionErrorCodes = [
 const knownCodes: ReadonlySet<string> = new Set(executionErrorCodes)
 
 /**
- * Why an Execution failed, such as `approval_rejected`. Branch on it, never on
- * the message text. A later release can add codes, so treat one you do not know
- * as `execution_failed`.
+ * Why an Execution failed. Branch on it, never on the message, and treat a code
+ * you do not know as `execution_failed`.
  */
 export type ExecutionErrorCode = (typeof executionErrorCodes)[number]
 

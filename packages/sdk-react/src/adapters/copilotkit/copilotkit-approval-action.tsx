@@ -16,10 +16,7 @@ import {
 } from "../../index.js"
 import { useState, type ReactNode } from "react"
 
-/**
- * Name of the CopilotKit action {@link CopilotKitApprovalAction} registers:
- * `linea_approval_request`.
- */
+/** CopilotKit action name that {@link CopilotKitApprovalAction} registers. */
 export const LINEA_APPROVAL_ACTION_NAME = "linea_approval_request"
 
 const approvalActionParameters = z.object({
@@ -93,8 +90,8 @@ function CopilotKitApprovalRequest({
 }
 
 /**
- * Shows a Linea Approval Request in a CopilotKit chat and submits the user's
- * decision. Mount it once inside {@link LineaUserProvider} and CopilotKit.
+ * Shows a Linea Approval Request in a CopilotKit chat and submits the decision.
+ * Mount it inside {@link LineaUserProvider} and CopilotKit.
  *
  * @example
  * <CopilotKit runtimeUrl="/api/copilotkit">

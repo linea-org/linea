@@ -1,4 +1,5 @@
-// Characters that render as nothing or reorder their neighbours, every bidirectional control included.
+// Characters that render as nothing or reorder their neighbours, bidi controls
+// included.
 const HIDDEN = String.raw`[\p{Cc}\p{Default_Ignorable_Code_Point}\p{Zl}\p{Zp}\uFFF9-\uFFFB]`
 
 const JOINING_SCRIPTS = [
@@ -21,9 +22,8 @@ const JOINING_SCRIPTS = [
   .map((script) => String.raw`\p{scx=${script}}`)
   .join("")
 
-// The places where one of those characters is part of ordinary text.
+// Where one of those characters is part of ordinary text.
 const ORDINARY = [
-  // Line breaks and tabs.
   String.raw`[\t\n]|\r(?=\n)`,
   // Joined emoji.
   String.raw`(?<=\p{Extended_Pictographic}[\p{Emoji_Modifier}\uFE0F]*)\u200D(?=\p{Extended_Pictographic})`,

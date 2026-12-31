@@ -9,10 +9,7 @@ import {
 import { useLineaUser } from "../provider/linea-user-provider.js"
 import { pollIntervalMs } from "./follow-timing.js"
 
-/**
- * What {@link useExecution} returns: the Execution (undefined until loaded),
- * `isLoading`, the last `error` and `refresh`.
- */
+/** What {@link useExecution} returns; `execution` is undefined until loaded. */
 export type ExecutionState = {
   execution: Execution | undefined
   isLoading: boolean
@@ -35,14 +32,13 @@ function isFinished(execution: Execution | undefined): boolean {
   return execution !== undefined && finishedStatuses.has(execution.status)
 }
 
-// The API allows a few concurrent streams per session, so with many running executions some
-// cannot open one.
+// The API allows few concurrent streams per session, so some runs cannot open
+// one.
 function isStreamLimit(cause: unknown): boolean {
   return cause instanceof LineaUserApiError && cause.code === "rate_limited"
 }
 
-// Reconnect notices and other runs' events never need a refetch. The stream
-// cannot be filtered to one execution, so match on the event data.
+// The stream cannot be filtered to one execution, so match on the event data.
 function isIrrelevant(update: UserEventUpdate, executionId: string): boolean {
   if (update.kind === "reconnecting") return true
   return (
@@ -64,10 +60,8 @@ function pause(durationMs: number, signal: AbortSignal): Promise<void> {
 }
 
 /**
- * Follows one Execution by id until it succeeds, fails or is cancelled. It
- * reloads when a finish event for it arrives. When the session has no event
- * stream to spare it polls instead, less often while the Execution reads the
- * same.
+ * Follows one Execution until it finishes. Without a spare event stream it
+ * polls, less often while nothing changes.
  *
  * @example
  * const { execution, isLoading } = useExecution("5f0c8c4e-8b1a-4f3b-9d55-2a6c1c0e7a10")
@@ -134,13 +128,13 @@ export function useExecution(executionId: string): ExecutionState {
       })) {
         if (!active || controller.signal.aborted) return
         if (isIrrelevant(update, executionId)) continue
-        // "connected" and "reconciled" also refetch: a run can finish before the
-        // first connection opens or while the cursor has expired.
+        // A run can finish before the first connection opens or while the
+        // cursor has expired.
         if (await sync()) return
       }
     }
-    // Reads on a timer until the run is finished or following stops. The wait doubles while
-    // the run reads the same or cannot be read, and a change brings back the shortest one.
+    // The wait doubles while the run reads the same or cannot be read; a change
+    // resets it.
     async function poll(seen: string | undefined): Promise<void> {
       let delayMs = pollIntervalMs
       let previous = seen
@@ -179,7 +173,7 @@ export function useExecution(executionId: string): ExecutionState {
         // Aborting the connection ourselves (finished run, unmount) is not a failure.
         if (active && !controller.signal.aborted) setError(cause)
       } finally {
-        // Finished, failed or unmounted: the connection must not outlive following.
+        // The connection must not outlive following.
         controller.abort()
       }
     }

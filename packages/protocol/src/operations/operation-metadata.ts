@@ -2,13 +2,11 @@ import { z } from "zod"
 import type { OperationDefinition } from "./operation"
 
 /**
- * Validates how far a call can be undone: `read` changes nothing,
- * `write_reversible` can be undone through the API or by expiry, and
- * `write_irreversible` cannot.
+ * How far a call can be undone: `read` changes nothing, `write_reversible` is
+ * undone through the API or by expiry, `write_irreversible` cannot be.
  *
- * Use `write_irreversible` when unsure, because a policy treats it as the most
- * cautious class. An operation that consumes a single-use value, or sends
- * something outside Linea, is `write_irreversible`.
+ * Use `write_irreversible` when unsure, as policies treat it most cautiously,
+ * and when a call consumes a single-use value or sends something outside Linea.
  */
 export const operationImpactSchema = z.enum([
   "read",
@@ -36,9 +34,8 @@ export type OperationSdkCoverage =
   | { readonly reason: string }
 
 /**
- * Prose about an operation: purpose, intended caller, impact, idempotency, rate
- * limit, pagination, events and SDK coverage. `impact` is the only field a
- * program reads; the rest is documentation.
+ * What the OpenAPI file and route reference say about an operation, beyond its
+ * route and schemas.
  */
 export type OperationMetadata = {
   readonly purpose: string
@@ -58,9 +55,8 @@ export type OperationMetadata = {
 export type RegisteredOperation = OperationDefinition & OperationMetadata
 
 /**
- * Attaches documentation metadata to an operation for the registry. Throws if
- * `metadata.impact` is missing or not an {@link OperationImpact}, so an
- * operation cannot be registered without declaring one.
+ * Adds an operation's metadata for the registry; throws without a valid
+ * `impact`.
  */
 export function registerOperation(
   operation: OperationDefinition,

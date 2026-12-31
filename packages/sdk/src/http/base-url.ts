@@ -2,8 +2,10 @@ const defaultBaseUrl = "https://api.getlinea.app"
 const loopbackHosts = new Set(["localhost", "127.0.0.1", "[::1]"])
 let defaultWarned = false
 
-/** Resolves the API origin. Keys and session proofs only travel over HTTPS, except to a loopback
- * development server. Logs once per process when the hosted default is used. */
+/**
+ * Resolves the API origin. Keys and session proofs only travel over HTTPS,
+ * except to a loopback server.
+ */
 export function resolveBaseUrl(baseUrl: string | undefined): string {
   if (baseUrl === undefined && !defaultWarned) {
     defaultWarned = true

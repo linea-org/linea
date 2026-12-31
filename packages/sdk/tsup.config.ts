@@ -25,16 +25,14 @@ export default defineConfig({
     },
   },
   clean: true,
-  // Shared code, such as the error base class, lives in one chunk so `instanceof` agrees across the
-  // entry points in CommonJS as it does in ESM.
+  // Shared code lives in one chunk so `instanceof` agrees across entry points.
   splitting: true,
   sourcemap: true,
   target: "es2022",
   platform: "neutral",
-  // @linealabs/protocol is not published. It is bundled from source, so the
-  // package installs with one runtime dependency (zod), users never end up with
-  // two copies of its schemas, and the build has no protocol chunks whose bare
-  // imports a bundler's "sideEffects" flag would drop.
+  // @linealabs/protocol is unpublished, so bundle its source: one runtime
+  // dependency (zod), one copy of the schemas, and no chunk a `sideEffects` flag
+  // could drop.
   noExternal: ["@linealabs/protocol"],
   esbuildOptions(options) {
     options.alias = {

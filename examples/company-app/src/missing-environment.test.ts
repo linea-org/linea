@@ -12,7 +12,8 @@ const required = [
   "ALLOWED_REPOSITORIES",
 ]
 
-// A clean checkout has none of the required values, so this is what a first run sees. A developer's shell may already export some of them.
+// A clean checkout has none of the required values, though a developer's shell
+// may export some.
 function run(entry: string, extra: Record<string, string> = {}) {
   const env: Record<string, string> = {}
   for (const [name, value] of Object.entries(process.env))

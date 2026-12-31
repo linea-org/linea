@@ -44,14 +44,7 @@ const createVersionBodySchema = z.strictObject({
   workflowContractRevisionId: z.uuid().optional(),
 })
 
-/**
- * Lists the Workflows of the workspace.
- *
- * `GET /v1/workflows`
- *
- * Needs a workspace API key with the `workflows:read` scope. In the SDK:
- * `workflows.list` on `Linea`.
- */
+/** Lists the Workflows of the workspace. */
 export const listWorkflowsOperation = {
   operationId: "listWorkflows",
   method: "GET",
@@ -71,11 +64,6 @@ export const listWorkflowsOperation = {
 
 /**
  * Creates a Workflow in an Application, optionally with a first draft graph.
- *
- * `POST /v1/workflows`
- *
- * Needs a workspace API key with the `workflows:write` scope. In the SDK:
- * `workflows.create` on `Linea`.
  */
 export const createWorkflowOperation = {
   operationId: "createWorkflow",
@@ -94,14 +82,7 @@ export const createWorkflowOperation = {
   errors: builderErrors,
 } as const satisfies OperationDefinition
 
-/**
- * Returns one Workflow with its draft.
- *
- * `GET /v1/workflows/{id}`
- *
- * Needs a workspace API key with the `workflows:read` scope. In the SDK:
- * `workflows.get` on `Linea`.
- */
+/** Returns one Workflow with its draft. */
 export const getWorkflowOperation = {
   operationId: "getWorkflow",
   method: "GET",
@@ -119,14 +100,7 @@ export const getWorkflowOperation = {
   errors: builderErrors,
 } as const satisfies OperationDefinition
 
-/**
- * Renames, describes, archives or restores a Workflow.
- *
- * `PATCH /v1/workflows/{id}`
- *
- * Needs a workspace API key with the `workflows:write` scope. In the SDK:
- * `workflows.update` on `Linea`.
- */
+/** Renames, describes, archives or restores a Workflow. */
 export const updateWorkflowOperation = {
   operationId: "updateWorkflow",
   method: "PATCH",
@@ -145,16 +119,8 @@ export const updateWorkflowOperation = {
 } as const satisfies OperationDefinition
 
 /**
- * Replaces the unpublished draft graph of a Workflow.
- *
- * `PUT /v1/workflows/{id}/draft`
- *
- * Needs a workspace API key with the `workflows:write` scope. In the SDK:
- * `workflows.replaceDraft` on `Linea`.
- *
- * With `expectedDraftUpdatedAt` (the `draftUpdatedAt` the graph is based on, or
- * `null` for no draft yet), a draft saved since is left alone and the call
- * answers 409. Without it, the draft is replaced.
+ * Replaces a Workflow's unpublished draft graph. With `expectedDraftUpdatedAt`,
+ * a draft saved since is left alone and the call answers 409.
  */
 export const replaceWorkflowDraftOperation = {
   operationId: "replaceWorkflowDraft",
@@ -173,14 +139,7 @@ export const replaceWorkflowDraftOperation = {
   errors: builderErrors,
 } as const satisfies OperationDefinition
 
-/**
- * Saves a graph as a new immutable Workflow version.
- *
- * `POST /v1/workflows/{id}/versions`
- *
- * Needs a workspace API key with the `workflows:write` scope. In the SDK:
- * `workflows.createVersion` on `Linea`.
- */
+/** Saves a graph as a new immutable Workflow version. */
 export const createWorkflowVersionOperation = {
   operationId: "createWorkflowVersion",
   method: "POST",
@@ -198,14 +157,7 @@ export const createWorkflowVersionOperation = {
   errors: builderErrors,
 } as const satisfies OperationDefinition
 
-/**
- * Lists the saved versions of a Workflow.
- *
- * `GET /v1/workflows/{id}/versions`
- *
- * Needs a workspace API key with the `workflows:read` scope. In the SDK:
- * `workflows.listVersions` on `Linea`.
- */
+/** Lists the saved versions of a Workflow. */
 export const listWorkflowVersionsOperation = {
   operationId: "listWorkflowVersions",
   method: "GET",
@@ -223,14 +175,7 @@ export const listWorkflowVersionsOperation = {
   errors: builderErrors,
 } as const satisfies OperationDefinition
 
-/**
- * Returns one saved version of a Workflow.
- *
- * `GET /v1/workflows/{id}/versions/{versionId}`
- *
- * Needs a workspace API key with the `workflows:read` scope. In the SDK:
- * `workflows.getVersion` on `Linea`.
- */
+/** Returns one saved version of a Workflow. */
 export const getWorkflowVersionOperation = {
   operationId: "getWorkflowVersion",
   method: "GET",

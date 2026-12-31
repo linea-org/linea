@@ -42,9 +42,8 @@ class Connections {
   /**
    * Lists the shared Connections of the Environment.
    *
-   * @throws {LineaApiError} The key lacks the `connections:admin` scope (403)
-   * or the Environment does not exist (404).
-   * @see {@link listEnvironmentConnectionsOperation}
+   * @throws {LineaApiError} The key lacks the `connections:admin` scope (403) or
+   * the Environment does not exist (404).
    */
   list(options: RequestOptions = {}): Promise<Connection[]> {
     return this.transport.execute(listEnvironmentConnectionsOperation, {
@@ -56,9 +55,8 @@ class Connections {
   /**
    * Shows who may use a shared Connection and who reviews its actions.
    *
-   * @throws {LineaApiError} The key lacks the `connections:admin` scope (403)
-   * or the Connection is not in this Environment (404).
-   * @see {@link getConnectionAuthoritiesOperation}
+   * @throws {LineaApiError} The key lacks the `connections:admin` scope (403) or
+   * the Connection is not in this Environment (404).
    */
   getAuthorities(
     connectionId: string,
@@ -71,9 +69,8 @@ class Connections {
   }
 
   /**
-   * Lets an External Subject request actions through a shared Connection.
-   *
-   * Takes effect immediately. Withdrawing the grant later is dashboard-only.
+   * Lets an External Subject request actions through a shared Connection,
+   * effective immediately. Withdrawing it is dashboard-only.
    *
    * @example
    * await operator.connections.grantAccess(
@@ -81,9 +78,8 @@ class Connections {
    *   "c4a1e0f2-7b3d-4a8e-9f56-1d2e3c4b5a69"
    * )
    *
-   * @throws {LineaApiError} The key lacks the `connections:admin` scope (403)
-   * or the Connection is not in this Environment (404).
-   * @see {@link grantConnectionAccessOperation}
+   * @throws {LineaApiError} The key lacks the `connections:admin` scope (403) or
+   * the Connection is not in this Environment (404).
    */
   grantAccess(
     connectionId: string,
@@ -105,12 +101,10 @@ class AuditEvents {
   ) {}
 
   /**
-   * Lists redacted Connection audit events for the Environment.
-   *
-   * Needs the `audit:read` scope, which is separate from `connections:admin`.
+   * Lists redacted Connection audit events. Needs the `audit:read` scope,
+   * separate from `connections:admin`.
    *
    * @throws {LineaApiError} The key lacks the `audit:read` scope (403).
-   * @see {@link listWorkspaceConnectorAuditEventsOperation}
    */
   list(
     query: Partial<PaginationQuery> = {},
@@ -124,12 +118,9 @@ class AuditEvents {
 }
 
 /**
- * Backend client for listing shared Connections, granting access to them and
- * reading audit events in one Environment, with a workspace API key.
- *
- * Revoking access, assigning or removing reviewers, revoking a shared
- * Connection and creating one from a GitHub installation are dashboard-only:
- * the SDK never holds a dashboard session.
+ * Backend client for shared Connections and audit events in one Environment.
+ * Revoking access or a Connection, managing reviewers and creating one from a
+ * GitHub installation are dashboard-only.
  *
  * @example
  * const operator = new LineaOperator({
