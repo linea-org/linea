@@ -225,6 +225,13 @@ describe("operation registry", () => {
       .map(({ operationId }) => operationId)
     expect(missing).toEqual([])
   })
+  it("lists rate_limited for every operation of an end-user session but sign-out", () => {
+    const missing = operationRegistry
+      .filter(({ auth }) => auth.kind === "end_user_session")
+      .filter(({ errors }) => !errors.includes("rate_limited"))
+      .map(({ operationId }) => operationId)
+    expect(missing).toEqual(["revokeEndUserSession"])
+  })
   it("registers a session refresh that takes no body and returns a new credential", () => {
     const refresh = operationRegistry.find(
       ({ operationId }) => operationId === "refreshEndUserSession"

@@ -2210,6 +2210,7 @@ Status: `200`
 | `session_expired`       |    401 | not automatically retryable |
 | `session_revoked`       |    401 | not automatically retryable |
 | `proof_invalid`         |    401 | not automatically retryable |
+| `rate_limited`          |    429 | retryable                   |
 
 ### TypeScript
 
@@ -2350,6 +2351,7 @@ Status: `201`
 | `session_revoked`       |    401 | not automatically retryable |
 | `proof_invalid`         |    401 | not automatically retryable |
 | `resource_not_found`    |    404 | not automatically retryable |
+| `rate_limited`          |    429 | retryable                   |
 | `service_unavailable`   |    503 | retryable                   |
 
 ### TypeScript
@@ -2498,6 +2500,7 @@ Status: `201`
 | `proof_invalid`         |    401 | not automatically retryable |
 | `scope_denied`          |    403 | not automatically retryable |
 | `resource_not_found`    |    404 | not automatically retryable |
+| `rate_limited`          |    429 | retryable                   |
 | `service_unavailable`   |    503 | retryable                   |
 
 ### TypeScript
@@ -2694,6 +2697,7 @@ Status: `200`
 | `session_revoked`       |    401 | not automatically retryable |
 | `proof_invalid`         |    401 | not automatically retryable |
 | `resource_not_found`    |    404 | not automatically retryable |
+| `rate_limited`          |    429 | retryable                   |
 
 ### TypeScript
 
@@ -2921,6 +2925,7 @@ Status: `200`
 | `session_revoked`       |    401 | not automatically retryable |
 | `proof_invalid`         |    401 | not automatically retryable |
 | `resource_not_found`    |    404 | not automatically retryable |
+| `rate_limited`          |    429 | retryable                   |
 
 ### TypeScript
 
@@ -3120,6 +3125,7 @@ Status: `200`
 | `session_revoked`       |    401 | not automatically retryable |
 | `proof_invalid`         |    401 | not automatically retryable |
 | `resource_not_found`    |    404 | not automatically retryable |
+| `rate_limited`          |    429 | retryable                   |
 
 ### TypeScript
 
@@ -3267,6 +3273,7 @@ Status: `201`
 | `session_revoked`               |    401 | not automatically retryable |
 | `proof_invalid`                 |    401 | not automatically retryable |
 | `resource_not_found`            |    404 | not automatically retryable |
+| `rate_limited`                  |    429 | retryable                   |
 | `connection_scope_insufficient` |    403 | not automatically retryable |
 | `scope_denied`                  |    403 | not automatically retryable |
 | `service_unavailable`           |    503 | retryable                   |
@@ -3684,6 +3691,7 @@ Status: `200`
 | `session_revoked`       |    401 | not automatically retryable |
 | `proof_invalid`         |    401 | not automatically retryable |
 | `resource_not_found`    |    404 | not automatically retryable |
+| `rate_limited`          |    429 | retryable                   |
 | `service_unavailable`   |    503 | retryable                   |
 
 ### TypeScript
