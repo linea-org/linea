@@ -30,18 +30,13 @@ export const connectionIdSchema = identifierSchema
 /** Validates an {@link EventId}. */
 export const eventIdSchema = identifierSchema
 
-/**
- * Opaque resource id: 1 to 128 letters, digits, `_` or `-`. Compare for
- * equality; never parse it.
- */
+/** Opaque resource id: 1 to 128 letters, digits, `_` or `-`. Compare for equality; never parse it. */
 export type Identifier = z.infer<typeof identifierSchema>
 /** Id of an Environment, one deployment target of your workflows. */
 export type EnvironmentId = z.infer<typeof environmentIdSchema>
 /** Id of a Workflow. */
 export type WorkflowId = z.infer<typeof workflowIdSchema>
-/**
- * Id of a Workflow Contract, the input and output schema a Workflow promises.
- */
+/** Id of a Workflow Contract, the input and output schema a Workflow promises. */
 export type WorkflowContractId = z.infer<typeof workflowContractIdSchema>
 /** Id of an External Subject, Linea's record of one of your users. */
 export type ExternalSubjectId = z.infer<typeof externalSubjectIdSchema>
@@ -57,8 +52,5 @@ export type DecisionId = z.infer<typeof decisionIdSchema>
 export type ActionIntentId = z.infer<typeof actionIntentIdSchema>
 /** Id of a Connection to an external provider such as GitHub. */
 export type ConnectionId = z.infer<typeof connectionIdSchema>
-/**
- * Id of an event. It is unique per event, so use it to drop duplicate
- * deliveries.
- */
+/** Id of an event. It is unique per event, so use it to drop duplicate deliveries. */
 export type EventId = z.infer<typeof eventIdSchema>

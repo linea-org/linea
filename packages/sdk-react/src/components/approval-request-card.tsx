@@ -79,10 +79,8 @@ function errorMessage(error: unknown): string | undefined {
 }
 
 /**
- * Shows one Approval Request with approve and reject controls; unstyled, so
- * pass `render` to draw your own. The default card shows hidden and
- * bidirectional characters as codes such as `[U+202E]`, while `render` gets the
- * request unchanged.
+ * Shows one Approval Request with approve and reject controls; unstyled, so pass `render` to draw your own.
+ * The default card shows hidden and bidirectional characters as codes such as `[U+202E]`; `render` gets the request unchanged.
  *
  * @example
  * const { decide } = useDecision()

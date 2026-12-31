@@ -21,8 +21,7 @@ export type LineaOptions = ServerOnlyOptions & {
 }
 
 /**
- * Client for Workflows, Executions, Signals and Regression Cases. Server-only:
- * the key reaches the whole workspace, so never ship it to a browser or device.
+ * Client for Workflows, Executions, Signals and Regression Cases. Server-only: the key reaches the whole workspace, so never ship it to a browser or device.
  *
  * @example
  * const linea = new Linea({

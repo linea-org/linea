@@ -1,5 +1,4 @@
-// Type-checks every TypeScript sample in READMEs and SDK doc comments, and
-// refuses placeholder ids. Run `pnpm build` first.
+// Type-checks every TypeScript sample in READMEs and SDK doc comments, and refuses placeholder ids. Run `pnpm build` first.
 import { execFileSync } from "node:child_process"
 import {
   copyFileSync,

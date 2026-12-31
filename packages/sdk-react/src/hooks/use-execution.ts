@@ -32,8 +32,7 @@ function isFinished(execution: Execution | undefined): boolean {
   return execution !== undefined && finishedStatuses.has(execution.status)
 }
 
-// The API allows few concurrent streams per session, so some runs cannot open
-// one.
+// The API allows few concurrent streams per session, so some runs cannot open one.
 function isStreamLimit(cause: unknown): boolean {
   return cause instanceof LineaUserApiError && cause.code === "rate_limited"
 }
@@ -60,8 +59,7 @@ function pause(durationMs: number, signal: AbortSignal): Promise<void> {
 }
 
 /**
- * Follows one Execution until it finishes. Without a spare event stream it
- * polls, less often while nothing changes.
+ * Follows one Execution until it finishes. Without a spare event stream it polls, less often while nothing changes.
  *
  * @example
  * const { execution, isLoading } = useExecution("5f0c8c4e-8b1a-4f3b-9d55-2a6c1c0e7a10")
@@ -128,13 +126,11 @@ export function useExecution(executionId: string): ExecutionState {
       })) {
         if (!active || controller.signal.aborted) return
         if (isIrrelevant(update, executionId)) continue
-        // A run can finish before the first connection opens or while the
-        // cursor has expired.
+        // A run can finish before the first connection opens or while the cursor has expired.
         if (await sync()) return
       }
     }
-    // The wait doubles while the run reads the same or cannot be read; a change
-    // resets it.
+    // The wait doubles while the run reads the same or cannot be read; a change resets it.
     async function poll(seen: string | undefined): Promise<void> {
       let delayMs = pollIntervalMs
       let previous = seen

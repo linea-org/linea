@@ -11,18 +11,12 @@ import { useSessionRefresh } from "./use-session-refresh.js"
 export type ApprovalRequestsConnection =
   "loading" | "ready" | "reconnecting" | "error"
 
-/**
- * Narrows {@link useApprovalRequests} to one Conversation with
- * `conversationId`.
- */
+/** Narrows {@link useApprovalRequests} to one Conversation with `conversationId`. */
 export type ApprovalRequestsOptions = {
   conversationId?: string
 }
 
-/**
- * What {@link useApprovalRequests} returns, including the feed's `connection`
- * state.
- */
+/** What {@link useApprovalRequests} returns, including the feed's `connection` state. */
 export type ApprovalRequestsState = {
   requests: ApprovalRequest[]
   pending: ApprovalRequest[]
@@ -47,8 +41,7 @@ function mergeRequests(
 }
 
 /**
- * Keeps a live, ordered list of the end user's Approval Requests from the event
- * stream, with a 15-second poll as a backstop.
+ * Keeps a live, ordered list of the end user's Approval Requests from the event stream, with a 15-second poll as a backstop.
  *
  * @example
  * const { pending } = useApprovalRequests()

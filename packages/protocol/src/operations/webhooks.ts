@@ -14,7 +14,7 @@ const environmentHeadersSchema = z.strictObject({
   authorization: z.string().startsWith("Bearer "),
 })
 
-/** Lists the attempts to deliver webhooks for an Environment. */
+/** Lists the attempts to deliver webhooks for an Environment. Needs an Environment key with the `webhooks:read` scope. */
 export const listWebhookDeliveriesOperation = {
   operationId: "listWebhookDeliveries",
   method: "GET",

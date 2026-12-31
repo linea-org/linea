@@ -22,12 +22,8 @@ import { ServerTransport } from "./transport.js"
 
 /** The Environment to administer, the workspace `apiKey` and an optional `baseUrl`. */
 export type LineaOperatorOptions = ServerOnlyOptions & {
-  /** The Environment whose Connections and audit events the client reads. */
   environmentId: string
-  /**
-   * A workspace API key (`lin_...`) with the `connections:admin` scope. Add
-   * `audit:read` to use `auditEvents.list`.
-   */
+  /** A workspace API key (`lin_...`) with the `connections:admin` scope. Add `audit:read` to use `auditEvents.list`. */
   apiKey: string
   /** API origin without `/v1`. Defaults to `https://api.getlinea.app`. */
   baseUrl?: string
@@ -42,8 +38,7 @@ class Connections {
   /**
    * Lists the shared Connections of the Environment.
    *
-   * @throws {LineaApiError} The key lacks the `connections:admin` scope (403) or
-   * the Environment does not exist (404).
+   * @throws {LineaApiError} The key lacks the `connections:admin` scope (403) or the Environment does not exist (404).
    */
   list(options: RequestOptions = {}): Promise<Connection[]> {
     return this.transport.execute(listEnvironmentConnectionsOperation, {
@@ -55,8 +50,7 @@ class Connections {
   /**
    * Shows who may use a shared Connection and who reviews its actions.
    *
-   * @throws {LineaApiError} The key lacks the `connections:admin` scope (403) or
-   * the Connection is not in this Environment (404).
+   * @throws {LineaApiError} The key lacks the `connections:admin` scope (403) or the Connection is not in this Environment (404).
    */
   getAuthorities(
     connectionId: string,
@@ -69,8 +63,7 @@ class Connections {
   }
 
   /**
-   * Lets an External Subject request actions through a shared Connection,
-   * effective immediately. Withdrawing it is dashboard-only.
+   * Lets an External Subject request actions through a shared Connection, effective immediately. Withdrawing it is dashboard-only.
    *
    * @example
    * await operator.connections.grantAccess(
@@ -78,8 +71,7 @@ class Connections {
    *   "c4a1e0f2-7b3d-4a8e-9f56-1d2e3c4b5a69"
    * )
    *
-   * @throws {LineaApiError} The key lacks the `connections:admin` scope (403) or
-   * the Connection is not in this Environment (404).
+   * @throws {LineaApiError} The key lacks the `connections:admin` scope (403) or the Connection is not in this Environment (404).
    */
   grantAccess(
     connectionId: string,
@@ -101,8 +93,7 @@ class AuditEvents {
   ) {}
 
   /**
-   * Lists redacted Connection audit events. Needs the `audit:read` scope,
-   * separate from `connections:admin`.
+   * Lists redacted Connection audit events. Needs the `audit:read` scope, separate from `connections:admin`.
    *
    * @throws {LineaApiError} The key lacks the `audit:read` scope (403).
    */
@@ -118,9 +109,7 @@ class AuditEvents {
 }
 
 /**
- * Backend client for shared Connections and audit events in one Environment.
- * Revoking access or a Connection, managing reviewers and creating one from a
- * GitHub installation are dashboard-only.
+ * Backend client for shared Connections and audit events in one Environment. Revoking access or a Connection, managing reviewers and creating one from a GitHub installation are dashboard-only.
  *
  * @example
  * const operator = new LineaOperator({

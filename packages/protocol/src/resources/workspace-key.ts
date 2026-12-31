@@ -19,8 +19,5 @@ export const workspaceKeyScopes = [
 /** Validates a {@link WorkspaceKeyScope}. */
 export const workspaceKeyScopeSchema = z.enum(workspaceKeyScopes)
 
-/**
- * One permission on a workspace API key, such as `workflows:read` or
- * `connections:admin`. A key can do only what its scopes allow.
- */
+/** One permission on a workspace API key, such as `workflows:read` or `connections:admin`. A key can do only what its scopes allow. */
 export type WorkspaceKeyScope = z.infer<typeof workspaceKeyScopeSchema>

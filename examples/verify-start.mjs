@@ -1,5 +1,4 @@
-// Used by the pack tests to run an example's own build and start scripts from
-// an installed copy.
+// Used by the pack tests to run an example's own build and start scripts from an installed copy.
 import { execFileSync, spawn, spawnSync } from "node:child_process"
 import { cpSync, existsSync, readFileSync } from "node:fs"
 import { createServer } from "node:net"
@@ -35,8 +34,7 @@ async function waitFor(url, child, output, attemptsLeft = 100) {
   return waitFor(url, child, output, attemptsLeft - 1)
 }
 
-// Only sources: linked node_modules or a stale dist would not prove a clean
-// install.
+// Only sources: linked node_modules or a stale dist would not prove a clean install.
 export function copyExampleSource(example, destination) {
   cpSync(example, destination, {
     recursive: true,

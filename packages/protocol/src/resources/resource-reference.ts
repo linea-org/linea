@@ -20,13 +20,7 @@ export const resourceReferenceSchema = z.strictObject({
   type: resourceTypeSchema,
 })
 
-/**
- * Kind of resource a {@link ResourceReference} points at, such as `execution`
- * or `connection`.
- */
+/** Kind of resource a {@link ResourceReference} points at, such as `execution` or `connection`. */
 export type ResourceType = z.infer<typeof resourceTypeSchema>
-/**
- * Points at another resource by `id` and `type`, where a payload names a
- * resource without embedding it.
- */
+/** Points at another resource by `id` and `type`, where a payload names a resource without embedding it. */
 export type ResourceReference = z.infer<typeof resourceReferenceSchema>

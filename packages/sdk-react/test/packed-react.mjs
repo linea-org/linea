@@ -86,8 +86,7 @@ try {
       join(consumerDirectory, "package.json"),
       JSON.stringify(packageJson, null, 2)
     )
-    // Without a lockfile the install floats to versions published minutes ago
-    // that cannot install yet.
+    // Without a lockfile the install floats to versions published minutes ago that cannot install yet.
     writeFileSync(
       join(consumerDirectory, ".npmrc"),
       "minimum-release-age=1440\n"

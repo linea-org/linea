@@ -16,8 +16,5 @@ export const environmentKeyScopes = [
 /** Validates an {@link EnvironmentKeyScope}. */
 export const environmentKeyScopeSchema = z.enum(environmentKeyScopes)
 
-/**
- * One permission on an Environment key, such as `executions:start`. A key can
- * do only what its scopes allow.
- */
+/** One permission on an Environment key, such as `executions:start`. A key can do only what its scopes allow. */
 export type EnvironmentKeyScope = z.infer<typeof environmentKeyScopeSchema>

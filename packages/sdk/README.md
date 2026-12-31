@@ -672,8 +672,7 @@ try {
   if (error instanceof LineaApiError) {
     // The server responded, but with an error status.
     console.error(error.status, error.code, error.message)
-    // error.body is the best-effort parsed response body. Treat it as
-    // `unknown`: a proxy in front of the API can answer with anything.
+    // error.body is the best-effort parsed response body. Treat it as `unknown`: a proxy in front of the API can answer with anything.
   } else if (error instanceof LineaNetworkError) {
     // fetch failed, or the body could not be read after a response.
     console.error(error.message, error.cause)

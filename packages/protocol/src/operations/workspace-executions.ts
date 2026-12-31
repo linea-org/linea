@@ -25,7 +25,7 @@ const startBodySchema = z.object({
   externalSubjectId: z.string().optional(),
 })
 
-/** Starts an Execution of the version published to an Environment. */
+/** Starts an Execution of the version published to an Environment. Needs a workspace API key with the `executions:start` scope. */
 export const startWorkflowExecutionOperation = {
   operationId: "startWorkflowExecution",
   method: "POST",
@@ -43,7 +43,7 @@ export const startWorkflowExecutionOperation = {
   errors: [...builderErrors, "idempotency_conflict"],
 } as const satisfies OperationDefinition
 
-/** Lists the newest Executions of one Workflow. */
+/** Lists the newest Executions of one Workflow. Needs a workspace API key with the `executions:read` scope. */
 export const listWorkflowExecutionsOperation = {
   operationId: "listWorkflowExecutions",
   method: "GET",
@@ -61,7 +61,7 @@ export const listWorkflowExecutionsOperation = {
   errors: builderErrors,
 } as const satisfies OperationDefinition
 
-/** Lists one page of the Executions of the workspace. */
+/** Lists one page of the Executions of the workspace. Needs a workspace API key with the `executions:read` scope. */
 export const listWorkspaceExecutionsOperation = {
   operationId: "listWorkspaceExecutions",
   method: "GET",
@@ -79,7 +79,7 @@ export const listWorkspaceExecutionsOperation = {
   errors: builderErrors,
 } as const satisfies OperationDefinition
 
-/** Counts the Executions created after a position. */
+/** Counts the Executions created after a position. Needs a workspace API key with the `executions:read` scope. */
 export const countWorkspaceExecutionsOperation = {
   operationId: "countWorkspaceExecutions",
   method: "GET",
@@ -97,7 +97,7 @@ export const countWorkspaceExecutionsOperation = {
   errors: builderErrors,
 } as const satisfies OperationDefinition
 
-/** Returns one Execution with its trace steps. */
+/** Returns one Execution with its trace steps. Needs a workspace API key with the `executions:read` scope. */
 export const getWorkspaceExecutionOperation = {
   operationId: "getWorkspaceExecution",
   method: "GET",

@@ -2,8 +2,7 @@ import type { Rule } from "eslint"
 // TypeScript 7 ships no compiler API. Symbol and checker access stays on the 6.0 API.
 import ts from "@typescript/typescript6"
 
-// A linter cannot judge whether a comment adds information, so this catches
-// only the cheap failures.
+// A linter cannot judge whether a comment adds information, so this catches only the cheap failures.
 const minimumWords = 4
 
 // Openers that restate the declaration instead of saying what the thing is for.
@@ -106,10 +105,7 @@ function isWorkspaceDeclaration(
   )
 }
 
-/**
- * Requires a doc comment on every export of the published entry files, looked
- * up where the symbol is declared, so re-exports are covered.
- */
+/** Requires a doc comment on every export of the published entry files, looked up where the symbol is declared, so re-exports are covered. */
 export const documentedPublicExports: Rule.RuleModule = {
   meta: {
     type: "problem",

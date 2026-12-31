@@ -113,8 +113,7 @@ export const workspaceExecutionDetailSchema = z.object({
   /** The first of `waitingNodes`. */
   pausedAtNode: waitingNodeSchema.optional(),
   nestedAgents: z.array(workspaceNestedAgentSchema),
-  /** True when the caller is below admin and the run came from an End User: step content and the
-   * run output are removed from the trace. */
+  /** True when the caller is below admin and the run came from an End User: step content and the run output are removed from the trace. */
   traceContentRestricted: z.boolean(),
 })
 
@@ -154,10 +153,7 @@ export const countWorkspaceExecutionsQuerySchema =
     since: z.string(),
   })
 
-/**
- * State of an Execution: `queued`, `running`, `paused`, `succeeded`, `failed`
- * or `cancelled`.
- */
+/** State of an Execution: `queued`, `running`, `paused`, `succeeded`, `failed` or `cancelled`. */
 export type ExecutionStatus = z.infer<typeof workspaceExecutionStatusSchema>
 /** Where an Execution record came from: `native` runs or `ingested` traces. */
 export type ExecutionOrigin = z.infer<typeof workspaceExecutionOriginSchema>
@@ -167,63 +163,39 @@ export type ExecutionTrigger = z.infer<typeof workspaceExecutionTriggerSchema>
 export type ExecutionEnvironment = z.infer<
   typeof workspaceExecutionEnvironmentSchema
 >
-/**
- * An Execution as workspace members see it, with cost, token counts, lease and
- * error details.
- */
+/** An Execution as workspace members see it, with cost, token counts, lease and error details. */
 export type WorkspaceExecution = z.infer<typeof workspaceExecutionSchema>
 /** State of one trace step: `running`, `succeeded`, `failed` or `skipped`. */
 export type WorkspaceExecutionStepStatus = z.infer<
   typeof workspaceExecutionStepSchema.shape.status
 >
-/**
- * A {@link WorkspaceExecution} that also carries its Workflow's `workflowName`
- * and `workflowSlug`, as list rows do.
- */
+/** A {@link WorkspaceExecution} that also carries its Workflow's `workflowName` and `workflowSlug`, as list rows do. */
 export type WorkspaceExecutionWithWorkflow = z.infer<
   typeof workspaceExecutionWithWorkflowSchema
 >
-/**
- * One step in an Execution's trace, with its input, output, cost, tokens and
- * retry attempt.
- */
+/** One step in an Execution's trace, with its input, output, cost, tokens and retry attempt. */
 export type WorkspaceExecutionStep = z.infer<
   typeof workspaceExecutionStepSchema
 >
 /** An agent Execution started by a node of the parent Execution. */
 export type WorkspaceNestedAgent = z.infer<typeof workspaceNestedAgentSchema>
-/**
- * An Execution with its trace steps and waiting nodes. `traceContentRestricted`
- * means step content was removed.
- */
+/** An Execution with its trace steps and waiting nodes. `traceContentRestricted` means step content was removed. */
 export type WorkspaceExecutionDetail = z.infer<
   typeof workspaceExecutionDetailSchema
 >
-/**
- * One page of Executions. When `changed` is true, runs changed after the first
- * page, so a sorted list may skip or repeat rows.
- */
+/** One page of Executions. When `changed` is true, runs changed after the first page, so a sorted list may skip or repeat rows. */
 export type WorkspaceExecutionPage = z.infer<
   typeof workspaceExecutionPageSchema
 >
-/**
- * Sort key written `<column>.<direction>`, such as `cost.desc`. Columns:
- * workflow, status, trigger, duration, cost, when.
- */
+/** Sort key written `<column>.<direction>`, such as `cost.desc`. Columns: workflow, status, trigger, duration, cost, when. */
 export type WorkspaceExecutionSort = z.infer<
   typeof workspaceExecutionSortSchema
 >
-/**
- * Filters for listing Executions. A `cursor` only works with the sort that
- * issued it.
- */
+/** Filters for listing Executions. A `cursor` only works with the sort that issued it. */
 export type ListWorkspaceExecutionsQuery = z.infer<
   typeof listWorkspaceExecutionsQuerySchema
 >
-/**
- * The shared filters plus `since`, for counting Executions that are new after
- * a time.
- */
+/** The shared filters plus `since`, for counting Executions that are new after a time. */
 export type CountWorkspaceExecutionsQuery = z.infer<
   typeof countWorkspaceExecutionsQuerySchema
 >

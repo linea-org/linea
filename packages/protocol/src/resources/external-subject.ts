@@ -43,27 +43,15 @@ export const externalSubjectSchema = z.strictObject({
   updatedAt: timestampSchema,
 })
 
-/**
- * Where an External Subject is in its life: `provisioned`, `verified`,
- * `disabled` or `erased`.
- */
+/** Where an External Subject is in its life: `provisioned`, `verified`, `disabled` or `erased`. */
 export type ExternalSubjectStatus = z.infer<typeof externalSubjectStatusSchema>
-/**
- * Your own data on an External Subject: at most 20 fields, each a short
- * string, finite number, boolean or null.
- */
+/** Your own data on an External Subject: at most 20 fields, each a short string, finite number, boolean or null. */
 export type ExternalSubjectMetadata = z.infer<
   typeof externalSubjectMetadataSchema
 >
-/**
- * Registers a user by your identity provider's `issuerSubject`. Provisioning it
- * again returns the same record.
- */
+/** Registers a user by your identity provider's `issuerSubject`. Provisioning it again returns the same record. */
 export type ProvisionExternalSubject = z.input<
   typeof provisionExternalSubjectSchema
 >
-/**
- * Linea's record of one of your users, keyed by the subject string your
- * identity provider issues.
- */
+/** Linea's record of one of your users, keyed by the subject string your identity provider issues. */
 export type ExternalSubject = z.infer<typeof externalSubjectSchema>

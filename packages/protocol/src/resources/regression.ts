@@ -13,10 +13,7 @@ const textAssertionConfigSchema = z.strictObject({
   target: assertionTargetSchema,
 })
 
-/**
- * Validates a {@link RegressionAssertionInput}. `target` is a dot path into the
- * output; without it the whole output is checked.
- */
+/** Validates a {@link RegressionAssertionInput}. `target` is a dot path into the output; without it the whole output is checked. */
 export const regressionAssertionInputSchema = z.discriminatedUnion("type", [
   z.strictObject({
     type: z.literal("contains"),
@@ -141,16 +138,10 @@ export const listRegressionRunsQuerySchema = z.object({
 export const triggerRegressionRunSchema = z.object({
   workflowVersionId: z.string().optional(),
 })
-/**
- * Validates the reply to a trigger, `{ queued: true }`. The run shows up in
- * the run list later.
- */
+/** Validates the reply to a trigger, `{ queued: true }`. The run shows up in the run list later. */
 export const queuedRegressionRunSchema = z.object({ queued: z.literal(true) })
 
-/**
- * A saved Workflow input with assertions. `input` is null unless the caller is a
- * signed-in admin or owner.
- */
+/** A saved Workflow input with assertions. `input` is null unless the caller is a signed-in admin or owner. */
 export type RegressionCase = z.infer<typeof regressionCaseSchema>
 /** One check a Regression Case makes on the output of a run. */
 export type RegressionAssertionInput = z.infer<
@@ -160,19 +151,11 @@ export type RegressionAssertionInput = z.infer<
 export type UpdateRegressionCaseAssertions = z.infer<
   typeof updateRegressionCaseAssertionsSchema
 >
-/**
- * One run of the Regression Cases against a Workflow version. `passed`,
- * `failed`, `errored` and `noAssertions` add up to `total` once it completes.
- */
+/** One run of the Regression Cases against a Workflow version. `passed`, `failed`, `errored` and `noAssertions` add up to `total` once it completes. */
 export type RegressionRun = z.infer<typeof regressionRunSchema>
-/**
- * How one Regression Case went in a run. `output` is null unless the caller is a
- * signed-in admin or owner.
- */
+/** How one Regression Case went in a run. `output` is null unless the caller is a signed-in admin or owner. */
 export type RegressionResult = z.infer<typeof regressionResultSchema>
-/**
- * What one assertion decided, and for `llm_judge` the model and rubric used.
- */
+/** What one assertion decided, and for `llm_judge` the model and rubric used. */
 export type RegressionAssertionResult = z.infer<
   typeof regressionAssertionResultSchema
 >
@@ -186,22 +169,13 @@ export type CreateRegressionCaseFromStep = z.infer<
 export type CreateRegressionCaseFromFlag = z.infer<
   typeof createRegressionCaseFromFlagSchema
 >
-/**
- * Filters for listing Regression Cases. Archived cases are left out unless
- * `includeArchived` is true.
- */
+/** Filters for listing Regression Cases. Archived cases are left out unless `includeArchived` is true. */
 export type ListRegressionCasesQuery = z.infer<
   typeof listRegressionCasesQuerySchema
 >
-/**
- * Limits the Regression Runs returned; `limit` is at most 100 and there is no
- * cursor.
- */
+/** Limits the Regression Runs returned; `limit` is at most 100 and there is no cursor. */
 export type ListRegressionRunsQuery = z.infer<
   typeof listRegressionRunsQuerySchema
 >
-/**
- * Queues a Regression Run. Leave out `workflowVersionId` to use the default
- * version.
- */
+/** Queues a Regression Run. Leave out `workflowVersionId` to use the default version. */
 export type TriggerRegressionRun = z.infer<typeof triggerRegressionRunSchema>

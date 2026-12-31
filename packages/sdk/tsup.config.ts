@@ -30,9 +30,7 @@ export default defineConfig({
   sourcemap: true,
   target: "es2022",
   platform: "neutral",
-  // @linealabs/protocol is unpublished, so bundle its source: one runtime
-  // dependency (zod), one copy of the schemas, and no chunk a `sideEffects` flag
-  // could drop.
+  // @linealabs/protocol is unpublished, so bundle its source: one runtime dependency (zod), one copy of the schemas, and no chunk a `sideEffects` flag could drop.
   noExternal: ["@linealabs/protocol"],
   esbuildOptions(options) {
     options.alias = {

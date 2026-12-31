@@ -14,7 +14,7 @@ import type { OperationDefinition } from "./operation"
 const emptySchema = z.strictObject({})
 const environmentPathSchema = z.strictObject({ environmentId: z.uuid() })
 
-/** Lists redacted Connection audit events for one Environment. */
+/** Lists redacted Connection audit events for one Environment. Needs an Environment key with the `audit:read` scope. */
 export const listEnvironmentConnectorAuditEventsOperation = {
   operationId: "listEnvironmentConnectorAuditEvents",
   method: "GET",
@@ -40,7 +40,7 @@ export const listEnvironmentConnectorAuditEventsOperation = {
   ],
 } as const satisfies OperationDefinition
 
-/** Lists redacted Connection audit events across the whole workspace. */
+/** Lists redacted Connection audit events across the whole workspace. Needs a workspace API key with the `audit:read` scope. */
 export const listWorkspaceConnectorAuditEventsOperation = {
   operationId: "listWorkspaceConnectorAuditEvents",
   method: "GET",
@@ -65,7 +65,7 @@ export const listWorkspaceConnectorAuditEventsOperation = {
   ],
 } as const satisfies OperationDefinition
 
-/** Lists the Connection audit events that concern the signed-in end user. */
+/** Lists the Connection audit events that concern the signed-in end user. Needs an end-user session. */
 export const listEndUserConnectorAuditEventsOperation = {
   operationId: "listEndUserConnectorAuditEvents",
   method: "GET",

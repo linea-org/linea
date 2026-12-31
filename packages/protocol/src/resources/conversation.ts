@@ -22,15 +22,9 @@ function utf8ByteLength(value: string): number {
 export const conversationEnvironmentSchema = z.enum(["dev", "production"])
 /** Validates a Conversation state: `active` or `closed`. */
 export const conversationStatusSchema = z.enum(["active", "closed"])
-/**
- * Validates the id of a runtime resource. These ids are UUIDs; any other
- * string fails with `validation_failed`.
- */
+/** Validates the id of a runtime resource. These ids are UUIDs; any other string fails with `validation_failed`. */
 export const publicRuntimeIdSchema = z.string().uuid()
-/**
- * Validates caller-defined Conversation metadata: keys of up to 64 characters,
- * JSON values, 8 KiB in total.
- */
+/** Validates caller-defined Conversation metadata: keys of up to 64 characters, JSON values, 8 KiB in total. */
 export const conversationMetadataSchema = z
   .record(z.string().trim().min(1).max(64), jsonValueSchema)
   .refine((value) => utf8ByteLength(JSON.stringify(value)) <= 8192, {
@@ -92,10 +86,7 @@ export const messageSchema = z.strictObject({
   createdAt: timestampSchema,
 })
 
-/**
- * Opens a Conversation from your backend, for a Workflow and an External
- * Subject.
- */
+/** Opens a Conversation from your backend, for a Workflow and an External Subject. */
 export type CreateEnvironmentConversation = z.input<
   typeof createEnvironmentConversationSchema
 >
@@ -103,16 +94,12 @@ export type CreateEnvironmentConversation = z.input<
 export type CreateEndUserConversation = z.input<
   typeof createEndUserConversationSchema
 >
-/**
- * A thread between an External Subject and a Workflow. `externalThreadKey` links
- * it to a thread in your system.
- */
+/** A thread between an External Subject and a Workflow. `externalThreadKey` links it to a thread in your system. */
 export type Conversation = z.infer<typeof conversationSchema>
 /** The text of a new Message, up to 16 KiB. */
 export type CreateMessage = z.infer<typeof createMessageSchema>
 /**
- * One turn in a Conversation; order by `sequence`, not time. `executionId` is the
- * Execution a `user` Message started or that wrote an `assistant` one, and is
- * `null` only on a Message stored before sending one started a run.
+ * One turn in a Conversation; order by `sequence`, not time.
+ * `executionId` is the Execution a `user` Message started or that wrote an `assistant` one; it is `null` only on a Message stored before sending one started a run.
  */
 export type Message = z.infer<typeof messageSchema>

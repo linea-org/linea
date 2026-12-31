@@ -2,9 +2,8 @@ import type { PublicErrorCode, PublicIssue } from "@linealabs/protocol/errors"
 import { withIssueSummary } from "./issue-summary.js"
 
 /**
- * The base of every error the SDK throws on purpose; metadata that does not
- * apply is `undefined`. Argument and environment mistakes, such as a malformed
- * key, throw plain `Error`.
+ * The base of every error the SDK throws on purpose; metadata that does not apply is `undefined`.
+ * Argument and environment mistakes, such as a malformed key, throw plain `Error`.
  */
 export class LineaError extends Error {
   declare readonly code: string | undefined
@@ -17,11 +16,7 @@ export class LineaError extends Error {
   }
 }
 
-/**
- * Thrown for any non-2xx response. An answer that is not the API's own, as from
- * a proxy, has no `code`, and `body` is a best-effort payload, so treat it as
- * `unknown`.
- */
+/** Thrown for any non-2xx response. An answer that is not the API's own, as from a proxy, has no `code`, and `body` is a best-effort payload, so treat it as `unknown`. */
 export class LineaApiError extends LineaError {
   override readonly status: number
   override readonly endpoint: string
@@ -61,11 +56,7 @@ export function networkErrorMessage(endpoint: string, cause: unknown): string {
   return `Network error calling ${endpoint}${suffix}`
 }
 
-/**
- * Thrown when no response arrived, including at the `timeoutMs` deadline
- * (`cause.name` is `TimeoutError`). A call ended by the caller's `signal` rejects
- * with the signal's reason instead.
- */
+/** Thrown when no response arrived, including at the `timeoutMs` deadline (`cause.name` is `TimeoutError`). A call ended by the caller's `signal` rejects with the signal's reason instead. */
 export class LineaNetworkError extends LineaError {
   override readonly endpoint: string
   override readonly cause: unknown
@@ -78,11 +69,7 @@ export class LineaNetworkError extends LineaError {
   }
 }
 
-/**
- * A response did not match the protocol schema, as after a version mismatch;
- * `cause` holds the validation failure. Retrying will not help, so update the
- * SDK.
- */
+/** A response did not match the protocol schema, as after a version mismatch; `cause` holds the validation failure. Retrying will not help, so update the SDK. */
 export class LineaProtocolError extends LineaError {
   override readonly endpoint: string
   override readonly cause: unknown

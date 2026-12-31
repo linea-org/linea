@@ -9,12 +9,7 @@ export const cursorSchema = z
 /** Validates an {@link EventCursor}. */
 export const eventCursorSchema = cursorSchema
 
-/**
- * Opaque position in a paginated list. Send it back as `cursor` unchanged;
- * never parse it.
- */
+/** Opaque position in a paginated list. Send it back as `cursor` unchanged; never parse it. */
 export type Cursor = z.infer<typeof cursorSchema>
-/**
- * Opaque position in the event stream. Send it back unchanged; never parse it.
- */
+/** Opaque position in the event stream. Send it back unchanged; never parse it. */
 export type EventCursor = z.infer<typeof eventCursorSchema>

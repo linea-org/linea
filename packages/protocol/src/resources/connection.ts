@@ -41,10 +41,7 @@ export const connectionAuthorizationResponseSchema = z.strictObject({
   authorizationUrl: z.url(),
 })
 
-/**
- * Validates how an authorization attempt stands: `pending`, `succeeded`,
- * `failed` or `expired`.
- */
+/** Validates how an authorization attempt stands: `pending`, `succeeded`, `failed` or `expired`. */
 export const connectionAuthorizationStatusSchema = z.enum([
   "pending",
   "succeeded",
@@ -103,10 +100,7 @@ export const connectionOAuthCallbackSchema = z.union([
   }),
 ])
 
-/**
- * Validates a Connection state: `active`, `reauthorization_required` or
- * `revoked`.
- */
+/** Validates a Connection state: `active`, `reauthorization_required` or `revoked`. */
 export const connectionStatusSchema = z.enum([
   "active",
   "reauthorization_required",
@@ -141,16 +135,10 @@ export const connectionsResponseSchema = z.strictObject({
   nextCursor: cursorSchema.nullable().optional(),
 })
 
-/**
- * Validates whether a use only read (`read`) or changed something
- * (`side_effect`).
- */
+/** Validates whether a use only read (`read`) or changed something (`side_effect`). */
 export const connectionUseClassificationSchema = z.enum(["read", "side_effect"])
 
-/**
- * Validates how a use ended, such as `succeeded`, `failed`, `stale` or
- * `outcome_unknown`.
- */
+/** Validates how a use ended, such as `succeeded`, `failed`, `stale` or `outcome_unknown`. */
 export const connectionUseOutcomeSchema = z.enum([
   "succeeded",
   "failed",
@@ -179,10 +167,7 @@ export const listConnectionUsesQuerySchema = paginationQuerySchema
 export type StartConnectionAuthorization = z.infer<
   typeof startConnectionAuthorizationSchema
 >
-/**
- * The `authorizationId` to poll and the `authorizationUrl` to open for the
- * user.
- */
+/** The `authorizationId` to poll and the `authorizationUrl` to open for the user. */
 export type ConnectionAuthorizationResponse = z.infer<
   typeof connectionAuthorizationResponseSchema
 >
@@ -190,40 +175,25 @@ export type ConnectionAuthorizationResponse = z.infer<
 export type ConnectionAuthorizationFailureReason = z.infer<
   typeof connectionAuthorizationFailureReasonSchema
 >
-/**
- * One provider sign-in attempt. Poll until `status` leaves `pending`, then read
- * `connectionId` or `failureReason`.
- */
+/** One provider sign-in attempt. Poll until `status` leaves `pending`, then read `connectionId` or `failureReason`. */
 export type ConnectionAuthorization = z.infer<
   typeof connectionAuthorizationSchema
 >
-/**
- * Asks for more scopes on an existing Connection, or renews one that needs
- * reauthorization.
- */
+/** Asks for more scopes on an existing Connection, or renews one that needs reauthorization. */
 export type StartConnectionScopeUpgrade = z.infer<
   typeof startConnectionScopeUpgradeSchema
 >
-/**
- * The query a provider appends when it redirects back: `code` and `state` on
- * success, `error` and `state` on failure.
- */
+/** The query a provider appends when it redirects back: `code` and `state` on success, `error` and `state` on failure. */
 export type ConnectionOAuthCallback = z.infer<
   typeof connectionOAuthCallbackSchema
 >
-/**
- * A link to an external provider account that never exposes the credential.
- * Check `status` and `scopes` before use.
- */
+/** A link to an external provider account that never exposes the credential. Check `status` and `scopes` before use. */
 export type Connection = z.infer<typeof connectionSchema>
 /** One page of Connections, with `nextCursor` when more follow. */
 export type ConnectionsResponse = z.infer<typeof connectionsResponseSchema>
 /** Pagination parameters for listing Connections. */
 export type ListConnectionsQuery = z.infer<typeof listConnectionsQuerySchema>
-/**
- * One use of a Connection by an Execution, with its classification and
- * outcome.
- */
+/** One use of a Connection by an Execution, with its classification and outcome. */
 export type ConnectionUse = z.infer<typeof connectionUseSchema>
 /** Pagination parameters for listing the uses of a Connection. */
 export type ListConnectionUsesQuery = z.infer<
@@ -235,18 +205,12 @@ export const launchConnectionAuthorizationSchema = z.strictObject({
   state: z.string().min(1).max(2000),
   browserChallenge: z.string().regex(/^[a-f0-9]{64}$/),
 })
-/**
- * Ties an authorization to the browser that opened it, with the OAuth `state`
- * and a browser challenge.
- */
+/** Ties an authorization to the browser that opened it, with the OAuth `state` and a browser challenge. */
 export type LaunchConnectionAuthorization = z.infer<
   typeof launchConnectionAuthorizationSchema
 >
 
-/**
- * Validates the `postMessage` the authorization popup sends back to the window
- * that opened it.
- */
+/** Validates the `postMessage` the authorization popup sends back to the window that opened it. */
 export const connectionBrowserMessageSchema =
   launchConnectionAuthorizationSchema.extend({
     kind: z.literal("linea-connection-browser"),

@@ -1,5 +1,4 @@
-// Characters that render as nothing or reorder their neighbours, bidi controls
-// included.
+// Characters that render as nothing or reorder their neighbours, bidi controls included.
 const HIDDEN = String.raw`[\p{Cc}\p{Default_Ignorable_Code_Point}\p{Zl}\p{Zp}\uFFF9-\uFFFB]`
 
 const JOINING_SCRIPTS = [

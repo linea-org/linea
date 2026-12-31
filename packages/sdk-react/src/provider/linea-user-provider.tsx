@@ -12,8 +12,7 @@ export type LineaUserProviderProps = {
 }
 
 /**
- * Shares one {@link LineaUser} with every Linea hook and component below. Mount
- * it once, near the root of a Client Component.
+ * Shares one {@link LineaUser} with every Linea hook and component below. Mount it once, near the root of a Client Component.
  *
  * @example
  * const client = new LineaUser({
@@ -41,8 +40,7 @@ export function LineaUserProvider({
 }
 
 /**
- * Returns the provider's {@link LineaUser}, for calls the other hooks do not
- * cover.
+ * Returns the provider's {@link LineaUser}, for calls the other hooks do not cover.
  *
  * @throws {Error} It is used outside a {@link LineaUserProvider}.
  */

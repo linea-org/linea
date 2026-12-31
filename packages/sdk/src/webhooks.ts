@@ -12,10 +12,7 @@ import {
 
 export type { EventType, WebhookEnvelope }
 
-/**
- * What {@link verifyWebhookSignature} checks: the raw body, signature headers,
- * secrets and clock.
- */
+/** What {@link verifyWebhookSignature} checks: the raw body, signature headers, secrets and clock. */
 export type VerifyWebhookOptions = {
   body: Uint8Array
   eventId: string
@@ -32,10 +29,7 @@ export type VerifyWebhookOptions = {
 export type WebhookSignatureVerification =
   { valid: true; secret: "current" | "previous" } | { valid: false }
 
-/**
- * A verified webhook. `envelope` is null for an unknown event type, which you
- * accept and ignore.
- */
+/** A verified webhook. `envelope` is null for an unknown event type, which you accept and ignore. */
 export type VerifiedWebhook = {
   valid: true
   secret: "current" | "previous"
@@ -43,10 +37,7 @@ export type VerifiedWebhook = {
   envelope: WebhookEnvelope | null
 }
 
-/**
- * The result of {@link verifyWebhook}: a {@link VerifiedWebhook}, or invalid
- * with a `reason` such as `signature_invalid` or `body_invalid`.
- */
+/** The result of {@link verifyWebhook}: a {@link VerifiedWebhook}, or invalid with a `reason` such as `signature_invalid` or `body_invalid`. */
 export type WebhookVerification =
   | VerifiedWebhook
   | {
@@ -85,8 +76,7 @@ function matches(
 }
 
 /**
- * Checks a webhook's HMAC-SHA256 signature and timestamp, trying the previous
- * secret during a rotation.
+ * Checks a webhook's HMAC-SHA256 signature and timestamp, trying the previous secret during a rotation.
  *
  * @throws {Error} `timestampToleranceSeconds` is not an integer from 1 to 300.
  */
@@ -133,8 +123,7 @@ export function verifyWebhookSignature(
 }
 
 /**
- * Verifies a webhook and parses its body. Pass the raw bytes: a re-serialised
- * body no longer matches the signature.
+ * Verifies a webhook and parses its body. Pass the raw bytes: a re-serialised body no longer matches the signature.
  *
  * @throws {Error} `timestampToleranceSeconds` is not an integer from 1 to 300.
  *
@@ -177,10 +166,7 @@ export function verifyWebhook(
   }
 }
 
-/**
- * A standard `Request`, or the headers and raw body of a request from a
- * framework that does not give you one. Header names match in any case.
- */
+/** A standard `Request`, or the headers and raw body of a request from a framework that does not give you one. Header names match in any case. */
 export type WebhookRequest =
   | Request
   | {
@@ -211,11 +197,9 @@ function headerValue(
 }
 
 /**
- * {@link verifyWebhook} for a whole request. It consumes a `Request` body, and a
- * missing header makes the result invalid.
+ * {@link verifyWebhook} for a whole request. It consumes a `Request` body, and a missing header makes the result invalid.
  *
- * @throws {Error} `secret` is empty, the `Request` body was already read, or
- * `timestampToleranceSeconds` is not an integer from 1 to 300.
+ * @throws {Error} `secret` is empty, the `Request` body was already read, or `timestampToleranceSeconds` is not an integer from 1 to 300.
  *
  * @example
  * const webhook = await verifyWebhookRequest(request, {
@@ -251,10 +235,7 @@ export async function verifyWebhookRequest(
   })
 }
 
-/**
- * A function for each event type you act on; its argument is that event, with
- * its own `data`.
- */
+/** A function for each event type you act on; its argument is that event, with its own `data`. */
 export type WebhookHandlers = {
   [Type in EventType]?: (
     event: Extract<WebhookEnvelope, { type: Type }>
@@ -262,9 +243,7 @@ export type WebhookHandlers = {
 }
 
 /**
- * Calls and awaits the handler for a verified event's type; no handler, or a
- * null `envelope`, does nothing. A handler's error is rethrown, so your endpoint
- * fails and Linea retries.
+ * Calls and awaits the handler for a verified event's type; no handler, or a null `envelope`, does nothing. A handler's error is rethrown, so your endpoint fails and Linea retries.
  *
  * @example
  * import {
@@ -300,8 +279,7 @@ export type SignedWebhook = {
 /**
  * Signs an event as Linea does, to test an endpoint without registering one.
  *
- * @throws {Error} `secret` is empty or `event` is not a valid
- * {@link WebhookEnvelope}.
+ * @throws {Error} `secret` is empty or `event` is not a valid {@link WebhookEnvelope}.
  *
  * @example
  * const { headers, body } = signTestWebhook({

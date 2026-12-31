@@ -13,10 +13,7 @@ export type WaitOptions = {
   signal?: AbortSignal
 }
 
-/**
- * Polls until finished; a paused execution keeps waiting. A read still pending
- * at the deadline or abort is aborted through the signal `read` gets.
- */
+/** Polls until finished; a paused execution keeps waiting. A read still pending at the deadline or abort is aborted through the signal `read` gets. */
 export function waitUntilFinished<T>(
   executionId: string,
   read: (signal: AbortSignal) => Promise<T>,
@@ -47,8 +44,7 @@ export function waitUntilFinished<T>(
   return poll()
 }
 
-// Reject before aborting, so this rejection settles the race, not the read's
-// abort error.
+// Reject before aborting, so this rejection settles the race, not the read's abort error.
 function whileWaiting<T>(
   pending: Promise<T>,
   reading: AbortController,

@@ -33,10 +33,7 @@ export class Executions {
     })
   }
 
-  /**
-   * Newest first unless `sort` is given. Pass `nextCursor` as `cursor` with the
-   * same `sort`, and restart when a page reports `changed`.
-   */
+  /** Newest first unless `sort` is given. Pass `nextCursor` as `cursor` with the same `sort`, and restart when a page reports `changed`. */
   list(
     params: ListWorkspaceExecutionsQuery = {},
     options: RequestOptions = {}
@@ -52,10 +49,7 @@ export class Executions {
     })
   }
 
-  /**
-   * Starts the Workflow version published to dev unless `environment` says
-   * otherwise. Production runs and Agents need `LineaEnvironment`.
-   */
+  /** Starts the Workflow version published to dev unless `environment` says otherwise. Production runs and Agents need `LineaEnvironment`. */
   start(
     workflowId: string,
     input: StartWorkspaceExecution = {},
@@ -100,11 +94,9 @@ export class Executions {
   }
 
   /**
-   * Polls until the Execution finishes, then returns its detail; a paused one
-   * keeps waiting.
+   * Polls until the Execution finishes, then returns its detail; a paused one keeps waiting.
    *
-   * @throws {LineaTimeoutError} The Execution is still running after
-   * `timeoutMs`; the default is five minutes.
+   * @throws {LineaTimeoutError} The Execution is still running after `timeoutMs`; the default is five minutes.
    *
    * @example
    * const { execution, steps } = await linea.executions.wait(run.id, {

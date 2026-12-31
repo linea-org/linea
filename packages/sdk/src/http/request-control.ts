@@ -2,10 +2,9 @@
    an abort reason is rethrown exactly as the aborter supplied it, the way fetch does, so it need
    not be an Error. */
 /**
- * Per-call controls. `signal` cancels the call and its retries with the signal's
- * own reason, as `fetch` does. `timeoutMs` is one deadline for every attempt and
- * wait, and rejects with the client's network error, whose `cause.name` is
- * `TimeoutError`. Neither has a default.
+ * Per-call controls, neither with a default.
+ * `signal` cancels the call and its retries with the signal's own reason, as `fetch` does.
+ * `timeoutMs` is one deadline for every attempt and wait, rejecting with the client's network error (`cause.name` is `TimeoutError`).
  */
 export type RequestOptions = {
   signal?: AbortSignal
@@ -14,9 +13,8 @@ export type RequestOptions = {
 
 /**
  * The key that makes a write safe to repeat, sent as `Idempotency-Key`.
- * {@link LineaEnvironment} and {@link LineaUser} make one per call and reuse it
- * on its retries, but store your own to survive a crash. {@link Linea} sends
- * none unless you pass it; a repeated key returns the first Execution.
+ * {@link LineaEnvironment} and {@link LineaUser} make one per call and reuse it on retries; store your own to survive a crash.
+ * {@link Linea} sends none unless you pass it, and a repeated key returns the first Execution.
  *
  * @example
  * await environment.executions.start(input, {
@@ -50,10 +48,7 @@ export function abortReason(signal: AbortSignal): unknown {
   return reason
 }
 
-/**
- * Runs `run` under the caller's signal and deadline, releasing both once it
- * settles so a finished call cannot abort later.
- */
+/** Runs `run` under the caller's signal and deadline, releasing both once it settles so a finished call cannot abort later. */
 export async function withRequestControl<T>(
   options: RequestOptions | undefined,
   run: (control: RequestControl) => Promise<T>
@@ -93,10 +88,7 @@ export async function withRequestControl<T>(
   }
 }
 
-/**
- * Throws the caller's abort reason, or `wrapTimeout(reason)` at the deadline;
- * returns if the call was not cut short.
- */
+/** Throws the caller's abort reason, or `wrapTimeout(reason)` at the deadline; returns if the call was not cut short. */
 export function throwIfInterrupted(
   control: RequestControl,
   wrapTimeout: (cause: unknown) => Error
@@ -107,10 +99,7 @@ export function throwIfInterrupted(
   throw control.timedOut ? wrapTimeout(reason) : reason
 }
 
-/**
- * Rejects as soon as `signal` aborts, so a fetch that ignores it cannot outlive
- * the deadline.
- */
+/** Rejects as soon as `signal` aborts, so a fetch that ignores it cannot outlive the deadline. */
 export function abortable<T>(
   pending: Promise<T>,
   signal: AbortSignal | undefined
