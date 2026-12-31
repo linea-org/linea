@@ -148,8 +148,8 @@ export const triggerRegressionRunSchema = z.object({
 export const queuedRegressionRunSchema = z.object({ queued: z.literal(true) })
 
 /**
- * A saved Workflow input with assertions, re-run to catch regressions. `input`
- * is null unless the caller is a signed-in admin or owner.
+ * A saved Workflow input with assertions. `input` is null unless the caller is a
+ * signed-in admin or owner.
  */
 export type RegressionCase = z.infer<typeof regressionCaseSchema>
 /** One check a Regression Case makes on the output of a run. */
@@ -166,14 +166,12 @@ export type UpdateRegressionCaseAssertions = z.infer<
  */
 export type RegressionRun = z.infer<typeof regressionRunSchema>
 /**
- * How one Regression Case went in a run: `passed`, `failed`, `errored` or
- * `no_assertions`, with a score. `output` is null unless the caller is a
+ * How one Regression Case went in a run. `output` is null unless the caller is a
  * signed-in admin or owner.
  */
 export type RegressionResult = z.infer<typeof regressionResultSchema>
 /**
- * What one assertion of a Regression Case decided, and for `llm_judge` which
- * model judged it against which rubric.
+ * What one assertion decided, and for `llm_judge` the model and rubric used.
  */
 export type RegressionAssertionResult = z.infer<
   typeof regressionAssertionResultSchema

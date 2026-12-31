@@ -104,8 +104,8 @@ export type EndUserIdentityExchange = z.infer<
 /** Turns an exchange token into a session. */
 export type CreateEndUserSession = z.infer<typeof createEndUserSessionSchema>
 /**
- * Session access token (`lnu_`), tied to the client's DPoP key, with its nonce
- * and expiry. It is useless without a matching proof.
+ * Session token (`lnu_`) bound to the client's DPoP key; useless without a
+ * matching proof.
  */
 export type EndUserSessionCredential = z.infer<
   typeof endUserSessionCredentialSchema

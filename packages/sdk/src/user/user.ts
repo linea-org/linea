@@ -92,8 +92,8 @@ function nextAttempt(state: SessionAttemptState): SessionAttemptState {
   return { ...state, attempt: state.attempt + 1 }
 }
 
-// Callers that arrive while a refresh runs share it; the request is cancelled only when every
-// one of them has given up.
+// Concurrent callers share a refresh, and its request is cancelled only once
+// all of them give up.
 type RefreshFlight = {
   promise: Promise<LineaUserSession>
   callers: number
@@ -135,10 +135,10 @@ function shouldRetryStatus(
 }
 
 /**
- * The `environmentId` of a {@link LineaUser}, plus optional `baseUrl`
- * (defaults to the hosted API, `https://api.getlinea.app`; pass it explicitly,
- * for example `http://localhost:3000` for a local stack), `fetch`, `crypto` and durable `storage` and `proofKeys` for runtimes without
- * browser defaults.
+ * The `environmentId`, plus an optional `baseUrl` (default
+ * `https://api.getlinea.app`; a local stack is `http://localhost:3000`). A
+ * runtime without browser defaults also passes `fetch`, `crypto`, `storage` and
+ * `proofKeys`.
  */
 export type LineaUserOptions = {
   environmentId: string
@@ -230,13 +230,11 @@ class Session {
   }
 
   /**
-   * Swaps the session for a new one on the same proof key, before the current
-   * one expires.
+   * Swaps the session for a new one on the same proof key before it expires;
+   * overlapping callers share one request.
    *
-   * Callers that overlap share one request. A refused refresh signs the user
-   * out and rejects with a {@link LineaUserSessionError} whose `code` is
-   * `session_expired`: ask them to sign in again. A dropped connection keeps
-   * the session and is not retried.
+   * A refusal signs the user out with `session_expired`, so ask them to sign in
+   * again. A dropped connection keeps the session and is not retried.
    *
    * @throws {LineaUserSessionError} There is no session, or it has expired or
    * been refused a refresh.
@@ -264,11 +262,9 @@ class Events {
 }
 
 /**
- * Client for code that runs as the signed-in end user, in a browser or an app.
- * It holds a DPoP-bound session, never a long-lived secret.
- *
- * Needs Web Crypto and storage; in a Server Component create it in a Client
- * Component instead.
+ * Client for code running as the signed-in end user; it holds a DPoP-bound
+ * session, never a long-lived secret. Needs Web Crypto and storage, so with
+ * Server Components create it in a Client Component.
  *
  * @example
  * const user = new LineaUser({
@@ -351,12 +347,12 @@ export class LineaUser {
     this.events = new Events((options) => this.streamEvents(options))
   }
 
-  // A sign-in needs both stores; failing here keeps it from starting one that cannot finish.
+  // Fail before starting a sign-in that cannot finish.
   private requireDurableStorage(): void {
     if (!this.hasDurableStorage) throw new Error(noDurableStorage)
   }
 
-  // Everything runs under the caller's deadline, key generation and the storage write included.
+  // Key generation and the storage write run under the caller's deadline too.
   private async beginAuthorization(
     input: StartSessionAuthorization,
     signal: AbortSignal | undefined
@@ -472,9 +468,8 @@ export class LineaUser {
         proofKeyId: proofKey.id,
         publicJwk: proofKey.publicJwk,
       }
-      // The call may already have been reported as cancelled while the body was still arriving;
-      // checked inside the queued change so a late finish can neither sign the user in nor
-      // overwrite a newer sign-in.
+      // The call may already be reported cancelled; checking inside the queued
+      // change stops a late finish signing in or overwriting a newer sign-in.
       await this.mutateState(async () => {
         throwIfCancelled(signal)
         await this.saveState({ authorization: undefined, session })
@@ -538,8 +533,8 @@ export class LineaUser {
     return flight
   }
 
-  // One request, never repeated: the server replaces the token on success, so sending it again
-  // could only be refused. The sign-in is cleared by the refusal, not retried.
+  // Never repeated: success replaces the token, so a second request would be
+  // refused. A refusal clears the sign-in.
   private async refreshOnce(signal: AbortSignal): Promise<LineaUserSession> {
     const sent = await this.requireSession()
     let refreshed: { credential: EndUserSessionCredential; nonce: string }
@@ -580,8 +575,8 @@ export class LineaUser {
     return this.saveRefreshed(sent.proofKeyId, refreshed)
   }
 
-  // Not abandoned when the callers have: by now the server has replaced the token, so the old
-  // one is of no use. It only refuses to bring back a session that was ended in the meantime.
+  // Saved even if every caller gave up, as the server already replaced the
+  // token; it never restores a session ended meanwhile.
   private async saveRefreshed(
     proofKeyId: string,
     refreshed: { credential: EndUserSessionCredential; nonce: string }
@@ -622,8 +617,8 @@ export class LineaUser {
           if (!response.ok)
             throw await parseErrorResponse(response, response.url)
         } finally {
-          // The call is raced against its deadline, so a slow cleanup finishes after the call
-          // has been reported as over; the session is still removed.
+          // A slow cleanup finishes after the call is reported over, and still
+          // removes the session.
           await this.clearSession(session.proofKeyId)
         }
       }

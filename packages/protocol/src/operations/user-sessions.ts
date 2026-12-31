@@ -14,14 +14,7 @@ import type { OperationDefinition } from "./operation"
 const emptySchema = z.strictObject({})
 const originHeadersSchema = z.strictObject({ origin: z.url().optional() })
 
-/**
- * Begins the OIDC sign-in, with PKCE, that leads to an end-user session.
- *
- * `POST /v1/user-sessions/authorization`
- *
- * Needs no credential. In the SDK: `session.startAuthorization` on
- * `LineaUser`.
- */
+/** Begins the OIDC sign-in, with PKCE, that leads to an end-user session. */
 export const startEndUserAuthorizationOperation = {
   operationId: "startEndUserAuthorization",
   method: "POST",
@@ -43,14 +36,7 @@ export const startEndUserAuthorizationOperation = {
   ],
 } as const satisfies OperationDefinition
 
-/**
- * Trades the sign-in code and PKCE verifier for a one-time exchange token.
- *
- * `POST /v1/user-sessions/exchange`
- *
- * Needs no credential. In the SDK: `session.completeAuthorization` on
- * `LineaUser`.
- */
+/** Trades the sign-in code and PKCE verifier for a one-time exchange token. */
 export const exchangeEndUserAuthorizationOperation = {
   operationId: "exchangeEndUserAuthorization",
   method: "POST",
@@ -72,14 +58,7 @@ export const exchangeEndUserAuthorizationOperation = {
   ],
 } as const satisfies OperationDefinition
 
-/**
- * Turns an exchange token into a session bound to the client's DPoP key.
- *
- * `POST /v1/user-sessions`
- *
- * Needs no credential. In the SDK: `session.completeAuthorization` on
- * `LineaUser`.
- */
+/** Turns an exchange token into a session bound to the client's DPoP key. */
 export const createEndUserSessionOperation = {
   operationId: "createEndUserSession",
   method: "POST",
@@ -102,15 +81,8 @@ export const createEndUserSessionOperation = {
 } as const satisfies OperationDefinition
 
 /**
- * Swaps the current session for a new one on the same DPoP key.
- *
- * `POST /v1/user-sessions/current/refresh`
- *
- * Needs an end-user session that has not expired. The response is a new
- * credential, like {@link createEndUserSessionOperation}'s; the old token
- * stops working. A session cannot be refreshed forever: when the server
- * refuses, the user signs in again. In the SDK: `session.refresh` on
- * `LineaUser`.
+ * Swaps the current session for a new one on the same DPoP key, and the old
+ * token stops working. When the server refuses, the user must sign in again.
  */
 export const refreshEndUserSessionOperation = {
   operationId: "refreshEndUserSession",
@@ -137,13 +109,7 @@ export const refreshEndUserSessionOperation = {
   ],
 } as const satisfies OperationDefinition
 
-/**
- * Signs the end user out by revoking the current session.
- *
- * `DELETE /v1/user-sessions/current`
- *
- * Needs an end-user session. In the SDK: `session.revoke` on `LineaUser`.
- */
+/** Signs the end user out by revoking the current session. */
 export const revokeEndUserSessionOperation = {
   operationId: "revokeEndUserSession",
   method: "DELETE",

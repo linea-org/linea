@@ -1,8 +1,7 @@
 import ts from "@typescript/typescript6"
 
-// typescript-eslint refuses TypeScript 7.0, and this check only needs a program.
-// The parser is the TypeScript 6 API, kept off the `typescript` package name so
-// the rest of the repo can depend on TypeScript 7 directly.
+// typescript-eslint refuses TypeScript 7.0, so this parses with the TypeScript
+// 6 API, kept off the `typescript` package name.
 
 type ParserOptions = {
   tsconfigRootDir?: string

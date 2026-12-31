@@ -56,9 +56,8 @@ export type ExternalSubjectMetadata = z.infer<
   typeof externalSubjectMetadataSchema
 >
 /**
- * Registers a user by the `issuerSubject` your identity provider issues for
- * them, with optional metadata. Provisioning the same subject again returns
- * the existing record.
+ * Registers a user by your identity provider's `issuerSubject`. Provisioning it
+ * again returns the same record.
  */
 export type ProvisionExternalSubject = z.input<
   typeof provisionExternalSubjectSchema

@@ -2,9 +2,10 @@ export const retryableStatuses = new Set([429, 502, 503, 504])
 export const maximumAttempts = 3
 const maximumRetryDelay = 30_000
 
-/** `Retry-After` is honoured exactly, because the server chose it. The computed backoff is
- * spread over [base/2, base] so clients that failed together do not retry together, while still
- * waiting at least half the intended time. */
+/**
+ * `Retry-After` is honoured exactly. The computed backoff is spread over
+ * [base/2, base] so clients do not retry together.
+ */
 export function retryDelay(
   retryAfter: string | null | undefined,
   attempt: number

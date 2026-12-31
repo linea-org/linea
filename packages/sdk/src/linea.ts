@@ -21,11 +21,8 @@ export type LineaOptions = ServerOnlyOptions & {
 }
 
 /**
- * Client for managing Workflows, Executions, Signals and Regression Cases with
- * a workspace API key.
- *
- * Server-only: the key grants its scopes across the whole workspace, so never
- * ship it to a browser or device. Create keys in Settings, API keys.
+ * Client for Workflows, Executions, Signals and Regression Cases. Server-only:
+ * the key reaches the whole workspace, so never ship it to a browser or device.
  *
  * @example
  * const linea = new Linea({

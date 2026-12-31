@@ -20,13 +20,13 @@ export const publicErrorResponseSchema = z.strictObject({
 })
 
 /**
- * One field of a request that failed validation. `path` reads like
- * `input.items[0].name` and is empty when the whole body or query is at fault.
+ * One field that failed validation. `path` reads like `input.items[0].name` and
+ * is empty for the whole body or query.
  */
 export type PublicIssue = z.infer<typeof publicIssueSchema>
 /**
- * The `code` and developer-facing `message` of one failed call, with the fields
- * at fault in `issues` when the API can name them.
+ * The `code` and developer-facing `message` of a failed call, with `issues` when
+ * the API can name the fields.
  */
 export type PublicError = z.infer<typeof publicErrorSchema>
 /** JSON body of every non-2xx response, `{ error: { code, message, issues? } }`. */

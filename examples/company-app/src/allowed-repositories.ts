@@ -3,7 +3,10 @@ import { HttpError } from "./http-error.ts"
 const segment = "(?!\\.{1,2}(?:/|$))[A-Za-z0-9_.-]+"
 const repositoryPattern = new RegExp(`^${segment}/${segment}$`)
 
-/** Parses `owner/name,owner/name`; visitors can only target these, because the Agent runs with your GitHub Connection. */
+/**
+ * Parses `owner/name,owner/name`. Visitors can only target these, as the Agent
+ * uses your GitHub Connection.
+ */
 export function parseAllowedRepositories(list: string): ReadonlySet<string> {
   const repositories = list
     .split(",")

@@ -33,8 +33,10 @@ export class Executions {
     })
   }
 
-  /** Newest first unless `sort` is given. The next `cursor` is the page's `nextCursor`, valid only
-   * with the same `sort`; restart from the first page when a page reports `changed`. */
+  /**
+   * Newest first unless `sort` is given. Pass `nextCursor` as `cursor` with the
+   * same `sort`, and restart when a page reports `changed`.
+   */
   list(
     params: ListWorkspaceExecutionsQuery = {},
     options: RequestOptions = {}
@@ -50,9 +52,10 @@ export class Executions {
     })
   }
 
-  /** Starts a Workflow: the version published to the dev Environment unless `environment` says
-   * otherwise. Production starts need an Environment key and `LineaEnvironment`, and so does
-   * starting an Agent, with `LineaEnvironment.agents.start`. */
+  /**
+   * Starts the Workflow version published to dev unless `environment` says
+   * otherwise. Production runs and Agents need `LineaEnvironment`.
+   */
   start(
     workflowId: string,
     input: StartWorkspaceExecution = {},
@@ -97,8 +100,8 @@ export class Executions {
   }
 
   /**
-   * Polls until the Execution succeeds, fails or is cancelled, then returns
-   * its detail. A paused Execution keeps waiting.
+   * Polls until the Execution finishes, then returns its detail; a paused one
+   * keeps waiting.
    *
    * @throws {LineaTimeoutError} The Execution is still running after
    * `timeoutMs`; the default is five minutes.

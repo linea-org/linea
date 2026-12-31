@@ -78,8 +78,7 @@ export const connectorAccessPolicySchema = z.strictObject({
 })
 
 /**
- * Limits what Executions may do through each provider's Connection: action
- * families, allowed repositories and a maximum scope set. One entry per
- * provider.
+ * Limits what Executions may do through each provider's Connection, one entry
+ * per provider.
  */
 export type ConnectorAccessPolicy = z.infer<typeof connectorAccessPolicySchema>

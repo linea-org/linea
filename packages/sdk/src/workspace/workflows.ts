@@ -60,9 +60,11 @@ export class Workflows {
     })
   }
 
-  /** Saves the unpublished working copy the builder opens, which may be incomplete; runs keep
-   * using the published version. Pass `expectedDraftUpdatedAt` to be refused instead of
-   * overwriting a draft someone saved since you read it. */
+  /**
+   * Saves the builder's unpublished draft, which may be incomplete; runs keep
+   * the published version. `expectedDraftUpdatedAt` refuses to overwrite a newer
+   * draft.
+   */
   replaceDraft(
     workflowId: string,
     graph: Record<string, unknown>,

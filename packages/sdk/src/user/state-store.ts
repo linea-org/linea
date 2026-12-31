@@ -26,9 +26,8 @@ export interface UserStateStore {
 }
 
 /**
- * The small async key-value store {@link LineaUser} saves its session in.
- * Implement `getItem`, `setItem` and `removeItem` over your platform's
- * storage.
+ * The async store {@link LineaUser} saves its session in. Implement it over your
+ * platform's storage.
  */
 export interface LineaUserStorage {
   getItem(key: string): Promise<string | null>
@@ -93,8 +92,8 @@ function parseStoredUserState(value: unknown): StoredUserState | undefined {
   return { authorization, session }
 }
 
-// Without IndexedDB or injected storage the runtime has nowhere to keep one user's state apart
-// from another's, so the client refuses to hold any rather than share a slot between callers.
+// Without IndexedDB or injected storage there is nowhere to keep one user's
+// state apart, so refuse rather than share a slot between callers.
 class UnavailableUserStateStore implements UserStateStore {
   async load(): Promise<StoredUserState> {
     throw new Error(noDurableStorage)

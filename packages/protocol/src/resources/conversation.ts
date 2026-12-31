@@ -93,31 +93,26 @@ export const messageSchema = z.strictObject({
 })
 
 /**
- * Opens a Conversation from your backend. Names the Workflow and the External
- * Subject, with an optional thread key, title and metadata.
+ * Opens a Conversation from your backend, for a Workflow and an External
+ * Subject.
  */
 export type CreateEnvironmentConversation = z.input<
   typeof createEnvironmentConversationSchema
 >
-/**
- * Opens a Conversation as the signed-in end user. Names only the Workflow; the
- * subject is the user.
- */
+/** Opens a Conversation as the signed-in end user, who is its subject. */
 export type CreateEndUserConversation = z.input<
   typeof createEndUserConversationSchema
 >
 /**
- * A thread between one External Subject and one Workflow that holds Messages
- * and Executions. `externalThreadKey` links it to a thread in your own system.
+ * A thread between an External Subject and a Workflow. `externalThreadKey` links
+ * it to a thread in your system.
  */
 export type Conversation = z.infer<typeof conversationSchema>
 /** The text of a new Message, up to 16 KiB. */
 export type CreateMessage = z.infer<typeof createMessageSchema>
 /**
- * One turn in a Conversation, from the `user` or the `assistant`. Sort by
- * `sequence`, not by time. `executionId` is the Execution a `user` Message
- * started, or the one that wrote an `assistant` Message, whose
- * `respondsToMessageId` is the Message it answers. It is `null` only on a
- * Message stored before sending one started a run.
+ * One turn in a Conversation; order by `sequence`, not time. `executionId` is the
+ * Execution a `user` Message started or that wrote an `assistant` one, and is
+ * `null` only on a Message stored before sending one started a run.
  */
 export type Message = z.infer<typeof messageSchema>

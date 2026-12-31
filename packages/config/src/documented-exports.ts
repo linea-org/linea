@@ -2,8 +2,8 @@ import type { Rule } from "eslint"
 // TypeScript 7 ships no compiler API. Symbol and checker access stays on the 6.0 API.
 import ts from "@typescript/typescript6"
 
-// A comment has to say something the name does not. A linter cannot judge that, so this checks
-// the two cheap ways to fail: a one-or-two word comment, and a comment that is the name again.
+// A linter cannot judge whether a comment adds information, so this catches
+// only the cheap failures.
 const minimumWords = 4
 
 // Openers that restate the declaration instead of saying what the thing is for.
@@ -107,10 +107,8 @@ function isWorkspaceDeclaration(
 }
 
 /**
- * Requires a doc comment on everything an entry point exports, however the entry point gets it
- * (`export *`, `export { x } from`, or a declaration in the file). Apply it to the files that
- * `package.json` `exports` publishes; the comment is looked up where the symbol is declared, so
- * a re-export is covered by the comment next to its declaration.
+ * Requires a doc comment on every export of the published entry files, looked
+ * up where the symbol is declared, so re-exports are covered.
  */
 export const documentedPublicExports: Rule.RuleModule = {
   meta: {

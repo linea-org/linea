@@ -1,4 +1,5 @@
-// Shared by the browser examples: `build` writes a static site to dist/, `start` serves it with esbuild's own dev server (rebuilt on every request).
+// Shared by the browser examples. `build` writes a static site to dist/; `start`
+// serves it with esbuild, rebuilding on every request.
 import { execFileSync } from "node:child_process"
 import { copyFileSync, existsSync, readFileSync } from "node:fs"
 import { createRequire } from "node:module"
@@ -44,7 +45,8 @@ if (command === "start" && !environmentId) {
   process.exit(1)
 }
 
-// In this repository the SDK packages are linked from source and must be built before the example can import them. `pnpm build` already does this, so only `start` does it itself; a packed copy (the pack test) has no workspace and installs built tarballs.
+// Only `start` builds the linked SDK packages, as `pnpm build` already does; a
+// packed copy installs tarballs instead.
 const workspaceRoot = join(import.meta.dirname, "..")
 if (
   command === "start" &&
@@ -78,8 +80,8 @@ const entryPoint = ["src/main.tsx", "src/main.ts"].find((file) =>
 if (!entryPoint)
   throw new Error(`${example} has no src/main.ts or src/main.tsx`)
 
-// CopilotKit's A2UI package is written for zod 3 and crashes on load without its API, which this
-// repository's zod override moves to `zod/v3`. An install without the override has that path too.
+// CopilotKit's A2UI package needs zod 3's API, served by `zod/v3` with or
+// without this repository's zod override.
 const zodThreeForA2ui = {
   name: "zod-3-for-a2ui",
   setup({ onResolve, resolve }) {

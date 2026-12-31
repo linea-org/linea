@@ -43,8 +43,8 @@ export type {
 }
 
 /**
- * How a run started on the fake ends. A `paused` run waits for
- * `approve` or `reject`; `output` is what it returns once approved.
+ * How a run started on the fake ends. A `paused` one waits for `approve` or
+ * `reject`, and returns `output` once approved.
  */
 export type FakeOutcome =
   | { status: "succeeded"; output?: JsonValue }
@@ -172,14 +172,13 @@ function notFound(): never {
 const now = () => new Date().toISOString()
 
 /**
- * Makes an in-memory Environment for tests: no server, network or key.
+ * Makes an in-memory Environment for tests, with no server, network or key.
+ * Requests are checked against the protocol schemas, so ids must be UUIDs and a
+ * subject provisioned first. Any Workflow or Agent id is accepted, and there
+ * are no Connections or webhook endpoints.
  *
- * Request input and responses are checked against the protocol schemas the real
- * client uses, so ids must be UUIDs and a subject must be provisioned before
- * it starts a run. Any Workflow or Agent id is accepted. A run with a
- * `conversationId` and an `input.prompt` adds that prompt to the Conversation's
- * Messages, and its `output` as the reply when that is a string. There are no
- * Connections or webhook endpoints, so audit events and deliveries are empty.
+ * A run with `conversationId` and `input.prompt` adds the prompt to the
+ * Conversation, and a string `output` as the reply.
  *
  * @example
  * const fake = createFakeEnvironment({

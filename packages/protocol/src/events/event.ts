@@ -16,9 +16,5 @@ export const eventTypes = [
 /** Validates an {@link EventType}. */
 export const eventTypeSchema = z.enum(eventTypes)
 
-/**
- * Name of an event, such as `execution.completed` or
- * `approval_request.created`. The event stream and webhooks use the same
- * names.
- */
+/** Name of an event, used by both the event stream and webhooks. */
 export type EventType = z.infer<typeof eventTypeSchema>

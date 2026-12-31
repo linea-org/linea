@@ -73,9 +73,11 @@ export async function fetchResponse(
   }
 }
 
-/** Runs a call under the caller's `signal` and `timeoutMs`. A caller abort rejects with the
- * signal's own reason; the deadline rejects with a `LineaUserNetworkError` whose cause is a
- * `TimeoutError`. Whatever the call threw once interrupted is replaced by that outcome. */
+/**
+ * Runs a call under the caller's `signal` and `timeoutMs`. A caller abort rejects
+ * with the signal's own reason, the deadline with a `LineaUserNetworkError`
+ * whose cause is a `TimeoutError`.
+ */
 export function withUserRequestControl<T>(
   options: RequestOptions | undefined,
   endpoint: string,
@@ -83,8 +85,8 @@ export function withUserRequestControl<T>(
 ): Promise<T> {
   return withRequestControl(options, async (control) => {
     try {
-      // The whole operation is raced, not just fetch: signing a proof, a stalled body or a
-      // fetch that ignores its signal must not hold the call past the deadline.
+      // Race the whole operation, so signing, a stalled body or a fetch that
+      // ignores its signal cannot pass the deadline.
       return await abortable(run(control.signal), control.signal)
     } catch (error) {
       throwIfInterrupted(

@@ -52,11 +52,7 @@ export const connectionAuthorizationStatusSchema = z.enum([
   "expired",
 ])
 
-/**
- * Validates why an authorization attempt failed: `consent_denied`,
- * `scope_mismatch`, `account_not_accepted`, `expired`, `provider_error`,
- * `configuration_error` or `unknown`.
- */
+/** Validates why an authorization attempt failed, such as `consent_denied`. */
 export const connectionAuthorizationFailureReasonSchema = z.enum([
   "consent_denied",
   "scope_mismatch",
@@ -179,10 +175,7 @@ export const connectionUseSchema = z.strictObject({
 /** Validates a {@link ListConnectionUsesQuery}. */
 export const listConnectionUsesQuerySchema = paginationQuerySchema
 
-/**
- * Starts a provider sign-in: the `provider` and the `scopes` to request.
- * Scopes are de-duplicated and sorted.
- */
+/** Starts a provider sign-in. `scopes` are de-duplicated and sorted. */
 export type StartConnectionAuthorization = z.infer<
   typeof startConnectionAuthorizationSchema
 >
@@ -198,9 +191,8 @@ export type ConnectionAuthorizationFailureReason = z.infer<
   typeof connectionAuthorizationFailureReasonSchema
 >
 /**
- * One provider sign-in attempt. Poll it until `status` leaves `pending`; on
- * success `connectionId` names the new Connection, and on failure
- * `failureReason` says why.
+ * One provider sign-in attempt. Poll until `status` leaves `pending`, then read
+ * `connectionId` or `failureReason`.
  */
 export type ConnectionAuthorization = z.infer<
   typeof connectionAuthorizationSchema
@@ -220,8 +212,8 @@ export type ConnectionOAuthCallback = z.infer<
   typeof connectionOAuthCallbackSchema
 >
 /**
- * A link between an owner and an external provider account. It never exposes
- * the credential; check `status` and `scopes` before relying on it.
+ * A link to an external provider account that never exposes the credential.
+ * Check `status` and `scopes` before use.
  */
 export type Connection = z.infer<typeof connectionSchema>
 /** One page of Connections, with `nextCursor` when more follow. */

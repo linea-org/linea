@@ -52,8 +52,8 @@ function reply(message: Message): BaseEvent[] {
 }
 
 /**
- * Stands in for your Copilot backend, in the browser and with no model: it
- * answers a chat turn by calling the tool the Linea adapter renders.
+ * Stands in for your Copilot backend, with no model: it calls the tool the
+ * Linea adapter renders.
  */
 export class ApprovalAgent extends AbstractAgent {
   run({ threadId, runId, messages }: RunAgentInput): Observable<BaseEvent> {

@@ -5,18 +5,15 @@ import type { LineaUser } from "@linealabs/sdk/user"
 
 const LineaUserContext = createContext<LineaUser | undefined>(undefined)
 
-/**
- * The {@link LineaUser} `client` to share and the `children` that use the
- * Linea hooks.
- */
+/** The `client` to share with the Linea hooks below. */
 export type LineaUserProviderProps = {
   client: LineaUser
   children: ReactNode
 }
 
 /**
- * Shares one {@link LineaUser} with every Linea hook and component below it.
- * Mount it once, near the root of a Client Component.
+ * Shares one {@link LineaUser} with every Linea hook and component below. Mount
+ * it once, near the root of a Client Component.
  *
  * @example
  * const client = new LineaUser({
@@ -44,8 +41,8 @@ export function LineaUserProvider({
 }
 
 /**
- * Returns the {@link LineaUser} from the nearest provider, for calls the other
- * hooks do not cover.
+ * Returns the provider's {@link LineaUser}, for calls the other hooks do not
+ * cover.
  *
  * @throws {Error} It is used outside a {@link LineaUserProvider}.
  */

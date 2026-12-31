@@ -2,10 +2,9 @@ import type { PublicErrorCode, PublicIssue } from "@linealabs/protocol/errors"
 import { withIssueSummary } from "./issue-summary.js"
 
 /**
- * The base of every error the SDK throws on purpose, from both the workspace/environment classes
- * and the End User classes: `catch (error) { if (error instanceof LineaError) ... }` handles
- * either. Metadata that does not apply is `undefined`; subclasses narrow its types.
- * Argument and environment mistakes (a malformed key, a missing runtime) throw plain `Error`.
+ * The base of every error the SDK throws on purpose; metadata that does not
+ * apply is `undefined`. Argument and environment mistakes, such as a malformed
+ * key, throw plain `Error`.
  */
 export class LineaError extends Error {
   declare readonly code: string | undefined
@@ -19,12 +18,9 @@ export class LineaError extends Error {
 }
 
 /**
- * Thrown for any non-2xx HTTP response from the platform API, with the `code`
- * and `message` the API sent.
- *
- * An answer that is not the API's own, as from a proxy, has no `code`, and its
- * `message` is the HTTP status text. `body` is the best-effort parsed payload;
- * treat it as `unknown`.
+ * Thrown for any non-2xx response. An answer that is not the API's own, as from
+ * a proxy, has no `code`, and `body` is a best-effort payload, so treat it as
+ * `unknown`.
  */
 export class LineaApiError extends LineaError {
   override readonly status: number
@@ -59,16 +55,17 @@ export class LineaApiError extends LineaError {
   }
 }
 
-/** The cause stays on `cause`; its text is left out of the message because messages are logged. */
+/** The cause's text is left out because messages are logged. */
 export function networkErrorMessage(endpoint: string, cause: unknown): string {
   const suffix = cause instanceof Error && cause.name ? ` (${cause.name})` : ""
   return `Network error calling ${endpoint}${suffix}`
 }
 
-/** Thrown when a request never reached the server (DNS failure, connection refused, the
- * `timeoutMs` deadline) — distinct from `LineaApiError`, which means the server responded, just
- * with an error status. When the deadline ended the call, `cause.name` is `TimeoutError`. A call
- * ended by the caller's `signal` does not throw this; it rejects with the signal's own reason. */
+/**
+ * Thrown when no response arrived, including at the `timeoutMs` deadline
+ * (`cause.name` is `TimeoutError`). A call ended by the caller's `signal` rejects
+ * with the signal's reason instead.
+ */
 export class LineaNetworkError extends LineaError {
   override readonly endpoint: string
   override readonly cause: unknown
@@ -82,12 +79,9 @@ export class LineaNetworkError extends LineaError {
 }
 
 /**
- * A response arrived but did not match the protocol schema, as after a version
- * mismatch.
- *
- * `cause` holds the validation failure, and the message names the first field
- * that failed. Retrying the same call will not help;
- * update the SDK.
+ * A response did not match the protocol schema, as after a version mismatch;
+ * `cause` holds the validation failure. Retrying will not help, so update the
+ * SDK.
  */
 export class LineaProtocolError extends LineaError {
   override readonly endpoint: string

@@ -13,9 +13,8 @@ import {
 export type { EventType, WebhookEnvelope }
 
 /**
- * The raw `body` bytes, the event id, timestamp and signature from the
- * request, the current and previous secrets, and the clock and tolerance to
- * check them against.
+ * What {@link verifyWebhookSignature} checks: the raw body, signature headers,
+ * secrets and clock.
  */
 export type VerifyWebhookOptions = {
   body: Uint8Array
@@ -34,8 +33,8 @@ export type WebhookSignatureVerification =
   { valid: true; secret: "current" | "previous" } | { valid: false }
 
 /**
- * A webhook that passed verification. `envelope` is null for an event type
- * this SDK version does not know; accept it and do nothing.
+ * A verified webhook. `envelope` is null for an unknown event type, which you
+ * accept and ignore.
  */
 export type VerifiedWebhook = {
   valid: true
@@ -87,7 +86,7 @@ function matches(
 
 /**
  * Checks a webhook's HMAC-SHA256 signature and timestamp, trying the previous
- * secret while a rotation is in progress.
+ * secret during a rotation.
  *
  * @throws {Error} `timestampToleranceSeconds` is not an integer from 1 to 300.
  */
@@ -134,10 +133,8 @@ export function verifyWebhookSignature(
 }
 
 /**
- * Verifies a webhook and parses its body, in one call, for use in a webhook
- * endpoint.
- *
- * Pass the raw bytes: a re-serialised body no longer matches the signature.
+ * Verifies a webhook and parses its body. Pass the raw bytes: a re-serialised
+ * body no longer matches the signature.
  *
  * @throws {Error} `timestampToleranceSeconds` is not an integer from 1 to 300.
  *
@@ -214,10 +211,8 @@ function headerValue(
 }
 
 /**
- * {@link verifyWebhook} for a whole request: reads the signature headers and
- * the raw body itself. It consumes the body of a `Request`.
- *
- * A missing header makes the result invalid.
+ * {@link verifyWebhook} for a whole request. It consumes a `Request` body, and a
+ * missing header makes the result invalid.
  *
  * @throws {Error} `secret` is empty, the `Request` body was already read, or
  * `timestampToleranceSeconds` is not an integer from 1 to 300.
@@ -267,12 +262,9 @@ export type WebhookHandlers = {
 }
 
 /**
- * Calls the handler for a verified event's type and waits for it. An event with
- * no handler does nothing, and so does the null `envelope` of a type this
- * version of the SDK does not know.
- *
- * What a handler throws is thrown on, so your endpoint answers with an error and
- * Linea retries the delivery.
+ * Calls and awaits the handler for a verified event's type; no handler, or a
+ * null `envelope`, does nothing. A handler's error is rethrown, so your endpoint
+ * fails and Linea retries.
  *
  * @example
  * import {
@@ -306,8 +298,7 @@ export type SignedWebhook = {
 }
 
 /**
- * Signs an event the way Linea does, to test a webhook endpoint without one
- * being registered.
+ * Signs an event as Linea does, to test an endpoint without registering one.
  *
  * @throws {Error} `secret` is empty or `event` is not a valid
  * {@link WebhookEnvelope}.
