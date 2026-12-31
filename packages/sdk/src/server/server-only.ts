@@ -1,9 +1,6 @@
 /** Options every server-only client accepts. */
 export type ServerOnlyOptions = {
-  /**
-   * Server clients hold a long-lived credential and refuse to run in a browser;
-   * set this only for a local tool or test.
-   */
+  /** Server clients hold a long-lived credential and refuse to run in a browser; set this only for a local tool or test. */
   dangerouslyAllowBrowser?: boolean
   /** Sends every request instead of the global `fetch`, for a proxy, tracing or a test. */
   fetch?: typeof fetch

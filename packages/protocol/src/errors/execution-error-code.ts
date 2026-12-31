@@ -19,10 +19,7 @@ export const executionErrorCodes = [
 
 const knownCodes: ReadonlySet<string> = new Set(executionErrorCodes)
 
-/**
- * Why an Execution failed. Branch on it, never on the message, and treat a code
- * you do not know as `execution_failed`.
- */
+/** Why an Execution failed. Branch on it, never on the message, and treat a code you do not know as `execution_failed`. */
 export type ExecutionErrorCode = (typeof executionErrorCodes)[number]
 
 /** Whether this version of the SDK knows the Execution's `error.code`. */

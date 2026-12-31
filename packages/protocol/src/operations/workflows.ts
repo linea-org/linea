@@ -44,7 +44,7 @@ const createVersionBodySchema = z.strictObject({
   workflowContractRevisionId: z.uuid().optional(),
 })
 
-/** Lists the Workflows of the workspace. */
+/** Lists the Workflows of the workspace. Needs a workspace API key with the `workflows:read` scope. */
 export const listWorkflowsOperation = {
   operationId: "listWorkflows",
   method: "GET",
@@ -62,9 +62,7 @@ export const listWorkflowsOperation = {
   errors: builderErrors,
 } as const satisfies OperationDefinition
 
-/**
- * Creates a Workflow in an Application, optionally with a first draft graph.
- */
+/** Creates a Workflow in an Application, optionally with a first draft graph. Needs a workspace API key with the `workflows:write` scope. */
 export const createWorkflowOperation = {
   operationId: "createWorkflow",
   method: "POST",
@@ -82,7 +80,7 @@ export const createWorkflowOperation = {
   errors: builderErrors,
 } as const satisfies OperationDefinition
 
-/** Returns one Workflow with its draft. */
+/** Returns one Workflow with its draft. Needs a workspace API key with the `workflows:read` scope. */
 export const getWorkflowOperation = {
   operationId: "getWorkflow",
   method: "GET",
@@ -100,7 +98,7 @@ export const getWorkflowOperation = {
   errors: builderErrors,
 } as const satisfies OperationDefinition
 
-/** Renames, describes, archives or restores a Workflow. */
+/** Renames, describes, archives or restores a Workflow. Needs a workspace API key with the `workflows:write` scope. */
 export const updateWorkflowOperation = {
   operationId: "updateWorkflow",
   method: "PATCH",
@@ -119,8 +117,8 @@ export const updateWorkflowOperation = {
 } as const satisfies OperationDefinition
 
 /**
- * Replaces a Workflow's unpublished draft graph. With `expectedDraftUpdatedAt`,
- * a draft saved since is left alone and the call answers 409.
+ * Replaces a Workflow's unpublished draft graph. With `expectedDraftUpdatedAt` (`null` for no draft yet), a draft saved since is left alone and the call answers 409.
+ * Needs a workspace API key with the `workflows:write` scope.
  */
 export const replaceWorkflowDraftOperation = {
   operationId: "replaceWorkflowDraft",
@@ -139,7 +137,7 @@ export const replaceWorkflowDraftOperation = {
   errors: builderErrors,
 } as const satisfies OperationDefinition
 
-/** Saves a graph as a new immutable Workflow version. */
+/** Saves a graph as a new immutable Workflow version. Needs a workspace API key with the `workflows:write` scope. */
 export const createWorkflowVersionOperation = {
   operationId: "createWorkflowVersion",
   method: "POST",
@@ -157,7 +155,7 @@ export const createWorkflowVersionOperation = {
   errors: builderErrors,
 } as const satisfies OperationDefinition
 
-/** Lists the saved versions of a Workflow. */
+/** Lists the saved versions of a Workflow. Needs a workspace API key with the `workflows:read` scope. */
 export const listWorkflowVersionsOperation = {
   operationId: "listWorkflowVersions",
   method: "GET",
@@ -175,7 +173,7 @@ export const listWorkflowVersionsOperation = {
   errors: builderErrors,
 } as const satisfies OperationDefinition
 
-/** Returns one saved version of a Workflow. */
+/** Returns one saved version of a Workflow. Needs a workspace API key with the `workflows:read` scope. */
 export const getWorkflowVersionOperation = {
   operationId: "getWorkflowVersion",
   method: "GET",

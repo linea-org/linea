@@ -14,8 +14,5 @@ export const eventEnvelopeSchema = z.strictObject({
   data: z.record(z.string(), jsonValueSchema),
 })
 
-/**
- * One event from the end-user event stream. Check `type` before you read
- * `data`.
- */
+/** One event from the end-user event stream. Check `type` before you read `data`. */
 export type EventEnvelope = z.infer<typeof eventEnvelopeSchema>

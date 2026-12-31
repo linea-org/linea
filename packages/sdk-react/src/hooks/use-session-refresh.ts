@@ -12,9 +12,8 @@ function remainingMs(expiresAt: string): number {
 }
 
 /**
- * Refreshes the session once in its last minute; `onRefused` reports a refusal,
- * which has ended it. The client announces no sign-in, so call the returned
- * function where the hook already does work.
+ * Refreshes the session once in its last minute; `onRefused` reports a refusal, which has ended it.
+ * The client announces no sign-in, so call the returned function where the hook already does work.
  */
 export function useSessionRefresh(
   client: LineaUser,

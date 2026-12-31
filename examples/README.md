@@ -33,8 +33,7 @@ dependency):
 
 ```sh
 export LINEA_ENVIRONMENT_ID=...   # the Environment ID, shown in the Linea UI
-# optional: LINEA_API_URL (default: https://api.getlinea.app;
-#           http is accepted for localhost only), PORT (default 4100)
+# optional: LINEA_API_URL (default: https://api.getlinea.app; http is accepted for localhost only), PORT (default 4100)
 pnpm --filter linea-sdk-react-example start
 ```
 

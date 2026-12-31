@@ -3,8 +3,7 @@ import { LineaError, networkErrorMessage } from "../http/errors.js"
 import { withIssueSummary } from "../http/issue-summary.js"
 
 /**
- * The API rejected an end-user call. Branch on `code`; `status` and
- * `retryAfter` come from the response.
+ * The API rejected an end-user call. Branch on `code`; `status` and `retryAfter` come from the response.
  *
  * @see {@link LineaUserSessionError}
  */
@@ -34,10 +33,7 @@ export class LineaUserApiError extends LineaError {
   }
 }
 
-/**
- * No response arrived, including at the `timeoutMs` deadline (`cause.name` is
- * `TimeoutError`). A caller's `signal` rejects with its own reason instead.
- */
+/** No response arrived, including at the `timeoutMs` deadline (`cause.name` is `TimeoutError`). A caller's `signal` rejects with its own reason instead. */
 export class LineaUserNetworkError extends LineaError {
   override readonly endpoint: string
   override readonly cause: unknown
@@ -50,10 +46,7 @@ export class LineaUserNetworkError extends LineaError {
   }
 }
 
-/**
- * A response did not match the protocol schema; `cause` holds the validation
- * failure.
- */
+/** A response did not match the protocol schema; `cause` holds the validation failure. */
 export class LineaUserProtocolError extends LineaError {
   override readonly endpoint: string
   override readonly cause: unknown
@@ -66,11 +59,7 @@ export class LineaUserProtocolError extends LineaError {
   }
 }
 
-/**
- * No usable end-user session: `session_expired` means sign in again (also after
- * a refused refresh, with the API error as `cause`), `session_unavailable` that
- * none is stored.
- */
+/** No usable end-user session: `session_expired` means sign in again (also after a refused refresh, with the API error as `cause`), `session_unavailable` that none is stored. */
 export class LineaUserSessionError extends LineaError {
   override readonly code: "session_expired" | "session_unavailable"
   override readonly status: number | undefined

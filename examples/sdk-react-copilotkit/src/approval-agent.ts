@@ -51,10 +51,7 @@ function reply(message: Message): BaseEvent[] {
   ] as BaseEvent[]
 }
 
-/**
- * Stands in for your Copilot backend, with no model: it calls the tool the
- * Linea adapter renders.
- */
+/** Stands in for your Copilot backend, with no model: it calls the tool the Linea adapter renders. */
 export class ApprovalAgent extends AbstractAgent {
   run({ threadId, runId, messages }: RunAgentInput): Observable<BaseEvent> {
     const last = messages.at(-1)

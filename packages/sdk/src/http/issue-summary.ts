@@ -92,7 +92,6 @@ export function recordIssueSummary(error: z.ZodError, schema: z.ZodType): void {
   }
 }
 
-/** Adds a previously verified field path, if one is available. */
 export function withIssueSummary(message: string, cause: unknown): string {
   if (typeof cause !== "object" || cause === null) return message
   const summary = summaries.get(cause)

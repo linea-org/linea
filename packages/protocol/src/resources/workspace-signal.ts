@@ -101,37 +101,19 @@ export const signalDetailSchema = signalSummarySchema.extend({
 
 /** Environment a Signal is measured in: `production`, `dev` or `draft`. */
 export type SignalEnvironment = z.infer<typeof signalEnvironmentSchema>
-/**
- * Kind of automatic quality finding, such as `retry_storm`, `cost_jump` or
- * `refusal`.
- */
+/** Kind of automatic quality finding, such as `retry_storm`, `cost_jump` or `refusal`. */
 export type FlagType = z.infer<typeof flagTypeSchema>
 /** State of a Signal: `open`, `resolved` or `regressed`. */
 export type SignalStatus = z.infer<typeof signalStatusSchema>
-/**
- * A recurring quality pattern: Flags of one type grouped under a key and
- * tracked until resolved.
- */
+/** A recurring quality pattern: Flags of one type grouped under a key and tracked until resolved. */
 export type Signal = z.infer<typeof signalSchema>
-/**
- * A {@link Signal} with its status, occurrence count and first and last
- * flagged times.
- */
+/** A {@link Signal} with its status, occurrence count and first and last flagged times. */
 export type SignalSummary = z.infer<typeof signalSummarySchema>
 /** The number of Flags on one day, for drawing a trend. */
 export type SignalTrendPoint = z.infer<typeof signalTrendPointSchema>
-/**
- * One automatic quality finding on an Execution, such as a retry storm or an
- * empty response.
- */
+/** One automatic quality finding on an Execution, such as a retry storm or an empty response. */
 export type Flag = z.infer<typeof flagSchema>
-/**
- * How often a Signal occurs for one model and provider, with its lift over the
- * baseline when a comparison exists.
- */
+/** How often a Signal occurs for one model and provider, with its lift over the baseline when a comparison exists. */
 export type SignalDimension = z.infer<typeof signalDimensionSchema>
-/**
- * A {@link SignalSummary} with its Flags, daily trend and per-model
- * dimensions.
- */
+/** A {@link SignalSummary} with its Flags, daily trend and per-model dimensions. */
 export type SignalDetail = z.infer<typeof signalDetailSchema>

@@ -24,10 +24,7 @@ export const pendingActionIntentSchema = z.strictObject({
 /** Validates a {@link ListPendingActionIntentsQuery}. */
 export const listPendingActionIntentsQuerySchema = paginationQuerySchema
 
-/**
- * A side effect an Execution proposed, held until its Approval Request is
- * decided.
- */
+/** A side effect an Execution proposed, held until its Approval Request is decided. */
 export type PendingActionIntent = z.infer<typeof pendingActionIntentSchema>
 /** Pagination parameters for listing pending Action Intents. */
 export type ListPendingActionIntentsQuery = z.infer<

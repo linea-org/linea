@@ -10,10 +10,7 @@ const eventStreamHeadersSchema = endUserSessionHeadersSchema.extend({
   "last-event-id": eventIdSchema.optional(),
 })
 
-/**
- * Streams the end user's events as server-sent events. Resume with
- * `Last-Event-ID`; an expired position fails with `event_cursor_expired`.
- */
+/** Streams the end user's events as server-sent events. Resume with `Last-Event-ID`; an expired position fails with `event_cursor_expired`. Needs an end-user session. */
 export const streamEndUserEventsOperation = {
   operationId: "streamEndUserEvents",
   method: "GET",

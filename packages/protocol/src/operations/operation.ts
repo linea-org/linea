@@ -24,17 +24,12 @@ export const operationAuthKindSchema = z.enum([
 
 /** Verb of an operation's route. */
 export type HttpMethod = z.infer<typeof httpMethodSchema>
-/**
- * Which API an operation belongs to: `control` for administration, `end_user`
- * for requests made as a signed-in user.
- */
+/** Which API an operation belongs to: `control` for administration, `end_user` for requests made as a signed-in user. */
 export type OperationPlane = z.infer<typeof operationPlaneSchema>
 /** Credential an operation needs. */
 export type OperationAuthKind = z.infer<typeof operationAuthKindSchema>
 
-/**
- * Schemas for the four inputs of an operation: path, query, headers and body.
- */
+/** Schemas for the four inputs of an operation: path, query, headers and body. */
 export type OperationRequestSchemas = {
   readonly path: z.ZodType
   readonly query: z.ZodType
@@ -42,19 +37,14 @@ export type OperationRequestSchemas = {
   readonly body: z.ZodType
 }
 
-/**
- * Success status, body schema and, for streams, content type of an operation.
- */
+/** Success status, body schema and, for streams, content type of an operation. */
 export type OperationResponseSchema = {
   readonly status: number
   readonly contentType?: "text/event-stream"
   readonly body: z.ZodType
 }
 
-/**
- * One API route with its schemas and errors. The OpenAPI file is generated from
- * these.
- */
+/** One API route with its schemas and errors. The OpenAPI file is generated from these. */
 export type OperationDefinition = {
   readonly operationId: string
   readonly method: HttpMethod

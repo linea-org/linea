@@ -23,19 +23,13 @@ const approvalActionParameters = z.object({
   approvalRequestId: z.string(),
 })
 
-/**
- * An {@link ApprovalRequestPresentation} plus `approve` and `reject`, which
- * submit the decision.
- */
+/** An {@link ApprovalRequestPresentation} plus `approve` and `reject`, which submit the decision. */
 export type CopilotKitApprovalPresentation = ApprovalRequestPresentation & {
   approve: (comment?: string) => Promise<ApprovalDecision>
   reject: (comment?: string) => Promise<ApprovalDecision>
 }
 
-/**
- * The {@link ApprovalRequestsOptions} and an optional `render` for the
- * approval UI.
- */
+/** The {@link ApprovalRequestsOptions} and an optional `render` for the approval UI. */
 export type CopilotKitApprovalActionProps = ApprovalRequestsOptions & {
   render?: (presentation: CopilotKitApprovalPresentation) => ReactNode
 }
@@ -90,8 +84,7 @@ function CopilotKitApprovalRequest({
 }
 
 /**
- * Shows a Linea Approval Request in a CopilotKit chat and submits the decision.
- * Mount it inside {@link LineaUserProvider} and CopilotKit.
+ * Shows a Linea Approval Request in a CopilotKit chat and submits the decision. Mount it inside {@link LineaUserProvider} and CopilotKit.
  *
  * @example
  * <CopilotKit runtimeUrl="/api/copilotkit">

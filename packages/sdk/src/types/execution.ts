@@ -11,10 +11,7 @@ export type {
   WorkspaceExecutionWithWorkflow,
 } from "@linealabs/protocol/resources"
 
-/**
- * A newest-first position: `since` for `executions.count`, or the `cursor` of an
- * unsorted `executions.list`. Not part of the public SDK surface.
- */
+/** A newest-first position: `since` for `executions.count`, or the `cursor` of an unsorted `executions.list`. Not part of the public SDK surface. */
 export function nextExecutionsCursor(
   row: Pick<WorkspaceExecutionWithWorkflow, "createdAt" | "id">
 ): string {

@@ -34,10 +34,7 @@ function buildQueryString(
   return serialized ? `?${serialized}` : ""
 }
 
-/**
- * Never retries, since repeating `executions.start` after a 5xx or 429 could run
- * it twice. `ServerTransport` does retry idempotent calls.
- */
+/** Never retries, since repeating `executions.start` after a 5xx or 429 could run it twice. `ServerTransport` does retry idempotent calls. */
 export function request<T>(config: RequestConfig): Promise<T> {
   return withRequestControl(config, (control) => send<T>(config, control))
 }
@@ -67,8 +64,7 @@ async function send<T>(
 
   if (config.idempotencyKey) headers["Idempotency-Key"] = config.idempotencyKey
 
-  // Reading the body is part of the request, so a stream failure there is a
-  // LineaNetworkError too.
+  // Reading the body is part of the request, so a stream failure there is a LineaNetworkError too.
   const fetchImplementation = config.fetch ?? fetch
   let response: Response
   let text: string
@@ -112,8 +108,7 @@ async function send<T>(
     })
   }
 
-  // Every endpoint returns JSON, `/executions/new-count` a bare number, so an
-  // empty 2xx body is an upstream fault.
+  // Every endpoint returns JSON, `/executions/new-count` a bare number, so an empty 2xx body is an upstream fault.
   if (!text) {
     throw new LineaApiError({
       status: response.status,

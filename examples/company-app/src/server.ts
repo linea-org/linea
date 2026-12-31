@@ -116,8 +116,7 @@ async function handle(request: IncomingMessage, response: ServerResponse) {
     json(response, 200, { environmentId, apiUrl })
     return
   }
-  // Browsers send Origin on every POST, so this also blocks the same-site
-  // requests SameSite allows.
+  // Browsers send Origin on every POST, so this also blocks the same-site requests SameSite allows.
   if (request.method === "POST" && request.headers.origin !== publicOrigin)
     throw new HttpError(403, "Cross-origin request refused")
   if (request.method === "POST" && path === "/api/session") {

@@ -7,7 +7,7 @@ import {
 } from "../resources/action-intent"
 import type { OperationDefinition } from "./operation"
 
-/** Lists the side effects waiting on the end user's approval. */
+/** Lists the side effects waiting on the end user's approval. Needs an end-user session. */
 export const listPendingActionIntentsOperation = {
   operationId: "listPendingActionIntents",
   method: "GET",

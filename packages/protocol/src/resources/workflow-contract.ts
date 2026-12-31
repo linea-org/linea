@@ -38,17 +38,11 @@ export const environmentWorkflowBindingSchema = z.strictObject({
 
 /** A JSON Schema document, held as a plain JSON object. */
 export type JsonSchemaDocument = z.infer<typeof jsonSchemaDocumentSchema>
-/**
- * One revision of the input and output JSON Schemas a Workflow promises to
- * honour.
- */
+/** One revision of the input and output JSON Schemas a Workflow promises to honour. */
 export type WorkflowContractRevision = z.infer<
   typeof workflowContractRevisionSchema
 >
-/**
- * Makes a Workflow version, with a contract revision, available in an
- * Environment and sets whether backends and end users may start it.
- */
+/** Makes a Workflow version, with a contract revision, available in an Environment and sets whether backends and end users may start it. */
 export type EnvironmentWorkflowBinding = z.infer<
   typeof environmentWorkflowBindingSchema
 >

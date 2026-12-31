@@ -2,10 +2,7 @@ import { z } from "zod"
 import { conversationIdSchema } from "../shared/identifier"
 import { eventTypeSchema } from "./event"
 
-/**
- * Validates an {@link EventStreamQuery}; a lone `eventType` string counts as a
- * one-item list.
- */
+/** Validates an {@link EventStreamQuery}; a lone `eventType` string counts as a one-item list. */
 export const eventStreamQuerySchema = z.strictObject({
   conversationId: conversationIdSchema.optional(),
   eventType: z

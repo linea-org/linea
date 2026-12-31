@@ -57,36 +57,24 @@ export const endUserSessionCredentialSchema = z.strictObject({
   expiresAt: timestampSchema,
 })
 
-/**
- * Validates the headers of every end-user call: `Authorization: DPoP <token>`,
- * a DPoP proof and an optional `Origin`.
- */
+/** Validates the headers of every end-user call: `Authorization: DPoP <token>`, a DPoP proof and an optional `Origin`. */
 export const endUserSessionHeadersSchema = z.strictObject({
   authorization: z.string().startsWith("DPoP "),
   dpop: z.string().min(1).max(8192),
   origin: z.url().optional(),
 })
 
-/**
- * Validates the headers for creating a session: a DPoP proof and an optional
- * `Origin`.
- */
+/** Validates the headers for creating a session: a DPoP proof and an optional `Origin`. */
 export const createEndUserSessionHeadersSchema = z.strictObject({
   dpop: z.string().min(1).max(8192),
   origin: z.url().optional(),
 })
 
-/**
- * Begins end-user sign-in: the Environment, your redirect URI and the PKCE
- * code challenge.
- */
+/** Begins end-user sign-in: the Environment, your redirect URI and the PKCE code challenge. */
 export type StartEndUserAuthorization = z.infer<
   typeof startEndUserAuthorizationSchema
 >
-/**
- * Finishes sign-in with the returned `code` and `state` and the PKCE
- * `codeVerifier`.
- */
+/** Finishes sign-in with the returned `code` and `state` and the PKCE `codeVerifier`. */
 export type ExchangeEndUserAuthorization = z.infer<
   typeof exchangeEndUserAuthorizationSchema
 >
@@ -94,19 +82,13 @@ export type ExchangeEndUserAuthorization = z.infer<
 export type EndUserAuthorizationResponse = z.infer<
   typeof endUserAuthorizationResponseSchema
 >
-/**
- * Short-lived `lnx_` exchange token. Trade it for a session with {@link
- * CreateEndUserSession}.
- */
+/** Short-lived `lnx_` exchange token. Trade it for a session with {@link CreateEndUserSession}. */
 export type EndUserIdentityExchange = z.infer<
   typeof endUserIdentityExchangeSchema
 >
 /** Turns an exchange token into a session. */
 export type CreateEndUserSession = z.infer<typeof createEndUserSessionSchema>
-/**
- * Session token (`lnu_`) bound to the client's DPoP key; useless without a
- * matching proof.
- */
+/** Session token (`lnu_`) bound to the client's DPoP key; useless without a matching proof. */
 export type EndUserSessionCredential = z.infer<
   typeof endUserSessionCredentialSchema
 >

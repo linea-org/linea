@@ -48,20 +48,14 @@ const listReceivedDeliveries = {
   },
 }
 
-/**
- * The `environmentId`, an {@link environmentKey} and an optional `baseUrl` for
- * a {@link LineaEnvironment}.
- */
+/** The `environmentId`, an {@link environmentKey} and an optional `baseUrl` for a {@link LineaEnvironment}. */
 export type LineaEnvironmentOptions = ServerOnlyOptions & {
   environmentId: string
   environmentKey: EnvironmentKey
   baseUrl?: string
 }
 
-/**
- * What `agents.start` and `agents.run` send with an Agent id. Give the shape of
- * the Agent's input contract as the type argument to have `input` checked.
- */
+/** What `agents.start` and `agents.run` send with an Agent id. Give the shape of the Agent's input contract as the type argument to have `input` checked. */
 export type StartAgent<Input extends object = Record<string, unknown>> = {
   externalSubjectId: string
   input: Input
@@ -135,10 +129,7 @@ class Messages {
     private readonly transport: ServerTransport
   ) {}
 
-  /**
-   * Lists the Messages of a Conversation, in `sequence` order. The first page
-   * holds the newest ones; pass `nextCursor` as `cursor` for older ones.
-   */
+  /** Lists the Messages of a Conversation, in `sequence` order. The first page holds the newest ones; pass `nextCursor` as `cursor` for older ones. */
   list(
     conversationId: string,
     query: Partial<PaginationQuery> = {},
@@ -159,17 +150,12 @@ class Executions {
   ) {}
 
   /**
-   * Starts an Execution of a Workflow for an External Subject and returns at
-   * once; use `wait` or webhooks for the result. Passing `agentId` starts an
-   * Agent instead.
+   * Starts an Execution of a Workflow for an External Subject and returns at once; use `wait` or webhooks for the result. Passing `agentId` starts an Agent instead.
    *
-   * Ids must be UUIDs, the subject's from `subjects.provision`, and the Workflow
-   * bound to this Environment. The default `idempotencyKey` only covers retries
-   * inside this call, so pass your own to start once per intent across
-   * restarts.
+   * Ids must be UUIDs, the subject's from `subjects.provision`, and the Workflow bound to this Environment.
+   * The default `idempotencyKey` only covers retries inside this call, so pass your own to start once across restarts.
    *
-   * @throws {LineaApiError} The call was rejected, for example
-   * `validation_failed` or `workflow_binding_not_found`.
+   * @throws {LineaApiError} The call was rejected, for example `validation_failed` or `workflow_binding_not_found`.
    */
   start(
     input: StartEnvironmentExecution,
@@ -191,11 +177,9 @@ class Executions {
   }
 
   /**
-   * Polls until the Execution succeeds, fails or is cancelled; a paused one
-   * keeps waiting.
+   * Polls until the Execution succeeds, fails or is cancelled; a paused one keeps waiting.
    *
-   * @throws {LineaTimeoutError} The Execution is still unfinished after
-   * `timeoutMs`; the default is five minutes.
+   * @throws {LineaTimeoutError} The Execution is still unfinished after `timeoutMs`; the default is five minutes.
    *
    * @example
    * const finished = await environment.executions.wait(run.id, { timeoutMs: 60_000 })
@@ -225,15 +209,12 @@ class Agents {
   constructor(private readonly executions: Executions) {}
 
   /**
-   * Starts an Execution of a deployed Agent and returns at once; use `run` to
-   * wait, and `executions.start` for a Workflow.
+   * Starts an Execution of a deployed Agent and returns at once; use `run` to wait, and `executions.start` for a Workflow.
    *
-   * The SDK cannot read the Agent's input contract, so pass its shape as the
-   * type argument to check `input`; the API checks it either way. Pass your own
-   * `idempotencyKey` to start once per intent.
+   * Pass the Agent's input shape as the type argument to check `input`; the SDK cannot read its contract, and the API checks it either way.
+   * Pass your own `idempotencyKey` to start once per intent.
    *
-   * @throws {LineaApiError} The call was rejected, for example
-   * `validation_failed` when `input` does not match the contract.
+   * @throws {LineaApiError} The call was rejected, for example `validation_failed` when `input` does not match the contract.
    *
    * @example
    * type ReviewInput = { repository: string }
@@ -258,15 +239,11 @@ class Agents {
   }
 
   /**
-   * Starts an Agent and polls until it finishes; a paused one keeps waiting,
-   * and a failed or cancelled one is returned, not thrown.
+   * Starts an Agent and polls until it finishes; a paused one keeps waiting, and a failed or cancelled one is returned, not thrown.
    *
-   * `timeoutMs` (default five minutes) and `signal` cover the start and the wait;
-   * neither cancels the Execution. Pass your own `idempotencyKey` to repeat a
-   * call safely.
+   * `timeoutMs` (default five minutes) and `signal` cover the start and the wait; neither cancels the Execution. Pass your own `idempotencyKey` to repeat a call safely.
    *
-   * @throws {LineaTimeoutError} The Execution started but is still unfinished
-   * after `timeoutMs`; its `executionId` can be passed to `executions.wait`.
+   * @throws {LineaTimeoutError} The Execution started but is still unfinished after `timeoutMs`; its `executionId` can be passed to `executions.wait`.
    * @throws {LineaNetworkError} The start got no answer within `timeoutMs`.
    *
    * @example
@@ -336,9 +313,7 @@ class AuditEvents {
 }
 
 /**
- * Backend client for one Environment: users, Conversations, Agents, Workflows,
- * webhook deliveries and audit events. Server-only: never ship the Environment
- * key to a browser or device.
+ * Backend client for one Environment: users, Conversations, Agents, Workflows, webhook deliveries and audit events. Server-only: never ship the Environment key to a browser or device.
  *
  * @example
  * const environment = new LineaEnvironment({

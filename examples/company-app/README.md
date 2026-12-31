@@ -46,9 +46,12 @@ export DEMO_END_USER_SUBJECT=demo-user # the End User's identity in your IdP
 export DEMO_ACCESS_CODE="$(node -e 'console.log(crypto.randomBytes(18).toString("base64url"))')"
 echo "$DEMO_ACCESS_CODE"
 export ALLOWED_REPOSITORIES=acme/demo  # comma-separated owner/name visitors may target
-# optional: LINEA_API_URL (default http://localhost:3000; the browser calls it too),
-#           LINEA_DASHBOARD_URL (default http://localhost:3001), PORT (4000),
-#           HOST (127.0.0.1), PUBLIC_ORIGIN (http://localhost:$PORT)
+# optional:
+#   LINEA_API_URL (default http://localhost:3000; the browser calls it too)
+#   LINEA_DASHBOARD_URL (default http://localhost:3001)
+#   PORT (4000)
+#   HOST (127.0.0.1)
+#   PUBLIC_ORIGIN (http://localhost:$PORT)
 pnpm install
 pnpm --filter linea-company-app-example start   # builds the SDK packages, then the page
 ```

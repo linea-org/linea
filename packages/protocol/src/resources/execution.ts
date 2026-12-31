@@ -81,19 +81,13 @@ function isBoundedExecutionInput(
   return utf8ByteLength(JSON.stringify(value)) <= executionInputLimitBytes
 }
 
-/**
- * Validates Execution input: a JSON object within the size, depth, node and
- * collection limits.
- */
+/** Validates Execution input: a JSON object within the size, depth, node and collection limits. */
 export const executionInputSchema = z.custom<Record<string, JsonValue>>(
   isBoundedExecutionInput,
   { message: "Execution input exceeds public limits" }
 )
 
-/**
- * Validates an Execution state: `queued`, `running`, `paused`, `succeeded`,
- * `failed` or `cancelled`.
- */
+/** Validates an Execution state: `queued`, `running`, `paused`, `succeeded`, `failed` or `cancelled`. */
 export const executionStatusSchema = z.enum([
   "queued",
   "running",
@@ -202,31 +196,21 @@ export const executionSchema = z.union([
     .meta({ title: "Agent run" }),
 ])
 
-/**
- * Starts an Execution from your backend: which Workflow, for which External
- * Subject, with what input.
- */
+/** Starts an Execution from your backend: which Workflow, for which External Subject, with what input. */
 export type StartEnvironmentExecution = z.infer<
   typeof startEnvironmentExecutionSchema
 >
-/**
- * Starts an Execution as the signed-in end user: `workflowId`, an optional
- * `conversationId` and the `input`.
- */
+/** Starts an Execution as the signed-in end user: `workflowId`, an optional `conversationId` and the `input`. */
 export type StartEndUserExecution = z.infer<typeof startEndUserExecutionSchema>
 /**
- * One run of a Workflow or an Agent. Poll until `status` is `succeeded`, `failed`
- * or `cancelled`; `paused` means it is waiting.
+ * One run of a Workflow or an Agent. Poll until `status` is `succeeded`, `failed` or `cancelled`; `paused` means it is waiting.
  *
- * Read a failed run's `error.code` as an `ExecutionErrorCode`. `approval` is the
- * pending Approval Request, else the newest. A rejection does not always fail
- * the run, so read `approval.outcome`, and treat a `status`, `outcome` or `reason`
- * you do not know as not approved.
+ * Read a failed run's `error.code` as an `ExecutionErrorCode`.
+ * `approval` is the pending Approval Request, else the newest.
+ * A rejection does not always fail the run, so read `approval.outcome`, and treat an unknown `status`, `outcome` or `reason` as not approved.
  *
- * `approval.reviewUrl`, while present, is an opaque link for deciding it in
- * Linea: for a workspace member or, if the Environment allows Linea's web
- * address, whoever decides a connector write. `approval.expiresAt` is `null` if
- * it never expires. Only an Environment key gets `approval` and
- * `error.failedStep`.
+ * `approval.reviewUrl`, while present, is an opaque link for deciding it in Linea, for a workspace member or, if the Environment allows Linea's web address, whoever decides a connector write.
+ * `approval.expiresAt` is `null` if it never expires.
+ * Only an Environment key gets `approval` and `error.failedStep`.
  */
 export type Execution = z.infer<typeof executionSchema>

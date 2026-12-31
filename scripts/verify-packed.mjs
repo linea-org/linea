@@ -1,13 +1,10 @@
-// Proves the packed packages install, import and type-check the way a user gets
-// them.
+// Proves the packed packages install, import and type-check the way a user gets them.
 //
 //   node scripts/verify-packed.mjs                  pack the built packages, then verify
 //   node scripts/verify-packed.mjs --tarballs <dir> verify tarballs that were packed elsewhere
 //   node scripts/verify-packed.mjs --pack-only <dir> pack into <dir> and stop
 //   node scripts/verify-packed.mjs --tag v0.1.0     also require every version to match the tag
-//   node scripts/verify-packed.mjs --tarballs <dir> --imports-only
-//                                                   only install and import, with no repository
-//                                                   checkout or dependencies (run on each Node version)
+//   node scripts/verify-packed.mjs --tarballs <dir> --imports-only  only install and import, with no checkout or dependencies (run on each Node version)
 import { execFileSync } from "node:child_process"
 import {
   mkdirSync,
@@ -50,8 +47,7 @@ const packages = [
     },
   },
 ]
-// Imports a stylesheet only a bundler can load, so it is type-checked here and
-// not imported by Node.
+// Imports a stylesheet only a bundler can load, so it is type-checked here and not imported by Node.
 const bundlerOnly = new Set(["@linealabs/sdk-react/copilotkit"])
 // Packages that must never be referenced by a published package, because they are not published.
 const unpublished = new Set(["@linealabs/protocol", "@linealabs/config"])
@@ -321,7 +317,6 @@ console.log("${kind}: imported " + imports.length + " entry points")
     process.exit(0)
   }
 
-  // The same entry points from type-checked ESM and CJS files.
   const typed = imports
     .map(
       ({ specifier }, index) => `import * as entry${index} from "${specifier}"`

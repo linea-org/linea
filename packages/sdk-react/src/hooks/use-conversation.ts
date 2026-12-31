@@ -36,8 +36,7 @@ async function listAllMessages(
 }
 
 /**
- * Loads a Conversation with all its Messages and sends new ones. It does not
- * follow later ones, as the API has no event for them, so call `refresh`.
+ * Loads a Conversation with all its Messages and sends new ones. It does not follow later ones, as the API has no event for them, so call `refresh`.
  *
  * @example
  * const { messages, sendMessage } = useConversation(conversationId)

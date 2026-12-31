@@ -21,7 +21,7 @@ const detailQuerySchema = z.strictObject({
   environment: signalEnvironmentSchema.optional(),
 })
 
-/** Lists the Signals of the workspace. */
+/** Lists the Signals of the workspace. Needs a workspace API key with the `signals:read` scope. */
 export const listSignalsOperation = {
   operationId: "listSignals",
   method: "GET",
@@ -39,7 +39,7 @@ export const listSignalsOperation = {
   errors: builderErrors,
 } as const satisfies OperationDefinition
 
-/** Returns the daily Flag counts across Signals. */
+/** Returns the daily Flag counts across Signals. Needs a workspace API key with the `signals:read` scope. */
 export const getSignalTrendOperation = {
   operationId: "getSignalTrend",
   method: "GET",
@@ -57,7 +57,7 @@ export const getSignalTrendOperation = {
   errors: builderErrors,
 } as const satisfies OperationDefinition
 
-/** Returns one Signal with its Flags and per-model rates. */
+/** Returns one Signal with its Flags and per-model rates. Needs a workspace API key with the `signals:read` scope. */
 export const getSignalOperation = {
   operationId: "getSignal",
   method: "GET",
@@ -75,7 +75,7 @@ export const getSignalOperation = {
   errors: builderErrors,
 } as const satisfies OperationDefinition
 
-/** Marks a Signal as resolved. */
+/** Marks a Signal as resolved. Needs a workspace API key with the `signals:write` scope. */
 export const resolveSignalOperation = {
   operationId: "resolveSignal",
   method: "POST",

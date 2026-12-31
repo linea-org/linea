@@ -28,7 +28,7 @@ const errors = [
   "rate_limited",
 ] as const
 
-/** Lists the Approval Requests waiting on the signed-in end user. */
+/** Lists the Approval Requests waiting on the signed-in end user. Needs an end-user session. */
 export const listEndUserApprovalRequestsOperation = {
   operationId: "listEndUserApprovalRequests",
   method: "GET",
@@ -48,7 +48,7 @@ export const listEndUserApprovalRequestsOperation = {
   errors,
 } as const satisfies OperationDefinition
 
-/** Returns one Approval Request assigned to the signed-in end user. */
+/** Returns one Approval Request assigned to the signed-in end user. Needs an end-user session. */
 export const getEndUserApprovalRequestOperation = {
   operationId: "getEndUserApprovalRequest",
   method: "GET",
@@ -65,7 +65,7 @@ export const getEndUserApprovalRequestOperation = {
   errors,
 } as const satisfies OperationDefinition
 
-/** Approves or rejects an Approval Request; a decision cannot be changed. */
+/** Approves or rejects an Approval Request; a decision cannot be changed. Needs an end-user session. Replaying its `Idempotency-Key` returns the original response. */
 export const decideEndUserApprovalRequestOperation = {
   operationId: "decideEndUserApprovalRequest",
   method: "POST",

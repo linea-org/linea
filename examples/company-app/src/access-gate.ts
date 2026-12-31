@@ -1,5 +1,4 @@
-// Demo only: a shared access code stands in for sign-in. A real app derives the
-// End User subject from each user's identity.
+// Demo only: a shared access code stands in for sign-in. A real app derives the End User subject from each user's identity.
 import { createHash, randomUUID, timingSafeEqual } from "node:crypto"
 import { HttpError } from "./http-error.ts"
 
@@ -39,10 +38,7 @@ export function createAccessGate(code: string, now: () => number) {
       if (session.expiresAt <= time) sessions.delete(id)
   }
   return {
-    /**
-     * Past either limit of failed codes, even the right code is refused until
-     * the window ends.
-     */
+    /** Past either limit of failed codes, even the right code is refused until the window ends. */
     signIn(candidate: unknown, client: string): Session {
       sweep()
       if (

@@ -32,7 +32,7 @@ const errors = [
   "rate_limited",
 ] as const
 
-/** Starts the provider sign-in that creates an end user's Connection. */
+/** Starts the provider sign-in that creates an end user's Connection. Needs an end-user session. */
 export const startConnectionAuthorizationOperation = {
   operationId: "startConnectionAuthorization",
   method: "POST",
@@ -59,7 +59,7 @@ export const startConnectionAuthorizationOperation = {
   ],
 } as const satisfies OperationDefinition
 
-/** Lists the signed-in end user's Connections in this Environment. */
+/** Lists the signed-in end user's Connections in this Environment. Needs an end-user session. */
 export const listConnectionsOperation = {
   operationId: "listConnections",
   method: "GET",
@@ -76,7 +76,7 @@ export const listConnectionsOperation = {
   errors,
 } as const satisfies OperationDefinition
 
-/** Reports how a Connection authorization attempt ended. */
+/** Reports how a Connection authorization attempt ended. Needs an end-user session. */
 export const getConnectionAuthorizationOperation = {
   operationId: "getConnectionAuthorization",
   method: "GET",
@@ -93,7 +93,7 @@ export const getConnectionAuthorizationOperation = {
   errors,
 } as const satisfies OperationDefinition
 
-/** Returns one of the signed-in end user's Connections, without credentials. */
+/** Returns one of the signed-in end user's Connections, without credentials. Needs an end-user session. */
 export const getConnectionOperation = {
   operationId: "getConnection",
   method: "GET",
@@ -110,7 +110,7 @@ export const getConnectionOperation = {
   errors,
 } as const satisfies OperationDefinition
 
-/** Starts a new provider sign-in to add scopes to a Connection or renew it. */
+/** Starts a new provider sign-in to add scopes to a Connection or renew it. Needs an end-user session. */
 export const startConnectionScopeUpgradeOperation = {
   operationId: "startConnectionScopeUpgrade",
   method: "POST",
@@ -132,7 +132,7 @@ export const startConnectionScopeUpgradeOperation = {
   ],
 } as const satisfies OperationDefinition
 
-/** Lists recent finished uses of one Connection, with details redacted. */
+/** Lists recent finished uses of one Connection, with details redacted. Needs an end-user session. */
 export const listConnectionUsesOperation = {
   operationId: "listConnectionUses",
   method: "GET",
@@ -149,7 +149,7 @@ export const listConnectionUsesOperation = {
   errors,
 } as const satisfies OperationDefinition
 
-/** Revokes one of the end user's Connections and deletes its credential. */
+/** Revokes one of the end user's Connections and deletes its credential. Needs an end-user session. */
 export const revokeConnectionOperation = {
   operationId: "revokeConnection",
   method: "DELETE",
@@ -166,7 +166,7 @@ export const revokeConnectionOperation = {
   errors: [...errors, "service_unavailable"],
 } as const satisfies OperationDefinition
 
-/** Ties a provider authorization to the browser and session that started it. */
+/** Ties a provider authorization to the browser and session that started it. Needs an end-user session. */
 export const launchConnectionAuthorizationOperation = {
   operationId: "launchConnectionAuthorization",
   method: "POST",

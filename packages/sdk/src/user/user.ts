@@ -92,8 +92,7 @@ function nextAttempt(state: SessionAttemptState): SessionAttemptState {
   return { ...state, attempt: state.attempt + 1 }
 }
 
-// Concurrent callers share a refresh, and its request is cancelled only once
-// all of them give up.
+// Concurrent callers share a refresh, and its request is cancelled only once all of them give up.
 type RefreshFlight = {
   promise: Promise<LineaUserSession>
   callers: number
@@ -135,10 +134,8 @@ function shouldRetryStatus(
 }
 
 /**
- * The `environmentId`, plus an optional `baseUrl` (default
- * `https://api.getlinea.app`; a local stack is `http://localhost:3000`). A
- * runtime without browser defaults also passes `fetch`, `crypto`, `storage` and
- * `proofKeys`.
+ * The `environmentId`, plus an optional `baseUrl` (default `https://api.getlinea.app`; a local stack is `http://localhost:3000`).
+ * A runtime without browser defaults also passes `fetch`, `crypto`, `storage` and `proofKeys`.
  */
 export type LineaUserOptions = {
   environmentId: string
@@ -149,37 +146,22 @@ export type LineaUserOptions = {
   proofKeys?: LineaUserProofKeyStore
 }
 
-/**
- * The `redirectUri` that sign-in returns the user to. It must match the one
- * you complete with.
- */
+/** The `redirectUri` that sign-in returns the user to. It must match the one you complete with. */
 export type StartSessionAuthorization = { redirectUri: string }
-/**
- * The `code` and `state` from the sign-in redirect, as
- * `session.completeAuthorization` needs them.
- */
+/** The `code` and `state` from the sign-in redirect, as `session.completeAuthorization` needs them. */
 export type CompleteSessionAuthorization = { code: string; state: string }
-/**
- * The current end-user session: the Environment, the External Subject and when
- * it `expiresAt`.
- */
+/** The current end-user session: the Environment, the External Subject and when it `expiresAt`. */
 export type LineaUserSession = {
   environmentId: string
   externalSubjectId: string
   expiresAt: string
 }
-/**
- * Event filters for `events.stream`, plus an abort `signal` and
- * `reconnectDelayMs`.
- */
+/** Event filters for `events.stream`, plus an abort `signal` and `reconnectDelayMs`. */
 export type StreamEventsOptions = EventStreamQuery & {
   signal?: AbortSignal
   reconnectDelayMs?: number
 }
-/**
- * One item from `events.stream`. Events are hints, not state: after
- * `reconciled`, replace your local Approval Requests with its list.
- */
+/** One item from `events.stream`. Events are hints, not state: after `reconciled`, replace your local Approval Requests with its list. */
 export type UserEventUpdate =
   | { kind: "connected" }
   | { kind: "reconnecting" }
@@ -230,14 +212,11 @@ class Session {
   }
 
   /**
-   * Swaps the session for a new one on the same proof key before it expires;
-   * overlapping callers share one request.
+   * Swaps the session for a new one on the same proof key before it expires; overlapping callers share one request.
    *
-   * A refusal signs the user out with `session_expired`, so ask them to sign in
-   * again. A dropped connection keeps the session and is not retried.
+   * A refusal signs the user out with `session_expired`, so ask them to sign in again. A dropped connection keeps the session and is not retried.
    *
-   * @throws {LineaUserSessionError} There is no session, or it has expired or
-   * been refused a refresh.
+   * @throws {LineaUserSessionError} There is no session, or it has expired or been refused a refresh.
    * @throws {LineaUserNetworkError} The request did not complete.
    */
   refresh(options: RequestOptions = {}): Promise<LineaUserSession> {
@@ -262,9 +241,8 @@ class Events {
 }
 
 /**
- * Client for code running as the signed-in end user; it holds a DPoP-bound
- * session, never a long-lived secret. Needs Web Crypto and storage, so with
- * Server Components create it in a Client Component.
+ * Client for code running as the signed-in end user; it holds a DPoP-bound session, never a long-lived secret.
+ * Needs Web Crypto and storage, so with Server Components create it in a Client Component.
  *
  * @example
  * const user = new LineaUser({
@@ -468,8 +446,7 @@ export class LineaUser {
         proofKeyId: proofKey.id,
         publicJwk: proofKey.publicJwk,
       }
-      // The call may already be reported cancelled; checking inside the queued
-      // change stops a late finish signing in or overwriting a newer sign-in.
+      // The call may already be reported cancelled; checking inside the queued change stops a late finish signing in or overwriting a newer sign-in.
       await this.mutateState(async () => {
         throwIfCancelled(signal)
         await this.saveState({ authorization: undefined, session })
@@ -533,8 +510,7 @@ export class LineaUser {
     return flight
   }
 
-  // Never repeated: success replaces the token, so a second request would be
-  // refused. A refusal clears the sign-in.
+  // Never repeated: success replaces the token, so a second request would be refused. A refusal clears the sign-in.
   private async refreshOnce(signal: AbortSignal): Promise<LineaUserSession> {
     const sent = await this.requireSession()
     let refreshed: { credential: EndUserSessionCredential; nonce: string }
@@ -575,8 +551,7 @@ export class LineaUser {
     return this.saveRefreshed(sent.proofKeyId, refreshed)
   }
 
-  // Saved even if every caller gave up, as the server already replaced the
-  // token; it never restores a session ended meanwhile.
+  // Saved even if every caller gave up, as the server already replaced the token; it never restores a session ended meanwhile.
   private async saveRefreshed(
     proofKeyId: string,
     refreshed: { credential: EndUserSessionCredential; nonce: string }
@@ -617,8 +592,7 @@ export class LineaUser {
           if (!response.ok)
             throw await parseErrorResponse(response, response.url)
         } finally {
-          // A slow cleanup finishes after the call is reported over, and still
-          // removes the session.
+          // A slow cleanup finishes after the call is reported over, and still removes the session.
           await this.clearSession(session.proofKeyId)
         }
       }
@@ -767,8 +741,7 @@ export class LineaUser {
           signal,
           idempotencyKey,
         },
-        // Read inside the retry loop: a body that drops after the headers is as retryable as a
-        // connection that drops before them.
+        // Read inside the retry loop: a body that drops after the headers is as retryable as a connection that drops before them.
         (response) => parseJsonResponse(response, path, schema)
       )
     )

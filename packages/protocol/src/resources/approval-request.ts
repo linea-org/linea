@@ -20,9 +20,8 @@ function utf8ByteLength(value: string): number {
 }
 
 /**
- * Validates who decided: `end_user`, `reviewer`, `policy` (a standing grant or
- * rule) or `system`, a list that is closed on purpose. Treat an absent value as
- * `end_user`, or as `system` when `reason` is `timeout`.
+ * Validates who decided: `end_user`, `reviewer`, `policy` (a standing grant or rule) or `system`, a list closed on purpose.
+ * Treat an absent value as `end_user`, or as `system` when `reason` is `timeout`.
  */
 export const approvalDecidedBySchema = z.enum([
   "end_user",
@@ -31,20 +30,14 @@ export const approvalDecidedBySchema = z.enum([
   "system",
 ])
 
-/**
- * Validates the fields naming who decided. `policyGrantId` and `policyVersion`
- * only accompany `decidedBy: "policy"`.
- */
+/** Validates the fields naming who decided. `policyGrantId` and `policyVersion` only accompany `decidedBy: "policy"`. */
 export const approvalDeciderFields = {
   decidedBy: approvalDecidedBySchema.optional(),
   policyGrantId: z.string().min(1).max(128).optional(),
   policyVersion: z.string().min(1).max(128).optional(),
 }
 
-/**
- * Validates an {@link ApprovalDecision}; `decidedBy` tells a person from a
- * policy.
- */
+/** Validates an {@link ApprovalDecision}; `decidedBy` tells a person from a policy. */
 export const approvalDecisionSchema = z.strictObject({
   id: publicRuntimeIdSchema,
   outcome: z.enum(["approved", "rejected"]),
@@ -89,21 +82,13 @@ export const decideApprovalRequestSchema = z.strictObject({
 
 /** Who or what decided; see {@link approvalDecidedBySchema}. */
 export type ApprovalDecidedBy = z.infer<typeof approvalDecidedBySchema>
-/**
- * How an Approval Request was resolved; `decidedBy` says who or what did it.
- */
+/** How an Approval Request was resolved; `decidedBy` says who or what did it. */
 export type ApprovalDecision = z.infer<typeof approvalDecisionSchema>
-/**
- * A pause in an Execution until a person approves or rejects. Render `display`
- * to the approver.
- */
+/** A pause in an Execution until a person approves or rejects. Render `display` to the approver. */
 export type ApprovalRequest = z.infer<typeof approvalRequestSchema>
 /** Filters for listing Approval Requests; only `pending` can be listed. */
 export type ListApprovalRequestsQuery = z.infer<
   typeof listApprovalRequestsQuerySchema
 >
-/**
- * The `decision` (`approved` or `rejected`) and an optional `comment` of up to
- * 2 KiB. A decision cannot be changed.
- */
+/** The `decision` (`approved` or `rejected`) and an optional `comment` of up to 2 KiB. A decision cannot be changed. */
 export type DecideApprovalRequest = z.infer<typeof decideApprovalRequestSchema>

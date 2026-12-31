@@ -14,7 +14,7 @@ import type { OperationDefinition } from "./operation"
 const emptySchema = z.strictObject({})
 const originHeadersSchema = z.strictObject({ origin: z.url().optional() })
 
-/** Begins the OIDC sign-in, with PKCE, that leads to an end-user session. */
+/** Begins the OIDC sign-in, with PKCE, that leads to an end-user session. Needs no credential. */
 export const startEndUserAuthorizationOperation = {
   operationId: "startEndUserAuthorization",
   method: "POST",
@@ -36,7 +36,7 @@ export const startEndUserAuthorizationOperation = {
   ],
 } as const satisfies OperationDefinition
 
-/** Trades the sign-in code and PKCE verifier for a one-time exchange token. */
+/** Trades the sign-in code and PKCE verifier for a one-time exchange token. Needs no credential. */
 export const exchangeEndUserAuthorizationOperation = {
   operationId: "exchangeEndUserAuthorization",
   method: "POST",
@@ -58,7 +58,7 @@ export const exchangeEndUserAuthorizationOperation = {
   ],
 } as const satisfies OperationDefinition
 
-/** Turns an exchange token into a session bound to the client's DPoP key. */
+/** Turns an exchange token into a session bound to the client's DPoP key. Needs no credential. */
 export const createEndUserSessionOperation = {
   operationId: "createEndUserSession",
   method: "POST",
@@ -81,8 +81,8 @@ export const createEndUserSessionOperation = {
 } as const satisfies OperationDefinition
 
 /**
- * Swaps the current session for a new one on the same DPoP key, and the old
- * token stops working. When the server refuses, the user must sign in again.
+ * Swaps the current session for a new one on the same DPoP key, and the old token stops working. When the server refuses, the user must sign in again.
+ * Needs an unexpired end-user session.
  */
 export const refreshEndUserSessionOperation = {
   operationId: "refreshEndUserSession",
@@ -109,7 +109,7 @@ export const refreshEndUserSessionOperation = {
   ],
 } as const satisfies OperationDefinition
 
-/** Signs the end user out by revoking the current session. */
+/** Signs the end user out by revoking the current session. Needs an end-user session. */
 export const revokeEndUserSessionOperation = {
   operationId: "revokeEndUserSession",
   method: "DELETE",

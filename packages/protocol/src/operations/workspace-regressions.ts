@@ -28,7 +28,7 @@ const workspaceErrors = [
   "internal_error",
 ] as const
 
-/** Lists the saved Regression Cases of a Workflow. */
+/** Lists the saved Regression Cases of a Workflow. Needs a workspace API key with the `regressions:read` scope. */
 export const listRegressionCasesOperation = {
   operationId: "listRegressionCases",
   method: "GET",
@@ -47,7 +47,7 @@ export const listRegressionCasesOperation = {
   errors: workspaceErrors,
 } as const satisfies OperationDefinition
 
-/** Saves one step of an Execution as a Regression Case. */
+/** Saves one step of an Execution as a Regression Case. Needs an Operator session. */
 export const createRegressionCaseFromStepOperation = {
   operationId: "createRegressionCaseFromStep",
   method: "POST",
@@ -64,7 +64,7 @@ export const createRegressionCaseFromStepOperation = {
   errors: workspaceErrors,
 } as const satisfies OperationDefinition
 
-/** Saves a flagged Execution as a Regression Case. */
+/** Saves a flagged Execution as a Regression Case. Needs an Operator session. */
 export const createRegressionCaseFromFlagOperation = {
   operationId: "createRegressionCaseFromFlag",
   method: "POST",
@@ -81,7 +81,7 @@ export const createRegressionCaseFromFlagOperation = {
   errors: workspaceErrors,
 } as const satisfies OperationDefinition
 
-/** Archives a Regression Case so later runs skip it. */
+/** Archives a Regression Case so later runs skip it. Needs an Operator session. */
 export const archiveRegressionCaseOperation = {
   operationId: "archiveRegressionCase",
   method: "POST",
@@ -98,7 +98,7 @@ export const archiveRegressionCaseOperation = {
   errors: workspaceErrors,
 } as const satisfies OperationDefinition
 
-/** Replaces the assertions of a Regression Case; past results are unchanged. */
+/** Replaces the assertions of a Regression Case; past results are unchanged. Needs an Operator session. */
 export const updateRegressionCaseAssertionsOperation = {
   operationId: "updateRegressionCaseAssertions",
   method: "PUT",
@@ -115,7 +115,7 @@ export const updateRegressionCaseAssertionsOperation = {
   errors: workspaceErrors,
 } as const satisfies OperationDefinition
 
-/** Lists the most recent Regression Runs of a Workflow. */
+/** Lists the most recent Regression Runs of a Workflow. Needs a workspace API key with the `regressions:read` scope. */
 export const listRegressionRunsOperation = {
   operationId: "listRegressionRuns",
   method: "GET",
@@ -134,7 +134,7 @@ export const listRegressionRunsOperation = {
   errors: workspaceErrors,
 } as const satisfies OperationDefinition
 
-/** Queues a Regression Run for a Workflow. */
+/** Queues a Regression Run for a Workflow. Needs an Operator session. */
 export const triggerRegressionRunOperation = {
   operationId: "triggerRegressionRun",
   method: "POST",
@@ -151,7 +151,7 @@ export const triggerRegressionRunOperation = {
   errors: workspaceErrors,
 } as const satisfies OperationDefinition
 
-/** Returns a Regression Run with the result of every case. */
+/** Returns a Regression Run with the result of every case. Needs a workspace API key with the `regressions:read` scope. */
 export const getRegressionRunOperation = {
   operationId: "getRegressionRun",
   method: "GET",

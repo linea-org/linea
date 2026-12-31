@@ -9,7 +9,7 @@ import {
 } from "../resources/shared-connection"
 import type { OperationDefinition } from "./operation"
 const emptySchema = z.strictObject({})
-/** Lists the shared Connections of an Environment. */
+/** Lists the shared Connections of an Environment. Needs a workspace API key with the `connections:admin` scope, or an Operator session. */
 export const listEnvironmentConnectionsOperation = {
   operationId: "listEnvironmentConnections",
   method: "GET",
@@ -33,7 +33,7 @@ export const listEnvironmentConnectionsOperation = {
   ],
 } as const satisfies OperationDefinition
 
-/** Creates a shared Connection from a GitHub App installation. */
+/** Creates a shared Connection from a GitHub App installation. Needs an Operator session. */
 export const createGithubInstallationConnectionOperation = {
   operationId: "createGithubInstallationConnection",
   method: "POST",
@@ -57,7 +57,7 @@ export const createGithubInstallationConnectionOperation = {
   ],
 } as const satisfies OperationDefinition
 
-/** Shows who may use a shared Connection and who reviews its actions. */
+/** Shows who may use a shared Connection and who reviews its actions. Needs a workspace API key with the `connections:admin` scope, or an Operator session. */
 export const getConnectionAuthoritiesOperation = {
   operationId: "getConnectionAuthorities",
   method: "GET",
@@ -81,7 +81,7 @@ export const getConnectionAuthoritiesOperation = {
   ],
 } as const satisfies OperationDefinition
 
-/** Lets an External Subject request actions through a shared Connection. */
+/** Lets an External Subject request actions through a shared Connection. Needs a workspace API key with the `connections:admin` scope, or an Operator session. */
 export const grantConnectionAccessOperation = {
   operationId: "grantConnectionAccess",
   method: "POST",
@@ -106,7 +106,7 @@ export const grantConnectionAccessOperation = {
   ],
 } as const satisfies OperationDefinition
 
-/** Withdraws a requester grant on a shared Connection. */
+/** Withdraws a requester grant on a shared Connection. Needs an Operator session. */
 export const revokeConnectionAccessOperation = {
   operationId: "revokeConnectionAccess",
   method: "DELETE",
@@ -134,7 +134,7 @@ export const revokeConnectionAccessOperation = {
   ],
 } as const satisfies OperationDefinition
 
-/** Makes an External Subject a reviewer of actions on a shared Connection. */
+/** Makes an External Subject a reviewer of actions on a shared Connection. Needs an Operator session. */
 export const assignConnectionReviewerOperation = {
   operationId: "assignConnectionReviewer",
   method: "POST",
@@ -158,7 +158,7 @@ export const assignConnectionReviewerOperation = {
   ],
 } as const satisfies OperationDefinition
 
-/** Removes a reviewer assignment from a shared Connection. */
+/** Removes a reviewer assignment from a shared Connection. Needs an Operator session. */
 export const revokeConnectionReviewerOperation = {
   operationId: "revokeConnectionReviewer",
   method: "DELETE",
@@ -186,7 +186,7 @@ export const revokeConnectionReviewerOperation = {
   ],
 } as const satisfies OperationDefinition
 
-/** Revokes a shared Connection so no Execution can use it again. */
+/** Revokes a shared Connection so no Execution can use it again. Needs an Operator session. */
 export const revokeSharedConnectionOperation = {
   operationId: "revokeSharedConnection",
   method: "DELETE",

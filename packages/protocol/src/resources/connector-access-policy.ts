@@ -18,10 +18,7 @@ export const githubRepositoryTargetSchema = z.object({
     .transform((value) => value.toLowerCase()),
 })
 
-/**
- * Tells whether `target` is in the allow-list. Case is ignored; an undefined
- * list or a malformed target allows nothing.
- */
+/** Tells whether `target` is in the allow-list. Case is ignored; an undefined list or a malformed target allows nothing. */
 export function githubRepositoryAllowed(
   allowedRepositories:
     readonly z.infer<typeof githubRepositoryTargetSchema>[] | undefined,
@@ -77,8 +74,5 @@ export const connectorAccessPolicySchema = z.strictObject({
     ),
 })
 
-/**
- * Limits what Executions may do through each provider's Connection, one entry
- * per provider.
- */
+/** Limits what Executions may do through each provider's Connection, one entry per provider. */
 export type ConnectorAccessPolicy = z.infer<typeof connectorAccessPolicySchema>
