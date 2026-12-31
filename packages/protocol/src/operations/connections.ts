@@ -29,6 +29,7 @@ const errors = [
   "session_revoked",
   "proof_invalid",
   "resource_not_found",
+  "rate_limited",
 ] as const
 
 /**
@@ -60,6 +61,7 @@ export const startConnectionAuthorizationOperation = {
     "proof_invalid",
     "scope_denied",
     "resource_not_found",
+    "rate_limited",
     "service_unavailable",
   ],
 } as const satisfies OperationDefinition
@@ -184,7 +186,7 @@ export const listConnectionUsesOperation = {
     body: z.undefined(),
   },
   response: { status: 200, body: paginatedResponseSchema(connectionUseSchema) },
-  errors: [...errors, "rate_limited"],
+  errors,
 } as const satisfies OperationDefinition
 
 /**

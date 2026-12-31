@@ -108,5 +108,6 @@ export const listEndUserConnectorAuditEventsOperation = {
     "session_expired",
     "session_revoked",
     "proof_invalid",
+    "rate_limited",
   ],
 } as const satisfies OperationDefinition
