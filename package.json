@@ -58,7 +58,7 @@
       "katex": "^0.18.2",
       "launch-editor": "^2.14.2",
       "lucide-react": "^1.47.0",
-      "minimatch@>=7 <11.0.1": "^11.0.1",
+      "minimatch@>=7 <11.0.25": "^11.0.25",
       "multer": "^2.5.0",
       "nanoid": "3.3.18",
       "postcss": "8.5.23",
