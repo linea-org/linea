@@ -681,6 +681,48 @@ describe("browser end-user client", () => {
       message: "Conversation not found",
     })
   })
+  it("says the session expired when it ends while a request is being signed", async () => {
+    const platform = await reactNativePlatform()
+    const { client } = await authenticatedClient((path) => {
+      if (path === "/v1/user-sessions/current/refresh") {
+        return apiError("session_refresh_limit_reached", 401)
+      }
+      return conversationPage()
+    }, platform)
+    const signing = deferred<void>()
+    const reachedSigning = deferred<void>()
+    const { proofKeys } = platform
+    const sign = proofKeys.sign.bind(proofKeys)
+    vi.spyOn(platform.proofKeys, "sign").mockImplementationOnce(
+      async (id, data) => {
+        reachedSigning.resolve()
+        await signing.promise
+        return sign(id, data)
+      }
+    )
+    const reading = client.conversations.list()
+    const outcome = expect(reading).rejects.toMatchObject({
+      name: "LineaUserSessionError",
+      code: "session_expired",
+    })
+    await reachedSigning.promise
+    await expect(client.session.refresh()).rejects.toMatchObject({
+      code: "session_expired",
+    })
+    signing.resolve()
+    await outcome
+  })
+  it("reports a signing failure as it is while the session is still there", async () => {
+    const platform = await reactNativePlatform()
+    const { client } = await authenticatedClient(conversationPage, platform)
+    vi.spyOn(platform.proofKeys, "sign").mockRejectedValueOnce(
+      new Error("Keystore is locked")
+    )
+    await expect(client.conversations.list()).rejects.toThrow(
+      "Keystore is locked"
+    )
+    await expect(client.session.get()).resolves.toBeDefined()
+  })
   describe("when someone else signs in", () => {
     async function setUp(runtime: () => Response | Promise<Response>) {
       let subject = externalSubjectId

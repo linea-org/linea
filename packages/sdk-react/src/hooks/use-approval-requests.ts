@@ -1,6 +1,6 @@
 "use client"
 
-import { LineaUserApiError } from "@linealabs/sdk/user"
+import { LineaUserApiError, LineaUserSessionError } from "@linealabs/sdk/user"
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import type { ListApprovalRequestsQuery } from "@linealabs/protocol/resources"
 import type { ApprovalRequest } from "@linealabs/sdk/user"
@@ -40,6 +40,13 @@ function mergeRequests(
   const byId = new Map(current.map((request) => [request.id, request]))
   for (const request of replacements) byId.set(request.id, request)
   return ordered([...byId.values()])
+}
+
+function isNoSession(cause: unknown): boolean {
+  return (
+    cause instanceof LineaUserSessionError &&
+    cause.code === "session_unavailable"
+  )
 }
 
 /**
@@ -150,6 +157,8 @@ export function useApprovalRequests(
   )
   // A refused refresh ends the session, so show the same error a call would.
   const watchSession = useSessionRefresh(client, user, (cause) => {
+    // A read still running was sent before the session ended, so its result must not hide that.
+    generation.current += 1
     setError(cause)
     setConnection("error")
   })
@@ -223,7 +232,12 @@ export function useApprovalRequests(
           await refresh()
           return
         }
-        setError(cause)
+        // "No session" says less than why it ended, when that is already known.
+        setError((known: unknown) =>
+          isNoSession(cause) && known instanceof LineaUserSessionError
+            ? known
+            : cause
+        )
         setConnection("error")
       }
     }

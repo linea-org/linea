@@ -865,16 +865,7 @@ export class LineaUser {
     session: StoredUserSession
   ): Promise<Response> {
     const url = this.url(request.path, request.query)
-    const proof = await createDpopProof({
-      crypto: this.cryptoImplementation,
-      sign: (data) => this.proofKeys.sign(session.proofKeyId, data),
-      publicJwk: session.publicJwk,
-      method: request.method,
-      url,
-      nonce: session.dpopNonce,
-      accessToken: session.accessToken,
-      now: Date.now(),
-    })
+    const proof = await this.proveSession(request.method, url, session)
     const headers: Record<string, string> = {
       Accept:
         request.path === streamEndUserEventsOperation.path
@@ -895,6 +886,30 @@ export class LineaUser {
         request.body === undefined ? undefined : JSON.stringify(request.body),
       signal: request.signal,
     })
+  }
+
+  private async proveSession(
+    method: string,
+    url: string,
+    session: StoredUserSession
+  ): Promise<string> {
+    try {
+      return await createDpopProof({
+        crypto: this.cryptoImplementation,
+        sign: (data) => this.proofKeys.sign(session.proofKeyId, data),
+        publicJwk: session.publicJwk,
+        method,
+        url,
+        nonce: session.dpopNonce,
+        accessToken: session.accessToken,
+        now: Date.now(),
+      })
+    } catch (error) {
+      // Ending a session removes its key, which can happen after this request read the session.
+      const current = (await this.state()).session
+      if (current?.proofKeyId === session.proofKeyId) throw error
+      throw new LineaUserSessionError("session_expired", { cause: error })
+    }
   }
 
   private async listAllApprovalRequests(
