@@ -1,0 +1,31 @@
+diff --git a/lib/node/source-C8ToCxfY.js b/lib/node/source-C8ToCxfY.js
+index 6bc2219e0d78d45ed15c6b63313a329465462a81..47ccac2fcf014c68d78ba5ea6b4ae60ca62347be 100644
+--- a/lib/node/source-C8ToCxfY.js
++++ b/lib/node/source-C8ToCxfY.js
+@@ -2180,7 +2180,11 @@ var NodeHttpRequestSource = class extends Interceptor {
+ 			* Using `queueMicrotask` ensures the error event is emitted within the current
+ 			* microtask phase, before other queued microtasks.
+ 			*/
+-			queueMicrotask(() => this.emit("error", error));
++			queueMicrotask(() => {
++				this.emit("error", error);
++				// Patched: "close" must follow "error", see https://github.com/mswjs/interceptors/issues/893
++				emitCloseInContext();
++			});
+ 			callback(null);
+ 			/**
+ 			* @note `net.Socket` is constructed with `emitClose: false`, so Node's
+@@ -2216,10 +2220,11 @@ var NodeHttpRequestSource = class extends Interceptor {
+ 			* left to nobody. Node.js 24+ scopes callbacks to the context
+ 			* current when they were scheduled, which is not that context.
+ 			*/
+-			process.nextTick(() => {
++			const emitCloseInContext = () => {
+ 				if (connectionRequestContext) requestContext.run(connectionRequestContext, emitClose);
+ 				else emitClose();
+-			});
++			};
++			if (!error) process.nextTick(emitCloseInContext);
+ 		};
+ 		/**
+ 		* @note A response to a "HEAD" request and a zero-length response
