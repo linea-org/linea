@@ -396,3 +396,194 @@ describe("when a different user signs in on the same client", () => {
     unmount()
   })
 })
+
+describe("when the user signs out", () => {
+  const revokeUrl = `${apiBaseUrl}/v1/user-sessions/current`
+
+  // Everything the first user can see, in one component tree.
+  function useEverything() {
+    return {
+      approvals: useApprovalRequests(),
+      conversation: useConversation(conversationId),
+      execution: useExecution(executionId),
+      decision: useDecision(),
+    }
+  }
+
+  async function mountEverything() {
+    const late = deferred<Response>()
+    const signedOut = deferred<Response>()
+    let isLate = false
+    const answer = (body: object) =>
+      isLate ? late.promise.then((r) => r.clone()) : HttpResponse.json(body)
+    server.use(
+      http.get(approvalsUrl, () =>
+        answer({ data: [approvalRequest("pending")], nextCursor: null })
+      ),
+      http.get(conversationUrl, () => answer(conversation)),
+      http.get(`${conversationUrl}/messages`, () =>
+        answer({ data: [message], nextCursor: null })
+      ),
+      http.get(executionUrl, () => answer(execution)),
+      http.post(`${approvalsUrl}/${approvalRequestId}/decisions`, notFound),
+      http.delete(revokeUrl, () => signedOut.promise)
+    )
+    const client = await authenticatedClient()
+    const signals: (AbortSignal | undefined)[] = []
+    const open = client.events.stream.bind(client.events)
+    vi.spyOn(client.events, "stream").mockImplementation((options) => {
+      signals.push(options?.signal)
+      return open(options)
+    })
+    const hook = mount(client, useEverything)
+    const { result } = hook
+    await waitFor(() => {
+      expect(result.current.approvals.requests).toHaveLength(1)
+      expect(result.current.conversation.messages).toHaveLength(1)
+      expect(result.current.execution.execution).toBeDefined()
+      expect(signals).toHaveLength(2)
+    })
+    await act(async () => {
+      await result.current.decision
+        .decide(approvalRequestId, { decision: "approved" })
+        .catch(() => undefined)
+    })
+    expect(result.current.decision.error).toBeDefined()
+    return {
+      client,
+      signals,
+      ...hook,
+      finishSignOut: () =>
+        signedOut.resolve(new HttpResponse(null, { status: 204 })),
+      holdReads: () => {
+        isLate = true
+      },
+      answerReads: (body: object) => late.resolve(HttpResponse.json(body)),
+    }
+  }
+
+  function expectCleared(state: ReturnType<typeof useEverything>): void {
+    expect(state.approvals.requests).toEqual([])
+    expect(state.conversation.messages).toEqual([])
+    expect(state.conversation.conversation).toBeUndefined()
+    expect(state.execution.execution).toBeUndefined()
+    expect(state.decision.pendingApprovalRequestIds).toEqual([])
+  }
+
+  it("every hook clears and closes its stream before the API has answered", async () => {
+    const page = await mountEverything()
+    let signingOut: Promise<void> | undefined
+    await act(async () => {
+      signingOut = page.client.session.revoke()
+      await Promise.resolve()
+    })
+    expectCleared(page.result.current)
+    expect(page.result.current.decision.error).toBeUndefined()
+    expect(page.signals.slice(0, 2).map((signal) => signal?.aborted)).toEqual([
+      true,
+      true,
+    ])
+    await quiet()
+    expectCleared(page.result.current)
+    page.finishSignOut()
+    await act(async () => {
+      await signingOut
+    })
+    await quiet()
+    expectCleared(page.result.current)
+    page.unmount()
+  })
+
+  it("ignores answers that arrive after it", async () => {
+    const page = await mountEverything()
+    page.holdReads()
+    act(() => {
+      void page.result.current.approvals.refresh()
+      void page.result.current.conversation.refresh()
+      void page.result.current.execution.refresh()
+    })
+    await quiet()
+    page.finishSignOut()
+    const before = page.seen.length
+    await act(async () => {
+      await page.client.session.revoke()
+    })
+    page.answerReads(conversation)
+    await quiet()
+    expectCleared(page.result.current)
+    const after = page.seen.slice(before)
+    const firstCleared = after.findIndex(
+      ({ approvals }) => approvals.requests.length === 0
+    )
+    expect(firstCleared).toBeGreaterThanOrEqual(0)
+    for (const state of after.slice(firstCleared)) expectCleared(state)
+    page.unmount()
+  })
+
+  it("clears after the session has already expired, and keeps the data until then", async () => {
+    const page = await mountEverything()
+    server.use(
+      http.get(executionUrl, () =>
+        HttpResponse.json(
+          { error: { code: "session_expired", message: "Expired" } },
+          { status: 401 }
+        )
+      )
+    )
+    await act(() => page.result.current.execution.refresh())
+    await expect(page.client.session.get()).resolves.toBeUndefined()
+    expect(page.result.current.approvals.requests).toHaveLength(1)
+    expect(page.result.current.conversation.messages).toHaveLength(1)
+    expect(page.result.current.execution.execution).toBeDefined()
+    await act(async () => {
+      await page.client.session.revoke().catch(() => undefined)
+    })
+    expectCleared(page.result.current)
+    page.unmount()
+  })
+
+  it("loads again when the same user signs back in", async () => {
+    const page = await mountEverything()
+    page.finishSignOut()
+    await act(async () => {
+      await page.client.session.revoke()
+    })
+    expectCleared(page.result.current)
+    await act(async () => {
+      await signInAs(page.client, externalSubjectId)
+    })
+    await waitFor(() => {
+      expect(page.result.current.approvals.requests).toHaveLength(1)
+      expect(page.result.current.conversation.messages).toHaveLength(1)
+      expect(page.result.current.execution.execution).toBeDefined()
+    })
+    page.unmount()
+  })
+
+  it("the CopilotKit adapter stops showing the request", async () => {
+    server.use(
+      http.get(approvalsUrl, () =>
+        HttpResponse.json({
+          data: [approvalRequest("pending")],
+          nextCursor: null,
+        })
+      ),
+      http.delete(revokeUrl, () => new HttpResponse(null, { status: 204 }))
+    )
+    const shown = () =>
+      copilotKit.render?.({ parameters: { approvalRequestId } }) ?? null
+    const client = await authenticatedClient()
+    const { unmount } = render(
+      <LineaUserProvider client={client}>
+        <CopilotKitApprovalAction />
+      </LineaUserProvider>
+    )
+    await waitFor(() => expect(shown()).not.toBeNull())
+    await act(async () => {
+      await client.session.revoke()
+    })
+    await quiet()
+    expect(shown()).toBeNull()
+    unmount()
+  })
+})

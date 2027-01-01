@@ -83,6 +83,7 @@ type SessionRequest = {
   retryable: boolean
   signal: AbortSignal | undefined
   idempotencyKey: string | undefined
+  isSignOut?: boolean
 }
 type SessionAttemptState = {
   attempt: number
@@ -234,8 +235,9 @@ class Session {
   }
 
   /**
-   * Calls `listener` when someone signs in on this client who is not the user it last had, so you can drop that user's data.
-   * The same user signing in again, a refresh and a sign-out do not call it. Returns a function that stops it.
+   * Calls `listener` when the user's data should go: when `revoke()` starts, before the API answers, and when someone else signs in.
+   * After a sign-out the next sign-in calls it too, whoever it is. A session that expires does not, nor does the same user signing in after that.
+   * Returns a function that stops it.
    */
   onUserChange(listener: () => void): () => void {
     return this.operations.onUserChange(listener)
@@ -289,8 +291,10 @@ export class LineaUser {
   private statePromise: Promise<StoredUserState> | undefined
   private refreshFlight: RefreshFlight | undefined
   private stateMutation = Promise.resolve()
-  // Kept after a sign-out, to tell whether the next sign-in is the same user.
-  private lastSubjectId: string | undefined
+  // Kept when a session expires, to tell whether the next sign-in is the same user; null after a sign-out.
+  private lastSubjectId: string | null | undefined
+  // From the start of a sign-out until the next sign-in, a stored session serves only the sign-out itself.
+  private isSignedOut = false
   private readonly userChangeListeners = new Set<() => void>()
 
   constructor(options: LineaUserOptions) {
@@ -468,6 +472,8 @@ export class LineaUser {
       await this.mutateState(async () => {
         throwIfCancelled(signal)
         await this.saveState({ authorization: undefined, session })
+        this.isSignedOut = false
+        this.setUser(session.externalSubjectId)
       })
       if (signal?.aborted) {
         await this.clearSession(proofKey.id)
@@ -483,7 +489,7 @@ export class LineaUser {
   private async currentSession(): Promise<LineaUserSession | undefined> {
     const state = await this.state()
     const session = state.session
-    if (!session) return undefined
+    if (!session || this.isSignedOut) return undefined
     if (Date.parse(session.expiresAt) <= Date.now()) {
       await this.clearSession(session.proofKeyId)
       return undefined
@@ -595,7 +601,9 @@ export class LineaUser {
       options,
       revokeEndUserSessionOperation.path,
       async (signal) => {
-        const session = await this.requireSession()
+        this.isSignedOut = true
+        this.setUser(null)
+        const session = await this.requireSession(true)
         try {
           const response = await this.requestWithSession({
             method: revokeEndUserSessionOperation.method,
@@ -606,6 +614,7 @@ export class LineaUser {
             retryable: false,
             signal,
             idempotencyKey: undefined,
+            isSignOut: true,
           })
           if (!response.ok)
             throw await parseErrorResponse(response, response.url)
@@ -783,7 +792,7 @@ export class LineaUser {
     state: SessionAttemptState = firstAttempt
   ): Promise<T> {
     if (request.signal?.aborted) throw abortReason(request.signal)
-    const session = await this.requireSession()
+    const session = await this.requireSession(request.isSignOut)
     if (
       state.externalSubjectId !== undefined &&
       state.externalSubjectId !== session.externalSubjectId
@@ -935,9 +944,10 @@ export class LineaUser {
     return [...page.data, ...rest]
   }
 
-  private async requireSession(): Promise<StoredUserSession> {
+  private async requireSession(isSignOut = false): Promise<StoredUserSession> {
     const state = await this.state()
-    if (!state.session) throw new LineaUserSessionError("session_unavailable")
+    if (!state.session || (this.isSignedOut && !isSignOut))
+      throw new LineaUserSessionError("session_unavailable")
     if (Date.parse(state.session.expiresAt) <= Date.now()) {
       await this.clearSession(state.session.proofKeyId)
       throw new LineaUserSessionError("session_expired")
@@ -1000,18 +1010,22 @@ export class LineaUser {
 
   private async loadState(): Promise<StoredUserState> {
     const state = await this.store.load()
-    this.lastSubjectId ??= state.session?.externalSubjectId
+    // A sign-out that started while this loaded has already set it.
+    if (this.lastSubjectId === undefined) {
+      this.lastSubjectId = state.session?.externalSubjectId
+    }
     return state
   }
 
   private async saveState(state: StoredUserState): Promise<void> {
     await this.store.save(state)
     this.statePromise = Promise.resolve(state)
-    const subjectId = state.session?.externalSubjectId
-    if (subjectId === undefined || subjectId === this.lastSubjectId) return
-    const isFirstUser = this.lastSubjectId === undefined
+  }
+
+  private setUser(subjectId: string | null): void {
+    const previous = this.lastSubjectId
     this.lastSubjectId = subjectId
-    if (isFirstUser) return
+    if (previous === undefined || previous === subjectId) return
     // Queued, so a listener that throws cannot fail the sign-in.
     for (const listener of this.userChangeListeners) queueMicrotask(listener)
   }

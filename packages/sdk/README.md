@@ -125,9 +125,11 @@ opaque token or proof key. Expired, revoked, or terminally rejected sessions
 are removed with their proof key. Call `session.revoke()` for explicit sign-out,
 and before signing a different user in.
 
-`session.onUserChange(listener)` calls `listener` when someone signs in on this
-client who is not the user it last had, also after a sign-out. Drop what you
-loaded for the previous user there. It returns a function that stops it. A call
+`session.onUserChange(listener)` calls `listener` when what you loaded for the
+user should go. That is when `session.revoke()` starts, without waiting for the
+API, and when someone else signs in. After a sign-out the next sign-in calls it
+too, so you can load again. A session that expires does not call it, nor does the
+same user signing in after that. It returns a function that stops it. A call
 the previous user left waiting to retry rejects with `session_expired` instead of
 being sent as the new user.
 

@@ -17,7 +17,7 @@ function changesOf(client: LineaUser): { count: number } {
   return started
 }
 
-/** A number that changes when a different user signs in on `client`; what a hook loaded before then is not theirs to see. */
+/** A number that changes when the user of `client` signs out or someone else signs in; what a hook loaded before then must go. */
 export function useUserChanges(client: LineaUser): number {
   const getCount = useCallback(() => changesOf(client).count, [client])
   const subscribe = useCallback(

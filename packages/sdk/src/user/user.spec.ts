@@ -745,23 +745,45 @@ describe("browser end-user client", () => {
         },
       }
     }
-    it("announces a different user, also after a sign-out, but not the same one", async () => {
-      const { client, signInAs } = await setUp(
-        () => new Response(null, { status: 204 })
+    it("announces a different user, but not the same one signing in again", async () => {
+      const { client, signInAs } = await setUp(() =>
+        apiError("session_expired", 401)
       )
       const changed = vi.fn()
       const stop = client.session.onUserChange(changed)
       await signInAs(externalSubjectId)
-      await client.session.revoke()
+      await expect(client.conversations.list()).rejects.toThrow()
+      await expect(client.session.get()).resolves.toBeUndefined()
       await signInAs(externalSubjectId)
-      expect(changed).not.toHaveBeenCalled()
-      await client.session.revoke()
       expect(changed).not.toHaveBeenCalled()
       await signInAs("subject_other")
       expect(changed).toHaveBeenCalledTimes(1)
       stop()
       await signInAs(externalSubjectId)
       expect(changed).toHaveBeenCalledTimes(1)
+    })
+    it("announces a sign-out before the API answers, and whoever signs in next", async () => {
+      const revoked = deferred<Response>()
+      const { client, signInAs } = await setUp(() => revoked.promise)
+      const changed = vi.fn()
+      client.session.onUserChange(changed)
+      const signingOut = client.session.revoke()
+      await Promise.resolve()
+      expect(changed).toHaveBeenCalledTimes(1)
+      // The session is over for everything but the sign-out itself.
+      await expect(client.session.get()).resolves.toBeUndefined()
+      await expect(client.conversations.list()).rejects.toMatchObject({
+        code: "session_unavailable",
+      })
+      revoked.resolve(new Response(null, { status: 204 }))
+      await signingOut
+      await expect(client.session.revoke()).rejects.toMatchObject({
+        code: "session_unavailable",
+      })
+      expect(changed).toHaveBeenCalledTimes(1)
+      await signInAs(externalSubjectId)
+      expect(changed).toHaveBeenCalledTimes(2)
+      await expect(client.session.get()).resolves.toBeDefined()
     })
     it("does not send one user's retry as the other user", async () => {
       const first = deferred<Response>()

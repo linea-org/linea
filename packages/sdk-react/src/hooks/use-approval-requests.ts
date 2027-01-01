@@ -52,7 +52,7 @@ function isNoSession(cause: unknown): boolean {
 /**
  * Keeps a live, ordered list of the end user's Approval Requests from the event stream, with a 15-second poll as a backstop.
  * When the stream fails or the session has none to spare, the poll keeps the list current and each successful one tries the stream again.
- * Signing in as a different user empties it; the same user signing in again does not.
+ * Signing out or signing in as a different user empties it; an expired session does not.
  *
  * @example
  * const { pending } = useApprovalRequests()

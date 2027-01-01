@@ -90,7 +90,7 @@ function useConversationRefreshOnFocus(conversationId: string) {
 
 When the API refuses a refresh, the session has ended: the hook reports a `LineaUserSessionError` with `code` `session_expired` in its `error` (and `useApprovalRequests` moves `connection` to `error`). Ask the user to sign in again. A session that has already expired is not refreshed, and the next call fails with the same error.
 
-When a different user signs in on the same `LineaUser`, every hook drops what it loaded for the previous user, ignores their calls still in flight, and loads again. The same user signing in again keeps it. Signing out alone does not clear the hooks, so unmount them if the page stays open without a user.
+When the user signs out with `session.revoke()`, every hook drops what it loaded at once, closes its event stream and ignores calls still in flight. It does the same when a different user signs in on the same `LineaUser`, and then loads again. A session that expires is not a sign-out: the hooks keep their data, and the same user signing in again carries on with it. Call `session.revoke()` from your own sign-out, also when the session may have expired.
 
 ## CopilotKit adapter
 
