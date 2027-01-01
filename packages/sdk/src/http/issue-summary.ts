@@ -36,35 +36,29 @@ function property(schema: z.ZodType, name: string): z.ZodType | undefined {
   return def.options?.map((option) => property(option, name)).find(Boolean)
 }
 
-function issuePath(
-  schema: z.ZodType,
-  issue: z.core.$ZodIssue,
-  prefix: string
-): string {
-  let current: z.ZodType | undefined = schema
-  let result = prefix
-  for (const segment of issue.path) {
-    const def: SchemaDefinition | undefined =
-      current && definition(unwrap(current))
-    const field: z.ZodType | undefined =
-      current && typeof segment === "string"
-        ? property(current, segment)
-        : undefined
-    if (field) {
-      result += `${result ? "." : ""}${String(segment)}`
-      current = field
-    } else if (def?.type === "array" && typeof segment === "number") {
-      result += "[i]"
-      current = def.element
-    } else {
-      result +=
-        typeof segment === "number" ? "[i]" : `${result ? "." : ""}<key>`
-      current = def?.type === "record" ? def.valueType : undefined
-    }
+/** The name to show for `segment`, which is only its own when `schema` declares it, and the schema found there. */
+function step(
+  schema: z.ZodType | undefined,
+  segment: PropertyKey
+): { name: string; next: z.ZodType | undefined } {
+  const field =
+    schema && typeof segment === "string"
+      ? property(schema, segment)
+      : undefined
+  if (field) return { name: String(segment), next: field }
+  const def = schema && definition(unwrap(schema))
+  const name = typeof segment === "number" ? "[i]" : "<key>"
+  if (def?.type === "array" && typeof segment === "number") {
+    return { name, next: def.element }
   }
-  if (issue.code !== "invalid_union" || !current) return result
-  // A union reports each member's failures; the one with the fewest bad or unknown fields is closest.
-  const options = definition(unwrap(current)).options
+  return { name, next: def?.type === "record" ? def.valueType : undefined }
+}
+
+/** A union reports each member's failures; the one with the fewest bad or unknown fields is closest. */
+function closestFailure(
+  issue: z.core.$ZodIssueInvalidUnion,
+  options: z.ZodType[] | undefined
+): { option: z.ZodType; first: z.core.$ZodIssue } | undefined {
   const [closest] = issue.errors
     .flatMap((issues, index) => {
       const option = options?.[index]
@@ -78,6 +72,24 @@ function issuePath(
       return option && first ? [{ option, first, count }] : []
     })
     .sort((left, right) => left.count - right.count)
+  return closest
+}
+
+function issuePath(
+  schema: z.ZodType,
+  issue: z.core.$ZodIssue,
+  prefix: string
+): string {
+  let current: z.ZodType | undefined = schema
+  let result = prefix
+  for (const segment of issue.path) {
+    const { name, next } = step(current, segment)
+    const separator = result && typeof segment !== "number" ? "." : ""
+    result += `${separator}${name}`
+    current = next
+  }
+  if (issue.code !== "invalid_union" || !current) return result
+  const closest = closestFailure(issue, definition(unwrap(current)).options)
   return closest ? issuePath(closest.option, closest.first, result) : result
 }
 

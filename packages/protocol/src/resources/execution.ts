@@ -39,13 +39,23 @@ function isUnknownRecord(value: unknown): value is Record<string, unknown> {
   return prototype === Object.prototype || prototype === null
 }
 
+/** The values directly inside `item`, none for a scalar, or `undefined` when JSON cannot hold `item`. */
+function nestedValues(item: unknown): readonly unknown[] | undefined {
+  if (item === null || typeof item === "boolean" || typeof item === "string") {
+    return []
+  }
+  if (typeof item === "number") return Number.isFinite(item) ? [] : undefined
+  if (Array.isArray(item)) return item as unknown[]
+  return isUnknownRecord(item) ? Object.values(item) : undefined
+}
+
 function isBoundedExecutionInput(
   value: unknown
 ): value is Record<string, JsonValue> {
   if (!isUnknownRecord(value)) return false
-  const rootEntries = Object.entries(value)
-  if (rootEntries.length > executionInputCollectionSize) return false
-  const pending = rootEntries.map(([, item]) => ({ item, depth: 1 }))
+  const rootValues = Object.values(value)
+  if (rootValues.length > executionInputCollectionSize) return false
+  const pending = rootValues.map((item) => ({ item, depth: 1 }))
   let nodes = 0
   while (pending.length > 0) {
     const current = pending.pop()
@@ -53,30 +63,9 @@ function isBoundedExecutionInput(
     nodes += 1
     if (nodes > executionInputNodes) return false
     if (current.depth > executionInputDepth) return false
-    if (
-      current.item === null ||
-      typeof current.item === "boolean" ||
-      typeof current.item === "string"
-    ) {
-      continue
-    }
-    if (typeof current.item === "number") {
-      if (!Number.isFinite(current.item)) return false
-      continue
-    }
-    if (Array.isArray(current.item)) {
-      if (current.item.length > executionInputCollectionSize) return false
-      for (const item of current.item) {
-        pending.push({ item, depth: current.depth + 1 })
-      }
-      continue
-    }
-    if (!isUnknownRecord(current.item)) return false
-    const entries = Object.entries(current.item)
-    if (entries.length > executionInputCollectionSize) return false
-    for (const [, item] of entries) {
-      pending.push({ item, depth: current.depth + 1 })
-    }
+    const nested = nestedValues(current.item)
+    if (!nested || nested.length > executionInputCollectionSize) return false
+    for (const item of nested) pending.push({ item, depth: current.depth + 1 })
   }
   return utf8ByteLength(JSON.stringify(value)) <= executionInputLimitBytes
 }

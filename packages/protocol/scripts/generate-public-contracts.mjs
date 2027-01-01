@@ -52,7 +52,7 @@ function rewriteDefinitionReferences(value, names) {
       if (key !== "$ref" || typeof entry !== "string") {
         return [key, rewriteDefinitionReferences(entry, names)]
       }
-      const localName = entry.match(/^#\/\$defs\/(.+)$/)?.[1]
+      const localName = /^#\/\$defs\/(.+)$/.exec(entry)?.[1]
       return [key, localName && names[localName] ? names[localName] : entry]
     })
   )
@@ -322,7 +322,7 @@ function curlExample(operation) {
       ? "$LINEA_ENVIRONMENT_KEY"
       : "$LINEA_WORKSPACE_KEY"
   const path = operation.path.replace(
-    /\{([^}]+)\}/g,
+    /\{([^{}]+)\}/g,
     (_, name) => `$${environmentName(name)}`
   )
   const query = requiredNames(operation.request.query)
@@ -331,10 +331,10 @@ function curlExample(operation) {
   const queryString = query ? "?" + query : ""
   const url = `${apiOrigin}${path}${queryString}`
   const lines = [
-    `curl --request ${operation.method} \"${url}\"`,
-    `--header \"Authorization: Bearer ${credential}\"`,
+    `curl --request ${operation.method} "${url}"`,
+    `--header "Authorization: Bearer ${credential}"`,
     ...requiredNames(operation.request.headers).map(
-      (name) => `--header \"${name}: $${environmentName(name)}\"`
+      (name) => `--header "${name}: $${environmentName(name)}"`
     ),
   ]
   if (!acceptsUndefined(operation.request.body)) {

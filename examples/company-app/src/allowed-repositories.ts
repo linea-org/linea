@@ -1,6 +1,6 @@
 import { HttpError } from "./http-error.ts"
 
-const segment = "(?!\\.{1,2}(?:/|$))[A-Za-z0-9_.-]+"
+const segment = String.raw`(?!\.{1,2}(?:/|$))[A-Za-z0-9_.-]+`
 const repositoryPattern = new RegExp(`^${segment}/${segment}$`)
 
 /** Parses `owner/name,owner/name`. Visitors can only target these, as the Agent uses your GitHub Connection. */

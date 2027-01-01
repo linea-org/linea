@@ -31,7 +31,7 @@ export type LineaUserProviderProps = {
 export function LineaUserProvider({
   client,
   children,
-}: LineaUserProviderProps): ReactNode {
+}: Readonly<LineaUserProviderProps>): ReactNode {
   return (
     <LineaUserContext.Provider value={client}>
       {children}
