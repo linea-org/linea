@@ -20,7 +20,12 @@ import {
 } from "react"
 import { showHiddenCharacters } from "../components/show-hidden-characters.js"
 import { useUserScope } from "../hooks/use-user-scope.js"
-import { useConversation, useDecision, type DecisionState } from "../index.js"
+import {
+  useConversation,
+  useDecision,
+  useLineaUser,
+  type DecisionState,
+} from "../index.js"
 import {
   ApprovalCard,
   endedAt,
@@ -41,7 +46,9 @@ import {
 import { resolveStatus } from "./use-approval-card.js"
 import { useApprovalFeed } from "./use-approval-feed.js"
 import { useDockedRequest } from "./use-docked-request.js"
+import { useIsMounted } from "./use-is-mounted.js"
 import { useIsomorphicLayoutEffect } from "./use-isomorphic-layout-effect.js"
+import { useUnsentMessages, type UnsentMessage } from "./use-unsent-messages.js"
 
 /** The conversation's own words. Its approvals and runs have `labels` of their own. */
 export type ConversationViewLabels = {
@@ -149,9 +156,11 @@ function AnsweredApproval({
 type ComposerProps = {
   inputRef: React.RefObject<HTMLTextAreaElement | null>
   isDisabled: boolean
-  onSend: (content: string) => Promise<unknown>
-  /** Takes a message that failed when its text has no room in the box. */
-  onKeep: (content: string) => void
+  /** A message with its key for the API. */
+  prepare: (content: string) => UnsentMessage
+  onSend: (message: UnsentMessage) => Promise<unknown>
+  /** Takes a message that failed when its text has no place in the box. */
+  onKeep: (message: UnsentMessage) => void
   classNames: ConversationViewClassNames
   text: ConversationViewLabels
 }
@@ -159,6 +168,7 @@ type ComposerProps = {
 function Composer({
   inputRef,
   isDisabled,
+  prepare,
   onSend,
   onKeep,
   classNames,
@@ -166,22 +176,37 @@ function Composer({
 }: Readonly<ComposerProps>): ReactNode {
   const [draft, setDraft] = useState("")
   const latestDraft = useRef(draft)
+  // The message that failed and went back in the box, until the user changes it.
+  const returned = useRef<UnsentMessage>(undefined)
+  const isMounted = useIsMounted()
+  const latestKeep = useRef(onKeep)
   const canSend = !isDisabled && draft.trim() !== ""
-  const changeDraft = (next: string) => {
+  const changeDraft = (next: string, message?: UnsentMessage) => {
     latestDraft.current = next
+    returned.current = message
     setDraft(next)
   }
+  useEffect(() => {
+    latestKeep.current = onKeep
+  })
+  useEffect(
+    () => () => {
+      if (returned.current) latestKeep.current(returned.current)
+    },
+    []
+  )
 
   async function send() {
     if (!canSend) return
-    const content = draft.trim()
+    const message = returned.current ?? prepare(draft.trim())
     changeDraft("")
     try {
-      await onSend(content)
+      await onSend(message)
     } catch {
-      // The text goes back, unless the user has started another message.
-      if (latestDraft.current === "") changeDraft(content)
-      else onKeep(content)
+      // The text goes back, unless the user has started another message or left.
+      if (isMounted.current && latestDraft.current === "")
+        changeDraft(message.message.content, message)
+      else onKeep(message)
     }
   }
   function onSubmit(event: SyntheticEvent) {
@@ -224,23 +249,21 @@ function Composer({
   )
 }
 
-type Unsent = { id: number; message: CreateMessage }
-
-type UnsentMessageProps = {
-  unsent: Unsent
+type UnsentRowProps = {
+  unsent: UnsentMessage
   isDisabled: boolean
   onRetry: () => void
   onDiscard: () => void
   text: ConversationViewLabels
 }
 
-function UnsentMessage({
+function UnsentRow({
   unsent,
   isDisabled,
   onRetry,
   onDiscard,
   text,
-}: Readonly<UnsentMessageProps>): ReactNode {
+}: Readonly<UnsentRowProps>): ReactNode {
   const contentId = useId()
   return (
     <div className="linea-conversation-unsent">
@@ -258,6 +281,41 @@ function UnsentMessage({
       <button type="button" aria-describedby={contentId} onClick={onDiscard}>
         {text.discard}
       </button>
+    </div>
+  )
+}
+
+type UnsentListProps = {
+  unsent: readonly UnsentMessage[]
+  isDisabled: boolean
+  onRetry: (one: UnsentMessage) => void
+  onDiscard: (one: UnsentMessage) => void
+  text: ConversationViewLabels
+}
+
+function UnsentList({
+  unsent,
+  onRetry,
+  onDiscard,
+  ...row
+}: Readonly<UnsentListProps>): ReactNode {
+  const list = useRef<HTMLDivElement>(null)
+  useIsomorphicLayoutEffect(() => {
+    // The alert above the list is about the newest.
+    if (list.current) list.current.scrollTop = list.current.scrollHeight
+  }, [unsent.length])
+  if (unsent.length === 0) return null
+  return (
+    <div ref={list} className="linea-conversation-unsent-list">
+      {unsent.map((one) => (
+        <UnsentRow
+          {...row}
+          key={one.idempotencyKey}
+          unsent={one}
+          onRetry={() => onRetry(one)}
+          onDiscard={() => onDiscard(one)}
+        />
+      ))}
     </div>
   )
 }
@@ -319,8 +377,9 @@ function View({
   const [isSending, setIsSending] = useState(false)
   const [sendError, setSendError] = useState<unknown>()
   const [hasFailed, setHasFailed] = useState(false)
-  const [unsent, setUnsent] = useState<readonly Unsent[]>([])
-  const lastUnsentId = useRef(0)
+  const client = useLineaUser()
+  const { unsent, keep, discard } = useUnsentMessages(conversationId)
+  const isMounted = useIsMounted()
   const sending = useRef<Promise<Message>>(undefined)
   // The runs of messages sent from here, and whether an older one has had its reply looked for.
   const ownRuns = useRef(new Set<string>())
@@ -371,19 +430,22 @@ function View({
   }, [loaded])
 
   // One at a time, so a second press of a button sends nothing more.
-  function send(message: CreateMessage): Promise<Message> {
-    sending.current ??= deliver(message).finally(() => {
+  function send(unsentMessage: UnsentMessage): Promise<Message> {
+    sending.current ??= deliver(unsentMessage).finally(() => {
       sending.current = undefined
     })
     return sending.current
   }
-  async function deliver(message: CreateMessage): Promise<Message> {
+  async function deliver({
+    message,
+    idempotencyKey,
+  }: UnsentMessage): Promise<Message> {
     isAtEnd.current = true
     setIsSending(true)
     setSendError(undefined)
     setHasFailed(false)
     try {
-      const sent = await sendMessage(message)
+      const sent = await sendMessage(message, { idempotencyKey })
       if (sent.executionId) ownRuns.current.add(sent.executionId)
       letGo()
       if (isCurrent()) onSend?.(sent)
@@ -391,32 +453,32 @@ function View({
     } catch (cause) {
       setSendError(cause)
       setHasFailed(true)
+      // Otherwise it is reported as the error of `useConversation`.
+      if (!isMounted.current && isCurrent()) report.current?.(cause)
       throw cause
     } finally {
       setIsSending(false)
     }
   }
-  function keep(message: CreateMessage) {
-    lastUnsentId.current += 1
-    const id = lastUnsentId.current
-    setUnsent((current) => [...current, { id, message }])
-  }
-  const discard = (id: number) =>
-    setUnsent((current) => current.filter((other) => other.id !== id))
-  async function retry({ id, message }: Unsent) {
+  const prepare = (message: CreateMessage): UnsentMessage => ({
+    message,
+    idempotencyKey: client.newIdempotencyKey(),
+  })
+  async function retry(one: UnsentMessage) {
     try {
-      await send(message)
-      discard(id)
+      await send(one)
+      discard(one.idempotencyKey)
     } catch {
       // It stays, and the alert says so again.
     }
   }
   async function sendFromEmpty(message: CreateMessage) {
     const isRepeat = sending.current !== undefined
+    const prepared = prepare(message)
     try {
-      return await send(message)
+      return await send(prepared)
     } catch (cause) {
-      if (!isRepeat) keep(message)
+      if (!isRepeat) keep(prepared)
       throw cause
     }
   }
@@ -568,21 +630,19 @@ function View({
             {text.sendFailed}
           </p>
         ) : null}
-        {unsent.map((one) => (
-          <UnsentMessage
-            key={one.id}
-            unsent={one}
-            isDisabled={!loaded || isSending}
-            onRetry={() => void retry(one)}
-            onDiscard={() => discard(one.id)}
-            text={text}
-          />
-        ))}
+        <UnsentList
+          unsent={unsent}
+          isDisabled={!loaded || isSending}
+          onRetry={(one) => void retry(one)}
+          onDiscard={(one) => discard(one.idempotencyKey)}
+          text={text}
+        />
         <Composer
           inputRef={input}
           isDisabled={!loaded || isSending}
-          onSend={(content) => send({ content })}
-          onKeep={(content) => keep({ content })}
+          prepare={(content) => prepare({ content })}
+          onSend={send}
+          onKeep={keep}
           classNames={classNames}
           text={text}
         />

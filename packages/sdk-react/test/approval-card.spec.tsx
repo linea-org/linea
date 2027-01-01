@@ -1,10 +1,18 @@
-import { act, fireEvent, render, screen, within } from "@testing-library/react"
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react"
 import type { DecideApprovalRequest } from "@linealabs/sdk/user"
-import { afterEach, describe, expect, it, vi } from "vitest"
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { renderToString } from "react-dom/server"
 import {
   ApprovalCard,
   useApprovalCard,
+  type ApprovalCardActionsProps,
   type ApprovalCardProps,
   type ApprovalCardState,
 } from "../src/ui.js"
@@ -116,7 +124,10 @@ describe("ApprovalCard", () => {
       expect(screen.getByRole("alert").textContent).toBe(failure)
       expect(onError).toHaveBeenCalledOnce()
       expect(button("Try again")).toBe(document.activeElement)
-      expect(button(other).getAttribute("aria-disabled")).toBe("false")
+      await waitFor(
+        () => expect(button(other).getAttribute("aria-disabled")).toBe("false"),
+        { timeout: 3_000 }
+      )
       expect(screen.getByRole<HTMLInputElement>("textbox").value).toBe(
         "Keep this"
       )
@@ -279,55 +290,134 @@ describe("ApprovalCard", () => {
 })
 
 describe("a press on an ApprovalCard", () => {
-  afterEach(() => vi.useRealTimers())
+  // Where the answer area is on the screen, and how far its page is scrolled.
+  let top = 0
+  beforeEach(() => {
+    top = 500
+    vi.useFakeTimers()
+    vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(
+      () => new DOMRect(0, top, 300, 88)
+    )
+  })
+  afterEach(() => {
+    vi.useRealTimers()
+    vi.restoreAllMocks()
+    document.documentElement.scrollTop = 0
+  })
 
-  function mountAndWait() {
-    vi.useFakeTimers({ toFake: ["performance"] })
+  const wait = (ms: number) => act(() => vi.advanceTimersByTimeAsync(ms))
+  const isReady = () =>
+    button("Approve").getAttribute("aria-disabled") === "false"
+  function mount() {
     const onDecide = vi.fn(() => Promise.resolve())
     return { onDecide, ...mountCard({ onDecide }) }
   }
+  async function mountReady() {
+    const card = mount()
+    await wait(1_300)
+    expect(isReady()).toBe(true)
+    return card
+  }
 
-  it("does not count just after the card appeared, and pressing on does not get through", async () => {
-    const { onDecide } = mountAndWait()
-    for (const wait of [0, 600, 600]) {
-      vi.advanceTimersByTime(wait)
+  it("does not count just after the card appeared, says so, and pressing on does not get through", async () => {
+    const { onDecide } = mount()
+    for (const ms of [0, 600, 600]) {
+      await wait(ms)
+      expect(isReady()).toBe(false)
       press(button("Approve"))
     }
     expect(onDecide).not.toHaveBeenCalled()
-    vi.advanceTimersByTime(1_000)
+    await wait(1_300)
+    expect(isReady()).toBe(true)
     await act(async () => press(button("Approve")))
     expect(onDecide).toHaveBeenCalledOnce()
   })
 
-  it("does not count just after another request took the card", () => {
-    const { onDecide, update } = mountAndWait()
-    vi.advanceTimersByTime(5_000)
+  it("does not count just after another request took the card", async () => {
+    const { onDecide, update } = await mountReady()
     update({ request: second })
+    expect(isReady()).toBe(false)
     press(button("Approve"))
     expect(onDecide).not.toHaveBeenCalled()
   })
 
-  it("does not count just after the card moved", () => {
-    const { onDecide, update } = mountAndWait()
-    vi.advanceTimersByTime(5_000)
-    const top = vi.spyOn(HTMLElement.prototype, "offsetTop", "get")
-    top.mockReturnValue(200)
-    update({})
-    press(button("Approve"))
+  it("does not count just after the card moved without rendering", async () => {
+    const { onDecide } = await mountReady()
+    top = 300
+    act(() => press(button("Approve")))
     expect(onDecide).not.toHaveBeenCalled()
-    top.mockRestore()
+    expect(isReady()).toBe(false)
+  })
+
+  it("counts when the card moved a while ago, also if it only renders now", async () => {
+    const { onDecide, update } = await mountReady()
+    top = 300
+    await wait(300)
+    expect(isReady()).toBe(false)
+    await wait(1_300)
+    update({})
+    await act(async () => press(button("Approve")))
+    expect(onDecide).toHaveBeenCalledOnce()
+  })
+
+  it("does not count while the card is still moving", async () => {
+    await mountReady()
+    for (let step = 0; step < 12; step += 1) {
+      top -= 20
+      await wait(200)
+    }
+    expect(isReady()).toBe(false)
+  })
+
+  it("is not put off by a few pixels, as when the card lifts under the pointer", async () => {
+    const { onDecide } = await mountReady()
+    top -= 4
+    await act(async () => press(button("Approve")))
+    expect(onDecide).toHaveBeenCalledOnce()
+  })
+
+  it.each([
+    { who: "the user", by: () => fireEvent.wheel(document.body), sent: 1 },
+    { who: "the page", by: () => undefined, sent: 0 },
+  ])("counts $sent times just after $who scrolled", async ({ by, sent }) => {
+    const { onDecide } = await mountReady()
+    by()
+    document.documentElement.scrollTop = 200
+    top -= 200
+    fireEvent.scroll(document)
+    await act(async () => press(button("Approve")))
+    expect(onDecide).toHaveBeenCalledTimes(sent)
+  })
+
+  it("does not count when something else moved the card while the user scrolled", async () => {
+    const { onDecide } = await mountReady()
+    fireEvent.wheel(document.body)
+    document.documentElement.scrollTop = 200
+    top -= 350
+    act(() => press(button("Approve")))
+    expect(onDecide).not.toHaveBeenCalled()
   })
 
   it("counts at once from the keyboard, and again after a failure", async () => {
     const held = heldDecision()
-    vi.useFakeTimers({ toFake: ["performance"] })
     mountCard({ onDecide: held.onDecide })
     fireEvent.click(button("Approve"))
     expect(held.onDecide).toHaveBeenCalledOnce()
-    vi.advanceTimersByTime(1_000)
+    await wait(1_300)
+    top += 44
     await held.refuse()
-    press(button("Try again"))
+    await act(async () => press(button("Try again")))
     expect(held.onDecide).toHaveBeenCalledTimes(2)
+  })
+
+  it("tells your own buttons", async () => {
+    const Actions = ({ isReady: canPress }: ApprovalCardActionsProps) => (
+      <p>{canPress ? "ready" : "not yet"}</p>
+    )
+    mountCard({ components: { Actions } })
+    expect(screen.getByText("not yet")).toBeTruthy()
+    await wait(1_300)
+    expect(screen.getByText("ready")).toBeTruthy()
   })
 })
 

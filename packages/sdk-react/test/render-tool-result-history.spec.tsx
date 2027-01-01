@@ -18,24 +18,32 @@ import { otherSubjectId, signInAs } from "./sign-in-as.js"
 // The real CopilotKit, as what it keeps is the point here. The test sends the events of a run.
 function createAgent() {
   const encoder = new TextEncoder()
-  const events = new TransformStream<Uint8Array, Uint8Array>()
-  const writer = events.writable.getWriter()
+  // One for each run.
+  const writers: WritableStreamDefaultWriter<Uint8Array>[] = []
   const agent = new HttpAgent({
     url: "https://agent.example",
-    fetch: () =>
-      Promise.resolve(
+    fetch: () => {
+      const events = new TransformStream<Uint8Array, Uint8Array>()
+      writers.push(events.writable.getWriter())
+      return Promise.resolve(
         new Response(events.readable, {
           headers: { "content-type": "text/event-stream" },
         })
-      ),
+      )
+    },
   })
   return {
     agent,
-    send: (event: object) =>
-      void writer.write(encoder.encode(`data: ${JSON.stringify(event)}\n\n`)),
-    close: () => void writer.close(),
+    send: (event: object, run = 0) =>
+      void writers[run]?.write(
+        encoder.encode(`data: ${JSON.stringify(event)}\n\n`)
+      ),
+    close: () => void writers[0]?.close(),
   }
 }
+
+const settle = () =>
+  act(() => new Promise<void>((resolve) => setTimeout(resolve, 40)))
 
 function toolCall(id: string, number: string): Message[] {
   return [
@@ -126,6 +134,7 @@ it("hides what the previous user's run still adds after the change", async () =>
   const { agent, send, close } = createAgent()
   const show = open(client, agent)
   void agent.runAgent()
+  await settle()
   send({ type: EventType.RUN_STARTED, threadId: "thread", runId: "run" })
   await act(() => new Promise((resolve) => setTimeout(resolve, 20)))
   expect(agent.isRunning).toBe(true)
@@ -158,6 +167,52 @@ it("hides what the previous user's run still adds after the change", async () =>
   expect(screen.queryByText(/^Order/)).toBeNull()
   agent.addMessages(toolCall("c", "5000"))
   await show(0)
+  expect(screen.getByText("Order 5000")).toBeTruthy()
+})
+
+it("hides what an earlier user's run adds while the next user has a run too", async () => {
+  const client = await authenticatedClient()
+  const { agent, send } = createAgent()
+  const show = open(client, agent)
+  const start = async (run: number) => {
+    void agent.runAgent()
+    await settle()
+    send({ type: EventType.RUN_STARTED, threadId: "t", runId: `${run}` }, run)
+    await settle()
+  }
+  await start(0)
+  await act(() => signInAs(client, otherSubjectId))
+  await start(1)
+  const result = (id: string, number: string, run: number) => {
+    send(
+      {
+        type: EventType.TOOL_CALL_START,
+        toolCallId: id,
+        toolCallName: "show_order",
+      },
+      run
+    )
+    send({ type: EventType.TOOL_CALL_END, toolCallId: id }, run)
+    send(
+      {
+        type: EventType.TOOL_CALL_RESULT,
+        toolCallId: id,
+        messageId: `${id}-result`,
+        role: "tool",
+        content: JSON.stringify({ number }),
+      },
+      run
+    )
+  }
+  result("theirs", "4821", 0)
+  await settle()
+  expect(JSON.stringify(agent.messages)).toContain("4821")
+  await show(0)
+  expect(screen.queryByText("Order 4821")).toBeNull()
+  result("mine", "5000", 1)
+  await settle()
+  await show(0)
+  expect(screen.queryByText("Order 4821")).toBeNull()
   expect(screen.getByText("Order 5000")).toBeTruthy()
 })
 

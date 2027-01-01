@@ -114,6 +114,9 @@ describe("ApprovalQueue", () => {
     const api = serveApi()
     renderWithLinea(await authenticatedClient(), <ApprovalQueue />)
     const approve = await screen.findByRole("button", { name: "Approve" })
+    // The feed reads the list again once its stream is open, which would show it too.
+    await waitFor(() => expect(api.streamCount()).toBe(1))
+    await act(() => new Promise((resolve) => setTimeout(resolve, 100)))
     api.settleUnseen(approvalRequest("rejected"))
     server.use(
       http.post(`${apiBaseUrl}/v1/user/approval-requests/:id/decisions`, () =>

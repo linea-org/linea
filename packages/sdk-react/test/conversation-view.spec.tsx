@@ -1,8 +1,16 @@
-import { act, fireEvent, screen, waitFor, within } from "@testing-library/react"
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react"
 import type { Execution, Message } from "@linealabs/sdk/user"
 import { http, HttpResponse } from "msw"
 import { useState, type ReactNode } from "react"
 import { describe, expect, it, vi } from "vitest"
+import { LineaUserProvider } from "../src/index.js"
 import { ConversationView, RunStatus } from "../src/ui.js"
 import { authenticatedClient } from "./authenticated-client.js"
 import {
@@ -14,7 +22,7 @@ import {
   message,
 } from "./fixtures.js"
 import { apiBaseUrl, server } from "./server.js"
-import { deferred } from "./sign-in-as.js"
+import { deferred, otherSubjectId, signInAs } from "./sign-in-as.js"
 import {
   anotherRequest,
   endedElsewhere,
@@ -266,6 +274,184 @@ describe("ConversationView", () => {
     expect(screen.getByRole("log").textContent).toContain("Publish it")
     expect(box().value).toBe("And then")
     await waitFor(() => expect(document.activeElement).toBe(box()))
+  })
+
+  describe("a message that was not sent", () => {
+    const otherId = "10000000-0000-4000-8000-00000000000f"
+    const onError = vi.fn()
+
+    // Answers each post in turn, and notes what it was sent.
+    function servePosts(...answers: (() => Response | Promise<Response>)[]) {
+      const api = serveApi({ requests: [], execution })
+      const posts: { key: string | null; content: unknown }[] = []
+      const other = `${apiBaseUrl}/v1/user/conversations/${otherId}`
+      server.use(
+        http.post(messagesUrl, async ({ request }) => {
+          const key = request.headers.get("idempotency-key")
+          posts.push({ key, content: await request.json() })
+          return (answers.shift() ?? refused)()
+        }),
+        http.get(other, () =>
+          HttpResponse.json({ ...conversation, id: otherId })
+        ),
+        http.get(`${other}/messages`, () =>
+          HttpResponse.json({ data: [], nextCursor: null })
+        )
+      )
+      return { ...api, posts }
+    }
+    async function openChat() {
+      onError.mockClear()
+      const client = await authenticatedClient()
+      const page = (id: string | undefined) => (
+        <LineaUserProvider client={client}>
+          {id ? (
+            <ConversationView conversationId={id} onError={onError} />
+          ) : null}
+        </LineaUserProvider>
+      )
+      const { rerender } = render(page(conversationId))
+      await screen.findByRole("log")
+      const show = async (id: string | undefined) => {
+        rerender(page(id))
+        if (id) await screen.findByRole("log")
+      }
+      return { client, show }
+    }
+    const type = (value: string) =>
+      fireEvent.change(box(), { target: { value } })
+    const enter = () => fireEvent.keyDown(box(), { key: "Enter" })
+    async function failToSend(content: string) {
+      type(content)
+      enter()
+      await screen.findByText("Your message was not sent")
+      await waitFor(() => expect(box().value).toBe(content))
+    }
+    const keys = (posts: { key: string | null }[]) =>
+      posts.map(({ key }) => key)
+
+    it.each([
+      { where: "another conversation", id: otherId },
+      { where: "another page", id: undefined },
+    ])(
+      "waits in its conversation when the user went to $where",
+      async ({ id }) => {
+        const late = deferred<Response>()
+        const { posts } = servePosts(
+          () => late.promise,
+          () => HttpResponse.json(question, { status: 201 })
+        )
+        const { show } = await openChat()
+        type("Publish it")
+        enter()
+        await waitFor(() => expect(posts).toHaveLength(1))
+        await show(id)
+        await act(async () => late.resolve(refused()))
+        await waitFor(() => expect(onError).toHaveBeenCalledOnce())
+        expect(screen.queryByText("Publish it")).toBeNull()
+
+        await show(conversationId)
+        expect(screen.getByText("Publish it")).toBeTruthy()
+        expect(screen.getByText("Your message was not sent")).toBeTruthy()
+        fireEvent.click(button("Try again"))
+        await waitFor(() =>
+          expect(screen.queryByRole("button", { name: "Discard" })).toBeNull()
+        )
+        expect(screen.getByRole("log").textContent).toContain("Publish it")
+        expect(new Set(keys(posts)).size).toBe(1)
+      }
+    )
+
+    it("waits in its conversation when it was back in the message box", async () => {
+      servePosts()
+      const { show } = await openChat()
+      await failToSend("Publish it")
+      await show(otherId)
+      expect(screen.queryByText("Publish it")).toBeNull()
+      expect(box().value).toBe("")
+      await show(conversationId)
+      expect(screen.getByText("Publish it")).toBeTruthy()
+    })
+
+    it.each(["before", "after"])(
+      "is gone when someone else signs in %s it fails",
+      async (order) => {
+        const late = deferred<Response>()
+        const { posts } = servePosts(() => late.promise)
+        const { client, show } = await openChat()
+        type("Secret")
+        enter()
+        await waitFor(() => expect(posts).toHaveLength(1))
+        await show(otherId)
+        const fail = async () => {
+          await act(async () => late.resolve(refused()))
+          await quiet()
+        }
+        if (order === "after") await fail()
+        await act(() => signInAs(client, otherSubjectId))
+        if (order === "before") await fail()
+        await show(conversationId)
+        expect(document.body.textContent).not.toContain("Secret")
+      }
+    )
+
+    it("is in view when older ones fill their list", async () => {
+      servePosts()
+      await openChat()
+      await failToSend("Publish it")
+      const height = vi
+        .spyOn(HTMLElement.prototype, "scrollHeight", "get")
+        .mockReturnValue(400)
+      // One that fails next to a newer text goes to the list.
+      enter()
+      type("And then")
+      const list = (await screen.findByText("Publish it")).closest(
+        ".linea-conversation-unsent-list"
+      )
+      expect(list?.scrollTop).toBe(400)
+      height.mockRestore()
+    })
+
+    it("keeps its key when it is sent again, in case the API has it already", async () => {
+      const { posts } = servePosts()
+      await openChat()
+      await failToSend("Publish it")
+      enter()
+      await waitFor(() => expect(posts).toHaveLength(2))
+      await waitFor(() => expect(box().value).toBe("Publish it"))
+      expect(keys(posts)[0]).toBeTruthy()
+      expect(new Set(keys(posts)).size).toBe(1)
+    })
+
+    it.each([
+      { change: "edited", steps: ["Publish it now"] },
+      { change: "cleared and typed again", steps: ["", "Publish it"] },
+    ])("gets a new key when it is $change", async ({ steps }) => {
+      const { posts } = servePosts()
+      await openChat()
+      await failToSend("Publish it")
+      steps.forEach(type)
+      enter()
+      await waitFor(() => expect(posts).toHaveLength(2))
+      await waitFor(() => expect(box().value).toBe(steps.at(-1)))
+      expect(new Set(keys(posts)).size).toBe(2)
+    })
+
+    it("gets a new key after it was discarded", async () => {
+      const first = deferred<Response>()
+      const { posts } = servePosts(() => first.promise)
+      await openChat()
+      type("Publish it")
+      enter()
+      type("x")
+      await act(async () => first.resolve(refused()))
+      fireEvent.click(await screen.findByRole("button", { name: "Discard" }))
+      type("Publish it")
+      enter()
+      await waitFor(() => expect(posts).toHaveLength(2))
+      await waitFor(() => expect(box().value).toBe("Publish it"))
+      expect(new Set(keys(posts)).size).toBe(2)
+    })
   })
 
   it("shows a start that was not sent, and sends one that is pressed twice once", async () => {

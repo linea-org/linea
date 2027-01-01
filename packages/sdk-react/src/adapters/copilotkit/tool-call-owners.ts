@@ -37,9 +37,10 @@ function watchAgent(client: LineaUser, agent: AbstractAgent): void {
   const { calls, watched } = owners(client)
   if (watched.has(agent)) return
   watched.add(agent)
-  // A run can go on after its user has left, and what it adds is still theirs.
-  let runUser: number | undefined
-  const claim = () => {
+  // A run can go on after its user has left, also next to one of the next user, and what it adds is still theirs.
+  const runUsers = new Map<string, number>()
+  const claim = ({ input }: { input?: { runId: string } } = {}) => {
+    const runUser = input && runUsers.get(input.runId)
     const user = runUser ?? countUserChanges(client)
     for (const message of agent.messages) {
       if (message.role !== "assistant") continue
@@ -48,17 +49,16 @@ function watchAgent(client: LineaUser, agent: AbstractAgent): void {
       }
     }
   }
-  const end = () => {
-    claim()
-    runUser = undefined
-  }
   claim()
   agent.subscribe({
-    onRunInitialized: () => {
-      runUser = countUserChanges(client)
+    onRunInitialized: ({ input }) => {
+      runUsers.set(input.runId, countUserChanges(client))
     },
     onMessagesChanged: claim,
-    onRunFinalized: end,
+    onRunFinalized: ({ input }) => {
+      claim({ input })
+      runUsers.delete(input.runId)
+    },
   })
 }
 

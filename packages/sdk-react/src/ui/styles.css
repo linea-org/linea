@@ -5,7 +5,7 @@
  * Dark values apply inside .dark, [data-theme="dark"] or [data-linea-theme="dark"], and inside [data-linea-theme="system"] when the system is dark.
  *
  * The layer sits below Tailwind's utilities, and below all CSS that is in no layer, so your classes win.
- * A reset that is in no layer wins too: put it in the `reset` layer, as the README shows for Tailwind 3.
+ * A reset that is in no layer wins too: put it in the `reset` layer, as the README shows, after this line:
  */
 @layer reset, theme, base, components, utilities;
 
@@ -579,14 +579,28 @@
     min-height: 0;
     overflow-y: auto;
   }
+  /* Scrolls by itself, and gives way before the request does, down to one row. */
+  .linea-conversation-unsent-list {
+    flex: 0 99 auto;
+    min-height: 3.5rem;
+    overflow-y: auto;
+    max-height: 9rem;
+    margin-bottom: 0.5rem;
+  }
+  /* A low container has room for both only without the messages above. */
+  .linea-dock:has(> .linea-conversation-unsent-list) {
+    flex-shrink: 1;
+    max-height: max(75%, 26rem);
+  }
   .linea-conversation-unsent {
     display: flex;
-    flex: none;
     gap: 1rem;
     border: 1px solid var(--_line);
     border-radius: var(--_radius);
-    margin-bottom: 0.5rem;
     padding: 0.625rem 1rem;
+  }
+  .linea-conversation-unsent + .linea-conversation-unsent {
+    margin-top: 0.5rem;
   }
   .linea-conversation-unsent p {
     flex: 1;

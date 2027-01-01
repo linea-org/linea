@@ -66,7 +66,25 @@ export function Inbox() {
 
 They show what the API has and no more. It lists pending requests only, so `ApprovalQueue` cannot show older answers. It has no steps or title for a run, so `RunStatus` takes a `title` from you. It does not stream replies, so `ConversationView` shows each one when its run is done. `ConversationView` fills its container, so give that a height.
 
-Nobody should approve a request they have not read, so a request never takes the place of another by itself. `ConversationView` keeps the one that was answered, cancelled or ran out of time on the message box, and **Show next** goes on. `ApprovalQueue` opens the first request once, and after that only what the user opens. A mouse or touch press on a card within a second of it appearing or moving is ignored; the keyboard and screen readers are not affected. If you draw your own with `useApprovalCard`, take the same care.
+Nobody should approve a request they have not read, so a request never takes the place of another by itself. `ConversationView` keeps the one that was answered, cancelled or ran out of time on the message box, and **Show next** goes on. `ApprovalQueue` opens the first request once, and after that only what the user opens. A mouse or touch press counts once the buttons have been in the same place on the screen for a second. Until then, just after a card appears or moves, they look disabled and have `aria-disabled="true"`. Scrolling by the user does not count as moving. A press of the keyboard always counts, and so does one of a screen reader that sends it without a pointer; we have not tested screen readers on phones, which may send a touch. If you draw your own with `useApprovalCard`, take the same care.
+
+**In your tests**, a click on a card that has just appeared does nothing. Enter on the focused button always counts, so the simplest is `await approve.press("Enter")` in Playwright, and `fireEvent.click(approve)` or Enter in Testing Library.
+
+To click as a person does, wait until the button has `aria-disabled="false"`. Playwright's `click()` does that by itself, but not when it scrolls to the button first: scroll to it in a step before. With Testing Library's `user-event`:
+
+```tsx
+import { waitFor } from "@testing-library/react"
+
+export async function untilReady(button: HTMLElement) {
+  await waitFor(
+    () => {
+      if (button.getAttribute("aria-disabled") !== "false")
+        throw new Error("The button is not ready")
+    },
+    { timeout: 3000 }
+  )
+}
+```
 
 Mount them once the user is signed in. One that was there before shows that it could not load, and a feed tries again within 15 seconds.
 
@@ -74,7 +92,7 @@ Every component takes `onError`. Use it to sign the user in again when it receiv
 
 To list Conversations, draw your own list from `useConversations()` in the main entry.
 
-When the user signs out, or someone else signs in on the same `LineaUser`, every component clears at once: requests, messages and runs, and also typed comments, unsent messages, answers and failures. `onSend` and `onError` are not called for what was still in flight. Leaving the page stops an answer that is being sent and reports nothing; going to another Conversation in the same `ConversationView` does not stop it. `ApprovalCard` shows nothing until you pass it a new `request` object, but a `title`, or anything else you pass, is yours to clear. After a session that only expired, the same user finds it all as they left it.
+When the user signs out, or someone else signs in on the same `LineaUser`, every component clears at once: requests, messages and runs, and also typed comments, unsent messages, answers and failures. `onSend` and `onError` are not called for what was still in flight. Leaving the page stops an answer that is being sent and reports nothing; going to another Conversation in the same `ConversationView` does not stop it. A message goes on being sent in both cases. One that fails is reported to `onError` and waits in its Conversation, with **Try again**, until the page is loaded again. `ApprovalCard` shows nothing until you pass it a new `request` object, but a `title`, or anything else you pass, is yours to clear. After a session that only expired, the same user finds it all as they left it.
 
 There are four ways to change the look, from least work to most control.
 
@@ -117,11 +135,14 @@ CSS Modules, Sass, Emotion and other libraries that make class names need no set
 @tailwind utilities;
 ```
 
-For any other:
+For any other, start your CSS with the order of the layers, so that it does not depend on which file loads first:
 
 ```css
+@layer reset, theme, base, components, utilities;
 @import "bootstrap/dist/css/bootstrap.css" layer(reset);
 ```
+
+With Tailwind 4, put its `@import "tailwindcss";` after that first line too.
 
 **Your CSS in a layer of your own** wins when your layer comes after `components`. Say so first, before any other CSS:
 
@@ -157,7 +178,7 @@ export function Inbox() {
 
 ### 3. Your parts
 
-`components` replaces a part and keeps the rest. A part of `ApprovalCard` (`Header`, `Details`, `Deadline`, `Comment`, `Actions`, `Outcome`) receives the `request`, its `status` and `intent`, whether it `isDecidedByYou`, the `comment` with `setComment`, `canDecide` and `decide`, and the card's `labels` and `classNames`. `ConversationView` takes `Message`, for Markdown, and `Empty`, for before the first message. `ConversationView` shows a message that `Empty` could not send, and offers it again. Define a part outside your component, so that it is not a new one on each render.
+`components` replaces a part and keeps the rest. A part of `ApprovalCard` (`Header`, `Details`, `Deadline`, `Comment`, `Actions`, `Outcome`) receives the `request`, its `status` and `intent`, whether it `isDecidedByYou`, the `comment` with `setComment`, `canDecide` and `decide`, and the card's `labels` and `classNames`. `Actions` also receives `isReady`, which is false while a mouse or touch press is ignored: show that on your buttons. `ConversationView` takes `Message`, for Markdown, and `Empty`, for before the first message. `ConversationView` shows a message that `Empty` could not send, and offers it again. Define a part outside your component, so that it is not a new one on each render.
 
 ```tsx
 import {
@@ -224,6 +245,26 @@ appears only after `refresh()`.
 A Message you send starts its reply. `sendMessage` returns it with the
 `executionId` of that run, which `useExecution` can follow; call `refresh()` when
 the run succeeds to load the reply.
+
+Each call of `sendMessage` is a new Message. To send one again that failed, give
+both calls the same key, and the API keeps only one of it even if the first did
+arrive:
+
+```tsx
+import { useConversation, useLineaUser } from "@linealabs/sdk-react"
+import { useState } from "react"
+
+export function ShipIt({ conversationId }: { conversationId: string }) {
+  const client = useLineaUser()
+  const { sendMessage } = useConversation(conversationId)
+  const [idempotencyKey] = useState(() => client.newIdempotencyKey())
+  const send = () => sendMessage({ content: "Ship it" }, { idempotencyKey })
+  return <button onClick={() => void send()}>Ship it</button>
+}
+```
+
+`ConversationView` does this for its **Try again**. The API remembers a key for
+the signed-in session.
 
 Call `refresh()` when you have another reason to think something changed, such as
 when the user returns to the page. To poll, call it on your own interval, and know what
@@ -322,7 +363,7 @@ export function OrderTool() {
 
 ### Clear the chat when the user changes
 
-`CopilotKitApprovalCard` and `useRenderToolResult` draw nothing for a tool call from before the user signed out or someone else signed in, when they are inside `LineaUserProvider`. For `useRenderToolResult` that includes a call the chat had not drawn yet, because it was closed or long, and what a run of the previous user still adds. It cannot tell for a call that came before the hook was first mounted, or for a thread your runtime loads again later: those count as the current user's.
+`CopilotKitApprovalCard` and `useRenderToolResult` draw nothing for a tool call from before the user signed out or someone else signed in, when they are inside `LineaUserProvider`. For `useRenderToolResult` that includes a call the chat had not drawn yet, because it was closed or long, and what a run of the previous user still adds. It goes by CopilotKit's run, so it also holds when both users have one going. It cannot tell for a call that came before the hook was first mounted, or for a thread your runtime loads again later: those count as the current user's.
 
 CopilotKit does not know about your users and keeps the messages themselves, so you must clear those in your app. The simplest way is a new `key`, which starts CopilotKit again with an empty chat:
 

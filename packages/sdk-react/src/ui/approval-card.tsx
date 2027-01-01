@@ -85,12 +85,18 @@ export function toPartProps(
   }
 }
 
-/** The parts of an approval card you can replace. Each gets {@link ApprovalCardPartProps}. */
+/** What your own `Actions` part receives: what every part does, and whether a mouse or touch press counts yet. */
+export type ApprovalCardActionsProps = ApprovalCardPartProps & {
+  /** False just after the card appeared or moved, while a mouse or touch press is ignored. Show it on your buttons. */
+  isReady: boolean
+}
+
+/** The parts of an approval card you can replace. Each gets {@link ApprovalCardPartProps}, and `Actions` also {@link ApprovalCardActionsProps}. */
 export type ApprovalCardComponents = Partial<
   Record<
-    "Header" | "Details" | "Deadline" | "Comment" | "Actions" | "Outcome",
+    "Header" | "Details" | "Deadline" | "Comment" | "Outcome",
     ComponentType<ApprovalCardPartProps>
-  >
+  > & { Actions: ComponentType<ApprovalCardActionsProps> }
 >
 
 /** The ways to change an approval card without writing your own. */
@@ -229,10 +235,11 @@ function Actions({
   status,
   intent,
   canDecide,
+  isReady,
   decide,
   labels,
   classNames,
-}: Readonly<ApprovalCardPartProps>): ReactNode {
+}: Readonly<ApprovalCardActionsProps>): ReactNode {
   const titleId = `${useId()}-title`
   const buttons = [
     { decision: "rejected", text: labels.reject, busy: labels.rejecting },
@@ -257,7 +264,7 @@ function Actions({
             )}
             aria-describedby={titleId}
             // Not `disabled`, which would drop keyboard focus while the answer is sent.
-            aria-disabled={!canDecide}
+            aria-disabled={!canDecide || !isReady}
             onClick={() => void decide(decision)}
           >
             {isSending ? <Icon name="spinner" /> : null}
@@ -290,8 +297,13 @@ export function ApprovalAnswer({
 >): ReactNode {
   const { request, status, intent, labels, classNames } = part
   const answer = useRef<HTMLDivElement>(null)
-  const guardPress = usePressGuard(answer, request.id, status)
   const isSettled = outcomeLabel(part, labels) !== undefined
+  const { isReady, guardPress } = usePressGuard(
+    answer,
+    request.id,
+    status,
+    !isSettled
+  )
   const keepsFocus = useRef(false)
   const wasOpen = useRef(!isSettled)
   const CommentPart = components.Comment ?? Comment
@@ -340,7 +352,7 @@ export function ApprovalAnswer({
             </p>
           ) : null}
           <CommentPart {...part} />
-          <ActionsPart {...part} />
+          <ActionsPart {...part} isReady={isReady} />
         </>
       )}
     </div>
@@ -444,7 +456,7 @@ function SelfDecidingCard(
 /**
  * A designed card for one Approval Request: the question, its details, and the answer with its progress and outcome.
  * Import `@linealabs/sdk-react/styles.css` once. Hidden characters are shown as codes, as in {@link ApprovalRequestCard}.
- * A pointer press within a second of the card appearing or moving is ignored, as it was meant for what was there before.
+ * A mouse or touch press counts once the buttons have been in the same place on the screen for a second. Until then they look disabled, as the press may be meant for what was there before.
  *
  * @example
  * import { useApprovalRequests } from "@linealabs/sdk-react"

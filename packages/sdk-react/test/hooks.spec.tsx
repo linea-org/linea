@@ -128,6 +128,33 @@ describe("headless React hooks", () => {
       expect(result.current.messages.at(-1)?.content).toBe("Ship it")
     )
   })
+  it("sends a Message under the idempotency key it is given", async () => {
+    const sent = { ...message, role: "user" as const, content: "Ship it" }
+    const keys: (string | null)[] = []
+    server.use(
+      http.post(
+        `${apiBaseUrl}/v1/user/conversations/${conversationId}/messages`,
+        ({ request }) => {
+          keys.push(request.headers.get("idempotency-key"))
+          return HttpResponse.json(sent, { status: 201 })
+        }
+      )
+    )
+    const wrapper = providerFor(await authenticatedClient())
+    const { result } = renderHook(() => useConversation(conversationId), {
+      wrapper,
+    })
+    await act(async () => {
+      await result.current.sendMessage(
+        { content: "Ship it" },
+        { idempotencyKey: "ship-1" }
+      )
+      await result.current.sendMessage({ content: "Ship it" })
+    })
+    expect(keys[0]).toBe("ship-1")
+    expect(keys[1]).not.toBe("ship-1")
+  })
+
   it("keeps messages in order when they span several pages", async () => {
     const stored = Array.from({ length: 250 }, (_, index) => ({
       ...message,

@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react"
 import type {
   Conversation,
   CreateMessage,
+  IdempotencyOptions,
   LineaUser,
   Message,
 } from "@linealabs/sdk/user"
@@ -18,7 +19,11 @@ export type ConversationState = {
   isSending: boolean
   error: unknown
   refresh: () => Promise<void>
-  sendMessage: (input: CreateMessage) => Promise<Message>
+  /** Each call is a new Message, unless you send one again with the `idempotencyKey` it had. */
+  sendMessage: (
+    input: CreateMessage,
+    options?: IdempotencyOptions
+  ) => Promise<Message>
 }
 
 // The first page holds the newest Messages and each page names the one before it, so the pages are fetched one after another.
@@ -100,7 +105,7 @@ export function useConversation(conversationId: string): ConversationState {
     }
   }, [refresh, user])
   const sendMessage = useCallback(
-    async (input: CreateMessage) => {
+    async (input: CreateMessage, options?: IdempotencyOptions) => {
       const isCurrent = () =>
         scope.current.client === client &&
         scope.current.user === user &&
@@ -108,7 +113,11 @@ export function useConversation(conversationId: string): ConversationState {
       setPendingSends((count) => count + 1)
       setError(undefined)
       try {
-        const message = await client.messages.create(conversationId, input)
+        const message = await client.messages.create(
+          conversationId,
+          input,
+          options
+        )
         if (isCurrent()) {
           sentLately.current.push(message)
           setMessages((current) => addMissing(current, [message]))

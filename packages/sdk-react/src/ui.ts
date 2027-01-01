@@ -1,5 +1,6 @@
 export {
   ApprovalCard,
+  type ApprovalCardActionsProps,
   type ApprovalCardClassNames,
   type ApprovalCardComponents,
   type ApprovalCardCustomization,
