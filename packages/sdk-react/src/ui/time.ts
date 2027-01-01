@@ -1,6 +1,17 @@
 "use client"
 
-import { useEffect, useState } from "react"
+import { useEffect, useState, useSyncExternalStore } from "react"
+
+const never = () => () => undefined
+
+/** False on the server and for the first render in the browser, which cannot know the reader's time zone. */
+export function useIsInBrowser(): boolean {
+  return useSyncExternalStore(
+    never,
+    () => true,
+    () => false
+  )
+}
 
 /** The current time, updated while `isRunning`. */
 export function useNow(intervalMs: number, isRunning: boolean): number {

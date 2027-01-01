@@ -7,26 +7,30 @@ import type {
 import { useEffect, useId, useRef, useState, type ReactNode } from "react"
 import { showHiddenCharacters } from "../components/show-hidden-characters.js"
 import { useUserScope } from "../hooks/use-user-scope.js"
-import type { ApprovalRequestsConnection } from "../index.js"
+import { useDecision, type ApprovalRequestsConnection } from "../index.js"
 import {
   ApprovalAnswer,
   ApprovalDetails,
   endedAt,
   outcomeLabel,
+  LocalTime,
+  outcomeData,
   OutcomeIcon,
   resolveLabels,
   TimeLeft,
-  type ApprovalCardCustomization,
+  toPartProps,
+  type ApprovalCardClassNames,
+  type ApprovalCardComponents,
 } from "./approval-card.js"
+import type { ApprovalCardLabels } from "./approval-card-labels.js"
 import { className } from "./class-name.js"
 import { Icon } from "./icons.js"
-import { formatTime } from "./time.js"
 import { resolveStatus, useApprovalCard } from "./use-approval-card.js"
 import { useApprovalFeed } from "./use-approval-feed.js"
 
 /** The queue's own words. The words of each request are the card's `labels`. */
 export type ApprovalQueueLabels = {
-  waiting: string
+  pending: string
   answered: string
   empty: string
   loading: string
@@ -35,7 +39,7 @@ export type ApprovalQueueLabels = {
 }
 
 const defaultLabels: ApprovalQueueLabels = {
-  waiting: "Waiting for you",
+  pending: "Waiting for you",
   answered: "Answered",
   empty: "Nothing needs you right now",
   loading: "Loading requests",
@@ -48,13 +52,23 @@ export type ApprovalQueueClassNames = Partial<
   Record<"root" | "heading" | "list" | "item" | "row" | "answered", string>
 >
 
-/** Every waiting request, or those of one Conversation. `approval` changes the requests inside it, as on {@link ApprovalCard}. */
+/** What you can change in the requests of a queue. The queue draws its own row in place of the card's header and deadline. */
+export type ApprovalQueueItemCustomization = {
+  classNames?: Omit<
+    ApprovalCardClassNames,
+    "root" | "header" | "title" | "deadline"
+  >
+  components?: Omit<ApprovalCardComponents, "Header" | "Deadline">
+  labels?: Partial<Omit<ApprovalCardLabels, "askedAt">>
+}
+
+/** Every pending request, or those of one Conversation. `approval` changes the requests inside it. */
 export type ApprovalQueueProps = {
   conversationId?: string
   onError?: (error: unknown) => void
   classNames?: ApprovalQueueClassNames
   labels?: Partial<ApprovalQueueLabels>
-  approval?: ApprovalCardCustomization
+  approval?: ApprovalQueueItemCustomization
 }
 
 type QueueItemProps = {
@@ -65,7 +79,7 @@ type QueueItemProps = {
   onDecide: (input: DecideApprovalRequest) => Promise<unknown>
   onError: ApprovalQueueProps["onError"]
   classNames: ApprovalQueueClassNames
-  approval: ApprovalCardCustomization
+  approval: ApprovalQueueItemCustomization
 }
 
 // Mounted while closed too, so a closed request keeps its comment and a failed answer.
@@ -81,12 +95,8 @@ function QueueItem({
 }: Readonly<QueueItemProps>): ReactNode {
   const card = useApprovalCard({ request, connection, onDecide, onError })
   const bodyId = useId()
-  const part = {
-    ...card,
-    labels: resolveLabels(approval.labels),
-    classNames: approval.classNames ?? {},
-  }
-  const outcome = outcomeLabel(card, part.labels)
+  const part = toPartProps(card, approval)
+  const outcome = outcomeLabel(part, part.labels)
   const failure =
     card.intent === "rejected"
       ? part.labels.rejectionFailed
@@ -96,7 +106,7 @@ function QueueItem({
     <li
       className={className("linea-queue-item", classNames.item)}
       data-open={isOpen}
-      data-status={card.status}
+      {...outcomeData(card)}
     >
       <h3>
         <button
@@ -145,7 +155,8 @@ function QueueItem({
 
 /**
  * A live list of the end user's Approval Requests. One opens at a time, so nothing is approved without its details in view.
- * The API lists only waiting requests, so `Answered` holds those answered while the queue is on the page.
+ * The next one waits for the user to open it, so it never takes the place of one that was answered or cancelled.
+ * The API lists only pending requests, so `Answered` holds those answered while the queue is on the page.
  *
  * @example
  * import { ApprovalQueue } from "@linealabs/sdk-react/ui"
@@ -167,13 +178,14 @@ function Queue({
 }: Readonly<ApprovalQueueProps>): ReactNode {
   const { requests, pending, connection, refresh, decide } = useApprovalFeed(
     conversationId,
-    onError
+    onError,
+    useDecision().decide
   )
   const text = { ...defaultLabels, ...labels }
   const cardText = resolveLabels(approval.labels)
-  // Undefined until the user opens, closes or answers one; then `null` means all closed.
-  const [chosenId, setChosenId] = useState<string | null>()
-  const openId = chosenId === undefined ? pending[0]?.id : chosenId
+  // The first request opens by itself, once. After that `null`, or one that has left, means all closed.
+  const [openId, setOpenId] = useState<string | null>()
+  if (openId === undefined && pending[0]) setOpenId(pending[0].id)
   const [yours, setYours] = useState<ReadonlySet<string>>(new Set())
   const heading = useRef<HTMLHeadingElement>(null)
   const waitingList = useRef<HTMLUListElement>(null)
@@ -195,7 +207,7 @@ function Queue({
   }, [pending.length])
 
   async function answer(id: string, input: DecideApprovalRequest) {
-    setChosenId(id)
+    setOpenId(id)
     await decide(id, input)
     setYours((current) => new Set(current).add(id))
   }
@@ -206,18 +218,18 @@ function Queue({
   return (
     <section
       className={className("linea linea-queue", classNames.root)}
-      aria-label={text.waiting}
+      aria-label={text.pending}
     >
       <h2
         ref={heading}
         tabIndex={-1}
         className={className("linea-queue-heading", classNames.heading)}
       >
-        {text.waiting}{" "}
+        {text.pending}{" "}
         {isLoading || hasFailed ? null : <span>{pending.length}</span>}
       </h2>
       {/* An answered request leaves the list, so its outcome is announced here. */}
-      <span className="linea-visually-hidden" role="status">
+      <output className="linea-visually-hidden">
         {latest ? (
           <AnsweredText
             request={latest}
@@ -225,11 +237,9 @@ function Queue({
             labels={cardText}
           />
         ) : null}
-      </span>
+      </output>
       {isLoading ? (
-        <p className="linea-note" role="status">
-          {text.loading}
-        </p>
+        <output className="linea-note">{text.loading}</output>
       ) : null}
       {hasFailed ? (
         <div className="linea-notice" role="alert">
@@ -259,7 +269,7 @@ function Queue({
             connection={connection}
             isOpen={request.id === openId}
             onToggle={() =>
-              setChosenId(request.id === openId ? null : request.id)
+              setOpenId(request.id === openId ? null : request.id)
             }
             onDecide={(input) => answer(request.id, input)}
             onError={onError}
@@ -300,27 +310,22 @@ type AnsweredProps = Readonly<{
 function outcomeText({ request, isYours, labels }: AnsweredProps) {
   const status = resolveStatus(request)
   const isDecidedByYou = isYours || request.decision?.decidedBy === "end_user"
-  return { status, text: outcomeLabel({ status, isDecidedByYou }, labels) }
+  return outcomeLabel({ request, status, isDecidedByYou }, labels)
 }
 
 function AnsweredText(props: AnsweredProps): ReactNode {
-  return `${showHiddenCharacters(props.request.display.title)}: ${outcomeText(props).text}`
+  return `${showHiddenCharacters(props.request.display.title)}: ${outcomeText(props)}`
 }
 
 function AnsweredItem(props: AnsweredProps): ReactNode {
   const { request } = props
-  const { status, text } = outcomeText(props)
+  const ended = { request, status: resolveStatus(request) }
   const time = endedAt(request)
   return (
-    <li data-status={status}>
-      <OutcomeIcon status={status} />
+    <li {...outcomeData(ended)}>
+      <OutcomeIcon {...ended} />
       <span dir="auto">{showHiddenCharacters(request.display.title)}</span>{" "}
-      <span>{text}</span>{" "}
-      {time ? (
-        <time dateTime={time} suppressHydrationWarning>
-          {formatTime(time)}
-        </time>
-      ) : null}
+      <span>{outcomeText(props)}</span> {time ? <LocalTime iso={time} /> : null}
     </li>
   )
 }

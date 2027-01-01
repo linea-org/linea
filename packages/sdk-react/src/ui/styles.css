@@ -5,8 +5,9 @@
  * Dark values apply inside .dark, [data-theme="dark"] or [data-linea-theme="dark"], and inside [data-linea-theme="system"] when the system is dark.
  *
  * The layer sits below Tailwind's utilities, and below all CSS that is in no layer, so your classes win.
+ * A reset that is in no layer wins too: put it in the `reset` layer, as the README shows for Tailwind 3.
  */
-@layer theme, base, components, utilities;
+@layer reset, theme, base, components, utilities;
 
 @layer components.linea {
   .linea {
@@ -22,6 +23,11 @@
     --_accent-text: var(--linea-accent-text, oklch(100% 0 0));
     --_positive: var(--linea-positive, oklch(50.8% 0.118 165.612));
     --_negative: var(--linea-negative, oklch(50.5% 0.213 27.518));
+    color: var(--_text);
+    font-family: var(--_font);
+    font-size: 0.875rem;
+    line-height: 1.375rem;
+    text-align: start;
   }
   :where(.dark, [data-theme="dark"], [data-linea-theme="dark"]) .linea {
     --_surface: var(--linea-surface, oklch(14.1% 0.005 285.823));
@@ -50,19 +56,12 @@
     }
   }
 
-  .linea {
-    color: var(--_text);
-    font-family: var(--_font);
-    font-size: 0.875rem;
-    line-height: 1.375rem;
-    text-align: start;
-  }
   .linea,
   .linea *,
   .linea *::before {
     box-sizing: border-box;
   }
-  .linea :where(h2, h3, p, dl, dd, ul) {
+  .linea :where(h2, h3, p, dl, dt, dd, ul) {
     margin: 0;
     padding: 0;
     font-size: inherit;
@@ -70,7 +69,11 @@
     line-height: inherit;
     list-style: none;
   }
+  .linea :where(output) {
+    display: inline;
+  }
   .linea :where(button, input, textarea) {
+    appearance: none;
     margin: 0;
     border: 0;
     border-radius: 0;
@@ -114,6 +117,7 @@
     white-space: nowrap;
   }
   .linea-note {
+    display: block;
     color: var(--_muted);
   }
   .linea-notice {
@@ -235,7 +239,7 @@
     background: color-mix(in oklab, var(--_accent) 86%, var(--_surface));
   }
   /* Held back, as while the feed reconnects, and not because it is being sent. */
-  :is([data-status="waiting"], [data-status="failed"])
+  :is([data-status="pending"], [data-status="failed"])
     .linea-approval-approve[aria-disabled="true"] {
     color: var(--_muted);
     background: var(--_hover);
@@ -261,12 +265,12 @@
   }
   .linea-approval:is(
     [data-status="approved"],
-    [data-status="approved-after-timeout"],
-    [data-status="rejected"]
+    [data-status="rejected"],
+    [data-outcome="approved"]
   ) {
     border-color: var(--_line);
   }
-  :is([data-status="approved"], [data-status="approved-after-timeout"])
+  :is([data-status="approved"], [data-outcome="approved"])
     > .linea-approval-answer
     > .linea-approval-outcome {
     color: var(--_positive);
@@ -276,12 +280,18 @@
     color: var(--_negative);
     background: color-mix(in oklab, var(--_negative) 7%, var(--_surface));
   }
-  .linea-approval:is([data-status="expired"], [data-status="cancelled"]) {
+  .linea-approval:is(
+    [data-status="timeout-decided"][data-outcome="rejected"],
+    [data-status="cancelled"]
+  ) {
     border-style: dashed;
     border-color: var(--_muted);
     color: var(--_muted);
   }
-  :is([data-status="expired"], [data-status="cancelled"])
+  :is(
+      [data-status="timeout-decided"][data-outcome="rejected"],
+      [data-status="cancelled"]
+    )
     > .linea-approval-answer
     > .linea-approval-outcome {
     border-top: 1px dashed var(--_muted);
@@ -327,6 +337,9 @@
     color: var(--_muted);
     transition: rotate 150ms;
   }
+  .linea-queue-row:dir(rtl) .linea-icon {
+    rotate: 180deg;
+  }
   .linea-queue-row[aria-expanded="true"] .linea-icon {
     rotate: 90deg;
   }
@@ -354,7 +367,8 @@
   }
   .linea-queue-body {
     container-type: inline-size;
-    padding: 0 0 1.25rem 1.625rem;
+    padding-block-end: 1.25rem;
+    padding-inline-start: 1.625rem;
   }
   .linea-queue-body[hidden] {
     display: none;
@@ -373,7 +387,8 @@
   .linea-queue-body .linea-approval-actions {
     overflow: hidden;
     max-width: 20rem;
-    margin: 0.5rem 0 0 auto;
+    margin-block-start: 0.5rem;
+    margin-inline-start: auto;
     border: 1px solid var(--_line-strong);
     border-radius: var(--_radius);
   }
@@ -429,9 +444,10 @@
     flex-direction: column;
     min-height: 0;
     overflow-y: auto;
-    /* The names hang to the left, and the text lines up with the message box. */
-    padding: 0.5rem max(1.5rem, calc(50% - 20rem)) 1.5rem
-      max(1.5rem, calc(50% - 26rem));
+    /* The names hang before the text, which lines up with the message box. */
+    padding-block: 0.5rem 1.5rem;
+    padding-inline: max(1.5rem, calc(50% - 26rem))
+      max(1.5rem, calc(50% - 20rem));
   }
   .linea-conversation-turns > .linea-note,
   .linea-conversation-turns > .linea-notice {
@@ -484,7 +500,7 @@
   }
   .linea-conversation-outcome:is(
       [data-status="approved"],
-      [data-status="approved-after-timeout"]
+      [data-outcome="approved"]
     )
     :is(b, .linea-icon) {
     color: var(--_positive);
@@ -496,19 +512,48 @@
     display: flex;
     flex: none;
     flex-direction: column;
+    /* Only a very low container needs this, as the card scrolls inside. */
+    overflow-y: auto;
     max-height: 75%;
-    padding: 0 max(1.5rem, calc(50% - 20rem)) 1rem
-      calc(max(1.5rem, 50% - 26rem) + 6rem);
+    padding-block-end: 1rem;
+    padding-inline: calc(max(1.5rem, 50% - 26rem) + 6rem)
+      max(1.5rem, calc(50% - 20rem));
   }
-  .linea-dock > [role="group"] {
+  .linea-dock-approval {
     display: flex;
     flex-direction: column;
     min-height: 0;
   }
+  /* Room for the comment and the buttons, and some of the request. */
+  .linea-dock-approval:has(.linea-approval-actions) {
+    min-height: 11rem;
+  }
   .linea-dock-count {
+    display: flex;
+    justify-content: space-between;
+    gap: 1rem;
     padding-bottom: 0.5rem;
     color: var(--_muted);
     font-size: 0.8125rem;
+  }
+  .linea-dock h2:focus {
+    outline: none;
+  }
+  .linea-dock-count button,
+  .linea-conversation-unsent button {
+    flex: none;
+    align-self: center;
+    min-height: 2rem;
+    margin-block: -0.25rem;
+    color: var(--_text);
+    font-weight: 600;
+    text-decoration: underline;
+    text-decoration-color: var(--_muted);
+    text-underline-offset: 0.25rem;
+  }
+  .linea-dock-count button:hover,
+  .linea-conversation-unsent button:not([aria-disabled="true"]):hover {
+    text-decoration-color: currentColor;
   }
   .linea-dock .linea-approval {
     display: flex;
@@ -520,13 +565,40 @@
     border-bottom-left-radius: 0;
     border-bottom-right-radius: 0;
   }
+  /* On its own again when a message that was not sent comes between. */
+  .linea-dock-approval:not(:has(+ .linea-composer)) .linea-approval {
+    border-bottom: 1px solid var(--_line-strong);
+    border-radius: var(--_radius);
+  }
   .linea-dock .linea-approval > * {
     flex: none;
   }
-  .linea-dock .linea-approval-details {
+  /* The request scrolls, and the buttons under it stay. */
+  .linea-dock .linea-approval > .linea-approval-body {
     flex: 0 1 auto;
-    min-height: 2.5rem;
+    min-height: 0;
     overflow-y: auto;
+  }
+  .linea-conversation-unsent {
+    display: flex;
+    flex: none;
+    gap: 1rem;
+    border: 1px solid var(--_line);
+    border-radius: var(--_radius);
+    margin-bottom: 0.5rem;
+    padding: 0.625rem 1rem;
+  }
+  .linea-conversation-unsent p {
+    flex: 1;
+    min-width: 0;
+    overflow-y: auto;
+    /* Three and a half lines, so a longer text shows that it goes on. */
+    max-height: 4.8125rem;
+    overflow-wrap: anywhere;
+    white-space: pre-wrap;
+  }
+  .linea-conversation-unsent button[aria-disabled="true"] {
+    color: var(--_muted);
   }
   .linea-conversation-failure {
     padding-bottom: 0.5rem;
@@ -544,7 +616,7 @@
     border-radius: var(--_radius);
     background: var(--_surface);
   }
-  [data-attached="true"] > [role="group"] + .linea-composer {
+  .linea-dock-approval + .linea-composer {
     border-top-left-radius: 0;
     border-top-right-radius: 0;
   }

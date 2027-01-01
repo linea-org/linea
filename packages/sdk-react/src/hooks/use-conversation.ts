@@ -36,6 +36,13 @@ async function listAllMessages(
   return [...older, ...page.data]
 }
 
+// A Message can arrive twice, from the call that sent it and from a list read meanwhile.
+function addMissing(messages: Message[], others: Message[]): Message[] {
+  const known = new Set(messages.map(({ id }) => id))
+  const missing = others.filter(({ id }) => !known.has(id))
+  return missing.length === 0 ? messages : [...messages, ...missing]
+}
+
 /**
  * Loads a Conversation with all its Messages and sends new ones. It does not follow later ones, as the API has no event for them, so call `refresh`.
  *
@@ -47,6 +54,8 @@ export function useConversation(conversationId: string): ConversationState {
   const client = useLineaUser()
   const user = useUserChanges(client)
   const generation = useRef(0)
+  // Sent since the last refresh began, so its list may be too old to have them.
+  const sentLately = useRef<Message[]>([])
   const scope = useRef({ client, user, conversationId })
   scope.current = { client, user, conversationId }
   const [conversation, setConversation] = useState<Conversation>()
@@ -66,6 +75,7 @@ export function useConversation(conversationId: string): ConversationState {
   }
   const refresh = useCallback(async () => {
     const currentGeneration = ++generation.current
+    sentLately.current = []
     setIsLoading(true)
     setError(undefined)
     try {
@@ -73,7 +83,7 @@ export function useConversation(conversationId: string): ConversationState {
       const nextMessages = await listAllMessages(client, conversationId)
       if (generation.current !== currentGeneration) return
       setConversation(nextConversation)
-      setMessages(nextMessages)
+      setMessages(addMissing(nextMessages, sentLately.current))
     } catch (cause) {
       if (generation.current === currentGeneration) setError(cause)
     } finally {
@@ -100,7 +110,8 @@ export function useConversation(conversationId: string): ConversationState {
       try {
         const message = await client.messages.create(conversationId, input)
         if (isCurrent()) {
-          setMessages((current) => [...current, message])
+          sentLately.current.push(message)
+          setMessages((current) => addMissing(current, [message]))
         }
         return message
       } catch (cause) {

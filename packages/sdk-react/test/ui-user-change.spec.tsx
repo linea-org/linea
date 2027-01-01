@@ -52,7 +52,9 @@ type Tool = { name: string; render: (call: object) => ReactElement }
 const copilotKit = vi.hoisted(() => ({ tools: new Map<string, unknown>() }))
 vi.mock("@copilotkit/react-core/v2", async () => {
   const { useEffect } = await import("react")
+  const copilotkit = { agents: {}, subscribe: () => undefined }
   return {
+    useCopilotKit: () => ({ copilotkit }),
     useRenderTool(tool: { name: string }, dependencies: unknown[]) {
       useEffect(() => {
         copilotKit.tools.set(tool.name, tool)
@@ -233,9 +235,9 @@ describe.each(leaving)("when the user $how", ({ leave }) => {
       renderWithLinea(client, <Held />)
       const button = screen.getByRole("button")
       await act(async () => fireEvent.click(button))
-      expect(button.textContent, text).not.toBe("waiting,false,,")
+      expect(button.textContent, text).not.toBe("pending,false,,")
       await leave(client)
-      expect(button.textContent).toBe("waiting,false,,")
+      expect(button.textContent).toBe("pending,false,,")
     })
 
     it("ignores an answer that settles late", async () => {
@@ -519,7 +521,8 @@ describe.each(leaving)("when the user $how", ({ leave }) => {
       </>
     )
     renderWithLinea(client, everything)
-    await waitFor(() => expect(signals).toHaveLength(4))
+    // The last opens only after the messages and the run have loaded.
+    await waitFor(() => expect(signals).toHaveLength(4), { timeout: 4_000 })
     await leave(client)
     expect(signals.slice(0, 4).map((signal) => signal?.aborted)).toEqual([
       true,

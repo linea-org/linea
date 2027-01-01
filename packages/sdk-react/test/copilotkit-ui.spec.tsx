@@ -10,7 +10,12 @@ import {
 } from "../src/copilotkit.js"
 import { authenticatedClient } from "./authenticated-client.js"
 import { approvalRequestId } from "./fixtures.js"
-import { anotherRequest, renderWithLinea, serveApi } from "./ui-fixtures.js"
+import {
+  anotherRequest,
+  press,
+  renderWithLinea,
+  serveApi,
+} from "./ui-fixtures.js"
 
 type ToolCall = {
   parameters: Record<string, unknown>
@@ -27,7 +32,9 @@ const copilotKit = vi.hoisted(() => ({
 
 vi.mock("@copilotkit/react-core/v2", async () => {
   const { useEffect } = await import("react")
+  const copilotkit = { agents: {}, subscribe: () => undefined }
   return {
+    useCopilotKit: () => ({ copilotkit }),
     useRenderTool(tool: { name: string }, dependencies: unknown[]) {
       useEffect(() => {
         copilotKit.tools.set(tool.name, tool)
@@ -54,6 +61,29 @@ function callTool(name: string, call: Partial<ToolCall>): ReactElement {
 }
 
 describe("CopilotKitApprovalCard", () => {
+  it("does not take a press meant for the request above it", async () => {
+    const api = serveApi()
+    renderWithLinea(await authenticatedClient(), <CopilotKitApprovalCard />)
+    const next = "30000000-0000-4000-8000-00000000000a"
+    const call = (id: string) =>
+      callTool(LINEA_APPROVAL_ACTION_NAME, {
+        parameters: { approvalRequestId: id },
+      })
+    const chat = render(<>{call(approvalRequestId)}</>)
+    fireEvent.click(await screen.findByRole("button", { name: "Approve" }))
+    await screen.findAllByText("Approved by you")
+    act(() => api.add(anotherRequest("Delete the database", next)))
+    chat.rerender(
+      <>
+        {call(approvalRequestId)}
+        {call(next)}
+      </>
+    )
+    press(await screen.findByRole("button", { name: "Approve" }))
+    expect(screen.queryByRole("button", { name: "Approving" })).toBeNull()
+    expect(api.decidedIds).toEqual([approvalRequestId])
+  })
+
   it("keeps what the user typed when the feed changes, and lets a failed answer be sent again", async () => {
     const api = serveApi()
     renderWithLinea(
@@ -129,6 +159,25 @@ describe("useRenderToolResult", () => {
     )
     expect(container.textContent).toBe(drawn)
   })
+
+  it.each(["4821", "true", "null", "{}", "Order 4821"])(
+    "keeps %s as text when text is what it asks for",
+    (text) => {
+      function TextTool() {
+        useRenderToolResult({
+          name: "show_text",
+          result: z.string(),
+          render: ({ status, result }) => `${status} ${result}`,
+        })
+        return null
+      }
+      render(<TextTool />)
+      const { container } = render(
+        callTool("show_text", { status: "complete", result: text })
+      )
+      expect(container.textContent).toBe(`complete ${text}`)
+    }
+  )
 
   it("follows the latest render without registering again", () => {
     const page = render(<Tool draw={() => "first"} />)

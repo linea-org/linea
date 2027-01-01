@@ -7,6 +7,7 @@ import type { LineaUser } from "@linealabs/sdk/user"
 import { useUserChanges } from "../../hooks/use-user-changes.js"
 import {
   LineaUserProvider,
+  useDecision,
   useLineaUser,
   type ApprovalRequestsOptions,
 } from "../../index.js"
@@ -98,7 +99,8 @@ export function CopilotKitApprovalCard({
   const user = useUserChanges(client)
   const { requests, connection, decide } = useApprovalFeed(
     conversationId,
-    onError
+    onError,
+    useDecision().decide
   )
   const store = useLatestStore<ChatApprovals>({
     client,

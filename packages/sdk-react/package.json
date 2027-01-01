@@ -33,7 +33,8 @@
     "access": "public"
   },
   "files": [
-    "dist"
+    "dist",
+    "styles.css"
   ],
   "exports": {
     ".": {

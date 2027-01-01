@@ -1,12 +1,27 @@
-import { fireEvent, screen, waitFor } from "@testing-library/react"
+import { act, fireEvent, screen, waitFor, within } from "@testing-library/react"
 import type { Execution, Message } from "@linealabs/sdk/user"
 import { http, HttpResponse } from "msw"
+import { useState, type ReactNode } from "react"
 import { describe, expect, it, vi } from "vitest"
 import { ConversationView, RunStatus } from "../src/ui.js"
 import { authenticatedClient } from "./authenticated-client.js"
-import { conversationId, execution, executionId, message } from "./fixtures.js"
+import {
+  approvalRequest,
+  conversation,
+  conversationId,
+  execution,
+  executionId,
+  message,
+} from "./fixtures.js"
 import { apiBaseUrl, server } from "./server.js"
-import { anotherRequest, renderWithLinea, serveApi } from "./ui-fixtures.js"
+import { deferred } from "./sign-in-as.js"
+import {
+  anotherRequest,
+  endedElsewhere,
+  press,
+  renderWithLinea,
+  serveApi,
+} from "./ui-fixtures.js"
 
 const messagesUrl = `${apiBaseUrl}/v1/user/conversations/${conversationId}/messages`
 const question: Message = {
@@ -29,8 +44,40 @@ const finished: Execution = {
   completedAt: "2026-09-18T12:05:00.000Z",
 }
 
+const second = anotherRequest(
+  "Delete the database",
+  "30000000-0000-4000-8000-00000000000a"
+)
+const refused = () =>
+  HttpResponse.json(
+    { error: { code: "forbidden", message: "No" } },
+    { status: 403 }
+  )
+const quiet = (ms = 60) =>
+  act(() => new Promise<void>((resolve) => setTimeout(resolve, ms)))
+const button = (name: string) => screen.getByRole("button", { name })
+const card = (name: string) => screen.queryByRole("article", { name })
+
 const box = () =>
   screen.getByRole<HTMLTextAreaElement>("textbox", { name: "Write a message" })
+
+function Switcher({
+  view,
+  first,
+  second: other,
+}: Readonly<{
+  view: (id: string) => ReactNode
+  first: string
+  second: string
+}>) {
+  const [id, setId] = useState(first)
+  return (
+    <>
+      <button onClick={() => setId(other)}>Other conversation</button>
+      {view(id)}
+    </>
+  )
+}
 
 describe("ConversationView", () => {
   it("holds the approval on the message box, then leaves its outcome with the message and gives the box focus", async () => {
@@ -45,12 +92,77 @@ describe("ConversationView", () => {
     api.state.messages = [question, reply]
     approve.focus()
     fireEvent.click(approve)
-    await screen.findByText("Approved by you")
-    await waitFor(() => expect(document.activeElement).toBe(box()))
+    await within(screen.getByRole("article")).findByText(/Approved by you/, {
+      selector: "p",
+    })
+    await waitFor(() => expect(document.activeElement).toBe(box()), {
+      timeout: 5_000,
+    })
+    expect(screen.queryByRole("article")).toBeNull()
     // The reply is fetched when the run ends, and takes the run line's place.
     await screen.findByText("It is live", undefined, { timeout: 4_000 })
     expect(screen.queryByText("Waiting for approval")).toBeNull()
     expect(screen.getByRole("log").textContent).toContain("Publish release")
+  }, 12_000)
+
+  it.each([{ how: "answered", ended: undefined }, ...endedElsewhere()])(
+    "does not put the next request in place of one that is $how",
+    async ({ ended }) => {
+      const api = serveApi({ requests: [approvalRequest("pending"), second] })
+      renderWithLinea(
+        await authenticatedClient(),
+        <ConversationView conversationId={conversationId} />
+      )
+      await screen.findByText("2 waiting for you")
+      button("Approve").focus()
+      if (ended) act(() => api.settle(ended))
+      else fireEvent.click(button("Approve"))
+      const next = await screen.findByRole("button", { name: "Show next" })
+      expect(screen.queryByRole("button", { name: "Approve" })).toBeNull()
+      expect(card("Publish release")).toBeTruthy()
+      expect(card("Delete the database")).toBeNull()
+      // It waits for the user, and not only as long as an outcome does by itself.
+      if (!ended) await quiet(3_200)
+      expect(card("Delete the database")).toBeNull()
+
+      next.focus()
+      fireEvent.click(next)
+      expect(card("Delete the database")).toBeTruthy()
+      expect(document.activeElement).toBe(
+        screen.getByRole("heading", { name: "1 waiting for you" })
+      )
+      press(button("Approve"))
+      await quiet()
+      expect(api.decidedIds).not.toContain(second.id)
+      expect(screen.getByRole("log").textContent).toContain("Publish release")
+    },
+    10_000
+  )
+
+  it("keeps an outcome in place for a request that follows at once", async () => {
+    const api = serveApi()
+    renderWithLinea(
+      await authenticatedClient(),
+      <ConversationView conversationId={conversationId} />
+    )
+    await screen.findByRole("button", { name: "Approve" })
+    act(() => api.settle(approvalRequest("cancelled")))
+    await screen.findAllByText(/No longer needed/)
+    act(() => api.add(second))
+    await screen.findByRole("button", { name: "Show next" })
+    expect(card("Delete the database")).toBeNull()
+  })
+
+  it("holds the request the user is on when an older one arrives", async () => {
+    const api = serveApi()
+    renderWithLinea(
+      await authenticatedClient(),
+      <ConversationView conversationId={conversationId} />
+    )
+    await screen.findByRole("button", { name: "Approve" })
+    act(() => api.add({ ...second, requestedAt: "2026-09-18T12:00:00.000Z" }))
+    await screen.findByText("2 waiting for you")
+    expect(card("Publish release")).toBeTruthy()
   })
 
   it("counts the approvals behind the first", async () => {
@@ -83,6 +195,8 @@ describe("ConversationView", () => {
     fireEvent.change(box(), { target: { value: " Publish it " } })
     fireEvent.keyDown(box(), { key: "Enter", shiftKey: true })
     fireEvent.keyDown(box(), { key: "Enter", isComposing: true })
+    // Safari, for the Enter that picks a word.
+    fireEvent.keyDown(box(), { key: "Enter", keyCode: 229 })
     expect(box().value).toBe(" Publish it ")
     fireEvent.keyDown(box(), { key: "Enter" })
     expect(box().value).toBe("")
@@ -114,6 +228,234 @@ describe("ConversationView", () => {
     )
     await waitFor(() => expect(box().value).toBe("Hello"))
     await waitFor(() => expect(onError).toHaveBeenCalledOnce())
+  })
+
+  it("keeps a message that was not sent next to a newer one, to send again or discard", async () => {
+    serveApi({ requests: [], execution })
+    const first = deferred<Response>()
+    server.use(http.post(messagesUrl, () => first.promise))
+    renderWithLinea(
+      await authenticatedClient(),
+      <ConversationView conversationId={conversationId} />
+    )
+    await screen.findByRole("log")
+    fireEvent.change(box(), { target: { value: "Publish it" } })
+    fireEvent.keyDown(box(), { key: "Enter" })
+    fireEvent.change(box(), { target: { value: "And then" } })
+    await act(async () => first.resolve(refused()))
+    expect((await screen.findByRole("alert")).textContent).toBe(
+      "Your message was not sent"
+    )
+    expect(box().value).toBe("And then")
+    expect(screen.getByText("Publish it")).toBeTruthy()
+
+    server.use(http.post(messagesUrl, refused))
+    fireEvent.click(button("Try again"))
+    expect(screen.queryByRole("alert")).toBeNull()
+    await screen.findByRole("alert")
+    expect(screen.getAllByText("Publish it")).toHaveLength(1)
+
+    server.use(
+      http.post(messagesUrl, () => HttpResponse.json(question, { status: 201 }))
+    )
+    button("Try again").focus()
+    fireEvent.click(button("Try again"))
+    await waitFor(() =>
+      expect(screen.queryByRole("button", { name: "Discard" })).toBeNull()
+    )
+    expect(screen.getByRole("log").textContent).toContain("Publish it")
+    expect(box().value).toBe("And then")
+    await waitFor(() => expect(document.activeElement).toBe(box()))
+  })
+
+  it("shows a start that was not sent, and sends one that is pressed twice once", async () => {
+    serveApi({ requests: [], execution })
+    server.use(http.post(messagesUrl, refused))
+    renderWithLinea(
+      await authenticatedClient(),
+      <ConversationView
+        conversationId={conversationId}
+        components={{
+          Empty: ({ sendMessage }) => (
+            <button
+              onClick={() => {
+                sendMessage({ content: "Publish it" }).catch(() => undefined)
+              }}
+            >
+              Starter
+            </button>
+          ),
+        }}
+      />
+    )
+    const starter = await screen.findByRole("button", { name: "Starter" })
+    fireEvent.click(starter)
+    fireEvent.click(starter)
+    expect((await screen.findByRole("alert")).textContent).toBe(
+      "Your message was not sent"
+    )
+    expect(screen.queryByText("Messages could not be loaded")).toBeNull()
+    fireEvent.click(button("Discard"))
+    expect(screen.queryByText("Publish it")).toBeNull()
+
+    let sent = 0
+    server.use(
+      http.post(messagesUrl, () => {
+        sent += 1
+        return HttpResponse.json(question, { status: 201 })
+      })
+    )
+    fireEvent.click(starter)
+    fireEvent.click(starter)
+    await screen.findByText("Publish it")
+    await quiet()
+    expect(sent).toBe(1)
+  })
+
+  it.each(["before", "after"])(
+    "shows a message once when its call ends %s a refresh that overlaps it",
+    async (order) => {
+      const api = serveApi({ requests: [], messages: [question], execution })
+      renderWithLinea(
+        await authenticatedClient(),
+        <ConversationView conversationId={conversationId} />
+      )
+      await screen.findByText("Waiting for approval")
+      const next: Message = {
+        ...question,
+        id: "20000000-0000-4000-8000-00000000000b",
+        sequence: 3,
+        content: "And then",
+        executionId: null,
+      }
+      const sent = deferred<Response>()
+      const listed = deferred<Response>()
+      let isListing = false
+      server.use(
+        http.post(messagesUrl, () => sent.promise),
+        http.get(messagesUrl, () => {
+          isListing = true
+          return listed.promise
+        })
+      )
+      fireEvent.change(box(), { target: { value: "And then" } })
+      fireEvent.keyDown(box(), { key: "Enter" })
+      api.state.execution = finished
+      await waitFor(() => expect(isListing).toBe(true), { timeout: 4_000 })
+      const finishSending = async () => {
+        sent.resolve(HttpResponse.json(next, { status: 201 }))
+        await quiet()
+      }
+      if (order === "before") await finishSending()
+      // The list is older than the message in one order, and has it in the other.
+      const data = [question, reply, ...(order === "after" ? [next] : [])]
+      listed.resolve(HttpResponse.json({ data, nextCursor: null }))
+      await screen.findByText("It is live")
+      if (order === "after") await finishSending()
+      expect(screen.getAllByText("And then")).toHaveLength(1)
+    },
+    10_000
+  )
+
+  it.each([
+    { status: "failed" as const, reads: 1 },
+    { status: "succeeded" as const, reads: 2 },
+  ])(
+    "reads the messages $reads time(s) for old runs that $status",
+    async ({ status, reads }) => {
+      const messages = [1, 2, 3, 4].map((sequence) => ({
+        ...question,
+        id: `20000000-0000-4000-8000-00000000000${sequence}`,
+        sequence,
+        content: `Question ${sequence}`,
+      }))
+      serveApi({ requests: [], messages, execution: { ...finished, status } })
+      let count = 0
+      const counter = ({ request }: { request: Request }) => {
+        if (request.url.startsWith(messagesUrl)) count += 1
+      }
+      server.events.on("request:start", counter)
+      renderWithLinea(
+        await authenticatedClient(),
+        <ConversationView conversationId={conversationId} />
+      )
+      const label = status === "failed" ? "Failed" : "Finished"
+      await waitFor(() => expect(screen.getAllByText(label)).toHaveLength(4))
+      await quiet(150)
+      server.events.removeListener("request:start", counter)
+      expect(count).toBe(reads)
+    }
+  )
+
+  it("still sends an answer when the user goes to another conversation, and starts that one with an empty box", async () => {
+    serveApi()
+    const otherId = "10000000-0000-4000-8000-00000000000a"
+    const other = `${apiBaseUrl}/v1/user/conversations/${otherId}`
+    server.use(
+      http.get(other, () =>
+        HttpResponse.json({ ...conversation, id: otherId })
+      ),
+      http.get(`${other}/messages`, () =>
+        HttpResponse.json({ data: [], nextCursor: null })
+      ),
+      http.post(
+        `${apiBaseUrl}/v1/user/approval-requests/:id/decisions`,
+        () => new Promise<never>(() => undefined)
+      )
+    )
+    const client = await authenticatedClient()
+    const decide = vi.spyOn(client.approvalRequests, "decide")
+    const isStopped = () => decide.mock.calls[0]?.[2]?.signal?.aborted
+    const onError = vi.fn()
+    const view = (id: string) => (
+      <ConversationView conversationId={id} onError={onError} />
+    )
+    const { rerender } = renderWithLinea(
+      client,
+      <Switcher view={view} first={conversationId} second={otherId} />
+    )
+    fireEvent.click(await screen.findByRole("button", { name: "Approve" }))
+    fireEvent.change(box(), { target: { value: "For the first one" } })
+    await waitFor(() => expect(decide).toHaveBeenCalledOnce())
+    fireEvent.click(button("Other conversation"))
+    expect(box().value).toBe("")
+    await quiet()
+    expect(isStopped()).toBe(false)
+    expect(onError).not.toHaveBeenCalled()
+    // Leaving the page does stop it, which is not an error to report.
+    rerender(<p>Gone</p>)
+    await quiet()
+    expect(isStopped()).toBe(true)
+    expect(onError).not.toHaveBeenCalled()
+  })
+
+  it("follows the newest message, unless the user has scrolled up", async () => {
+    const api = serveApi({ requests: [], messages: [reply], execution })
+    server.use(
+      http.post(messagesUrl, () => HttpResponse.json(question, { status: 201 }))
+    )
+    let height = 500
+    const scrollHeight = vi
+      .spyOn(HTMLElement.prototype, "scrollHeight", "get")
+      .mockImplementation(() => height)
+    renderWithLinea(
+      await authenticatedClient(),
+      <ConversationView conversationId={conversationId} />
+    )
+    const log = await screen.findByRole("log")
+    await waitFor(() => expect(log.scrollTop).toBe(500))
+    height = 900
+    fireEvent.change(box(), { target: { value: "Publish it" } })
+    fireEvent.keyDown(box(), { key: "Enter" })
+    await screen.findByText("Publish it")
+    expect(log.scrollTop).toBe(900)
+    log.scrollTop = 100
+    fireEvent.scroll(log)
+    height = 1_200
+    act(() => api.add(second))
+    await screen.findByText("1 waiting for you")
+    expect(log.scrollTop).toBe(100)
+    scrollHeight.mockRestore()
   })
 
   it("draws your own messages and your own start", async () => {
@@ -178,5 +520,23 @@ describe("RunStatus", () => {
     expect(screen.getByRole("status").textContent).toBe("Failed")
     expect(screen.getByRole("timer").textContent).toBe("1:05")
     await waitFor(() => expect(onFinish).toHaveBeenCalledOnce())
+  })
+
+  it("starts again for another run", async () => {
+    serveApi({ requests: [], execution: finished })
+    server.use(http.get(`${apiBaseUrl}/v1/user/executions/other`, refused))
+    renderWithLinea(
+      await authenticatedClient(),
+      <Switcher
+        view={(id) => <RunStatus executionId={id} />}
+        first={executionId}
+        second="other"
+      />
+    )
+    await screen.findByText("Finished")
+    fireEvent.click(button("Other conversation"))
+    expect(screen.getByText("Checking")).toBeTruthy()
+    await screen.findByText("Progress is unavailable")
+    expect(screen.queryByText("Finished")).toBeNull()
   })
 })

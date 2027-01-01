@@ -16,6 +16,7 @@ export {
 export {
   ApprovalQueue,
   type ApprovalQueueClassNames,
+  type ApprovalQueueItemCustomization,
   type ApprovalQueueLabels,
   type ApprovalQueueProps,
 } from "./ui/approval-queue.js"

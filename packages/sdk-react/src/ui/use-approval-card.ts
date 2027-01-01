@@ -5,18 +5,19 @@ import type {
   DecideApprovalRequest,
 } from "@linealabs/sdk/user"
 import { useCallback, useRef, useState } from "react"
+import { isUnmountAbort } from "../hooks/use-decision.js"
 import { useUserScope } from "../hooks/use-user-scope.js"
 import type { ApprovalRequestsConnection } from "../index.js"
+import { limitComment } from "./limit-comment.js"
 
-/** Where an approval card is, from waiting for an answer to its outcome. */
+/** Where an approval card is, from `pending` to its outcome. What a `timeout-decided` request came to is in its `decision.outcome`. */
 export type ApprovalCardStatus =
-  | "waiting"
+  | "pending"
   | "sending"
   | "failed"
   | "approved"
   | "rejected"
-  | "expired"
-  | "approved-after-timeout"
+  | "timeout-decided"
   | "cancelled"
 
 /** The `request` to answer, `onDecide` to send the answer, and the feed's `connection`. */
@@ -42,31 +43,36 @@ export type ApprovalCardState = {
 }
 
 type Answer = {
-  cardId: string
   comment: string
   phase: "none" | "sending" | "sent" | "failed"
   intent?: DecideApprovalRequest["decision"]
   error?: unknown
 }
 
+type Answers = Readonly<Record<string, Answer>>
+
+const blank: Answer = { comment: "", phase: "none" }
+
 export function resolveStatus(
   request: ApprovalRequest,
-  { phase, intent }: Pick<Answer, "phase" | "intent"> = { phase: "none" }
+  answer?: Pick<Answer, "phase" | "intent">
 ): ApprovalCardStatus {
   if (request.status === "cancelled") return "cancelled"
   if (request.decision) {
     const { outcome, reason } = request.decision
-    if (reason !== "timeout") return outcome
-    return outcome === "approved" ? "approved-after-timeout" : "expired"
+    return reason === "timeout" ? "timeout-decided" : outcome
   }
   // The API has the answer, and the request that says so is on its way.
-  if (phase === "sent" && intent) return intent
-  if (phase === "sending" || phase === "failed") return phase
-  return "waiting"
+  if (answer?.phase === "sent" && answer.intent) return answer.intent
+  if (answer?.phase === "sending" || answer?.phase === "failed") {
+    return answer.phase
+  }
+  return "pending"
 }
 
 /**
  * The state behind {@link ApprovalCard}, for a card with your own markup. It keeps the comment and remembers a failed answer, so the user can try again.
+ * It keeps these for each request, so one card can show one request after another. A comment stops at the 2048 bytes the API accepts.
  *
  * @example
  * import { useDecision, type ApprovalRequest } from "@linealabs/sdk-react"
@@ -92,43 +98,53 @@ export function useApprovalCard({
   onError,
 }: ApprovalCardOptions): ApprovalCardState {
   const scope = useUserScope()
-  // Another request or user in the same place starts without the last one's comment or error.
-  const cardId = `${scope.key}/${request.id}`
-  const blank: Answer = { cardId, comment: "", phase: "none" }
-  const [stored, setStored] = useState(blank)
-  const answer = stored.cardId === cardId ? stored : blank
-  const sendingId = useRef<string>(undefined)
+  const [stored, setStored] = useState<{
+    user: typeof scope.key
+    answers: Answers
+  }>({
+    user: scope.key,
+    answers: {},
+  })
+  // Another user starts without the last one's comments and answers.
+  if (stored.user !== scope.key) setStored({ user: scope.key, answers: {} })
+  const { id } = request
+  const answers = stored.user === scope.key ? stored.answers : {}
+  const answer = answers[id] ?? blank
+  const sendingIds = useRef(new Set<string>())
   const status = resolveStatus(request, answer)
   const isConnected = connection === "ready"
-  const canDecide = isConnected && (status === "waiting" || status === "failed")
-  const { comment } = answer
+  const canDecide = isConnected && (status === "pending" || status === "failed")
+  const change = useCallback(
+    (changes: Partial<Answer>) =>
+      setStored((current) => {
+        if (current.user !== scope.key) return current
+        const next = { ...(current.answers[id] ?? blank), ...changes }
+        return { ...current, answers: { ...current.answers, [id]: next } }
+      }),
+    [id, scope.key]
+  )
   const setComment = useCallback(
-    (next: string) =>
-      setStored((current) =>
-        current.cardId === cardId
-          ? { ...current, comment: next }
-          : { cardId, comment: next, phase: "none" }
-      ),
-    [cardId]
+    (next: string) => change({ comment: limitComment(next) }),
+    [change]
   )
   async function decide(
     decision: DecideApprovalRequest["decision"]
   ): Promise<void> {
+    const sendingId = `${scope.key}/${id}`
     // A second click can come before the next render.
-    if (!canDecide || sendingId.current === cardId) return
-    sendingId.current = cardId
-    const sent = { cardId, comment, intent: decision }
-    const settle = (next: Answer) =>
-      setStored((current) => (current.cardId === cardId ? next : current))
-    setStored({ ...sent, phase: "sending" })
+    if (!canDecide || sendingIds.current.has(sendingId)) return
+    sendingIds.current.add(sendingId)
+    change({ phase: "sending", intent: decision, error: undefined })
     try {
-      await onDecide({ decision, comment: comment.trim() || undefined })
-      settle({ ...sent, phase: "sent" })
+      const comment = answer.comment.trim() || undefined
+      await onDecide({ decision, comment })
+      change({ phase: "sent" })
     } catch (error) {
-      settle({ ...sent, phase: "failed", error })
-      if (scope.isCurrent()) onError?.(error)
+      change({ phase: "failed", error })
+      // Leaving the page is not a failure to report.
+      if (scope.isCurrent() && !isUnmountAbort(error)) onError?.(error)
     } finally {
-      if (sendingId.current === cardId) sendingId.current = undefined
+      sendingIds.current.delete(sendingId)
     }
   }
   return {
@@ -140,7 +156,7 @@ export function useApprovalCard({
     canDecide,
     isDecidedByYou:
       request.decision?.decidedBy === "end_user" || answer.phase === "sent",
-    comment,
+    comment: answer.comment,
     setComment,
     decide,
   }

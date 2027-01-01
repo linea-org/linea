@@ -4,7 +4,7 @@ import type {
   LineaUser,
   Message,
 } from "@linealabs/sdk/user"
-import { render } from "@testing-library/react"
+import { fireEvent, render } from "@testing-library/react"
 import { http, HttpResponse } from "msw"
 import type { ReactNode } from "react"
 import { LineaUserProvider } from "../src/index.js"
@@ -29,6 +29,25 @@ export function anotherRequest(title: string, id: string): ApprovalRequest {
   return { ...request, id, display: { title } }
 }
 
+/** How a request can leave without an answer from the user who is looking at it. */
+export function endedElsewhere(): { how: string; ended: ApprovalRequest }[] {
+  const late = approvalRequest("timeout")
+  if (!late.decision) throw new Error("The fixture has no decision")
+  return [
+    { how: "cancelled", ended: approvalRequest("cancelled") },
+    { how: "answered elsewhere", ended: approvalRequest("approved") },
+    {
+      how: "expired",
+      ended: { ...late, decision: { ...late.decision, outcome: "rejected" } },
+    },
+  ]
+}
+
+/** A press with a mouse or finger. `fireEvent.click` alone is one from the keyboard. */
+export function press(element: Element): void {
+  fireEvent.click(element, { detail: 1 })
+}
+
 /** A small API: lists waiting requests, records decisions and announces them on the event stream. */
 export function serveApi({
   requests = [approvalRequest("pending")],
@@ -39,6 +58,7 @@ export function serveApi({
   const store = new Map(requests.map((request) => [request.id, request]))
   const streams = new Set<ReadableStreamDefaultController<Uint8Array>>()
   const decisions: unknown[] = []
+  const decidedIds: string[] = []
   let failures = 0
   const state = { messages, execution }
 
@@ -93,6 +113,7 @@ export function serveApi({
       async ({ params, request }) => {
         const body = (await request.json()) as { decision: string }
         decisions.push(body)
+        decidedIds.push(String(params["id"]))
         if (failures > 0) {
           failures -= 1
           return HttpResponse.json(
@@ -132,8 +153,16 @@ export function serveApi({
   return {
     state,
     decisions,
+    decidedIds,
+    /** Changes a request without an event, as one the page missed. */
+    settleUnseen: (request: ApprovalRequest) => store.set(request.id, request),
     failNextDecision: () => {
       failures += 1
+    },
+    streamCount: () => streams.size,
+    dropStreams: () => {
+      for (const stream of streams) stream.close()
+      streams.clear()
     },
     add: (request: ApprovalRequest) =>
       change(request, "approval_request.created"),

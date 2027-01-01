@@ -21,6 +21,13 @@ export type DecisionState = {
   reset: () => void
 }
 
+// The errors of calls that unmounting stopped, which the designed components do not report.
+const unmountAborts = new WeakSet<object>()
+
+export function isUnmountAbort(cause: unknown): boolean {
+  return typeof cause === "object" && cause !== null && unmountAborts.has(cause)
+}
+
 // The calls one user has in flight.
 function newCalls() {
   return {
@@ -102,6 +109,13 @@ export function useDecision(): DecisionState {
           signal: controller.signal,
         })
       } catch (cause) {
+        if (
+          controller.signal.aborted &&
+          typeof cause === "object" &&
+          cause !== null
+        ) {
+          unmountAborts.add(cause)
+        }
         const isLatest = latestDecision.current === decisionSequence
         const isShown = mounted.current && current.current === calls
         if (isShown && !controller.signal.aborted && isLatest) {

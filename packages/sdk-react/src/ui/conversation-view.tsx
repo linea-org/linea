@@ -4,25 +4,28 @@ import type {
   ApprovalRequest,
   CreateMessage,
   DecideApprovalRequest,
+  Execution,
   Message,
 } from "@linealabs/sdk/user"
 import {
+  useCallback,
   useEffect,
   useId,
-  useLayoutEffect,
   useRef,
   useState,
   type ComponentType,
-  type FormEvent,
   type KeyboardEvent,
   type ReactNode,
+  type SyntheticEvent,
 } from "react"
 import { showHiddenCharacters } from "../components/show-hidden-characters.js"
 import { useUserScope } from "../hooks/use-user-scope.js"
-import { useConversation } from "../index.js"
+import { useConversation, useDecision, type DecisionState } from "../index.js"
 import {
   ApprovalCard,
   endedAt,
+  LocalTime,
+  outcomeData,
   outcomeLabel,
   OutcomeIcon,
   resolveLabels,
@@ -31,13 +34,14 @@ import {
 import { className } from "./class-name.js"
 import { Icon } from "./icons.js"
 import {
-  RunStatus,
+  FollowedRun,
   type RunStatusClassNames,
   type RunStatusLabels,
 } from "./run-status.js"
-import { formatTime } from "./time.js"
 import { resolveStatus } from "./use-approval-card.js"
 import { useApprovalFeed } from "./use-approval-feed.js"
+import { useDockedRequest } from "./use-docked-request.js"
+import { useIsomorphicLayoutEffect } from "./use-isomorphic-layout-effect.js"
 
 /** The conversation's own words. Its approvals and runs have `labels` of their own. */
 export type ConversationViewLabels = {
@@ -51,7 +55,11 @@ export type ConversationViewLabels = {
   loading: string
   loadFailed: string
   tryAgain: string
-  waiting: (count: number) => string
+  /** Drops a message that was not sent. */
+  discard: string
+  pending: (count: number) => string
+  /** Goes from a request that has ended to the next one. */
+  showNext: string
 }
 
 const defaultLabels: ConversationViewLabels = {
@@ -64,7 +72,9 @@ const defaultLabels: ConversationViewLabels = {
   loading: "Loading messages",
   loadFailed: "Messages could not be loaded",
   tryAgain: "Try again",
-  waiting: (count) => `${count} waiting for you`,
+  discard: "Discard",
+  pending: (count) => `${count} waiting for you`,
+  showNext: "Show next",
 }
 
 /** Your class names for the parts of the conversation, added to the built-in ones. */
@@ -82,7 +92,7 @@ export type ConversationViewClassNames = Partial<
   >
 >
 
-/** The parts of the conversation you can replace. `Message` draws the text of one, as Markdown for example; `Empty` shows before the first. */
+/** The parts of the conversation you can replace. `Message` draws the text of one, as Markdown for example; `Empty` shows before the first. A message `Empty` sends is offered again when it fails; while one is being sent, `sendMessage` returns that one. */
 export type ConversationViewComponents = {
   Message?: ComponentType<{ message: Message }>
   Empty?: ComponentType<{
@@ -102,7 +112,7 @@ export type ConversationViewProps = {
   run?: { classNames?: RunStatusClassNames; labels?: Partial<RunStatusLabels> }
 }
 
-function PlainMessage({ message }: { message: Message }): ReactNode {
+function PlainMessage({ message }: Readonly<{ message: Message }>): ReactNode {
   return <p dir="auto">{message.content}</p>
 }
 
@@ -119,15 +129,19 @@ function AnsweredApproval({
   const isDecidedByYou = isYours || request.decision?.decidedBy === "end_user"
   const time = endedAt(request)
   return (
-    <div className="linea-conversation-outcome" data-status={status}>
-      <OutcomeIcon status={status} />
+    <div
+      className="linea-conversation-outcome"
+      {...outcomeData({ request, status })}
+    >
+      <OutcomeIcon request={request} status={status} />
       <span dir="auto">{showHiddenCharacters(request.display.title)}</span>{" "}
-      <b>{outcomeLabel({ status, isDecidedByYou }, resolveLabels(labels))}</b>
-      {time ? (
-        <time dateTime={time} suppressHydrationWarning>
-          {formatTime(time)}
-        </time>
-      ) : null}
+      <b>
+        {outcomeLabel(
+          { request, status, isDecidedByYou },
+          resolveLabels(labels)
+        )}
+      </b>
+      {time ? <LocalTime iso={time} /> : null}
     </div>
   )
 }
@@ -136,6 +150,8 @@ type ComposerProps = {
   inputRef: React.RefObject<HTMLTextAreaElement | null>
   isDisabled: boolean
   onSend: (content: string) => Promise<unknown>
+  /** Takes a message that failed when its text has no room in the box. */
+  onKeep: (content: string) => void
   classNames: ConversationViewClassNames
   text: ConversationViewLabels
 }
@@ -144,78 +160,111 @@ function Composer({
   inputRef,
   isDisabled,
   onSend,
+  onKeep,
   classNames,
   text,
 }: Readonly<ComposerProps>): ReactNode {
   const [draft, setDraft] = useState("")
-  const [hasFailed, setHasFailed] = useState(false)
+  const latestDraft = useRef(draft)
   const canSend = !isDisabled && draft.trim() !== ""
+  const changeDraft = (next: string) => {
+    latestDraft.current = next
+    setDraft(next)
+  }
 
   async function send() {
     if (!canSend) return
     const content = draft.trim()
-    setDraft("")
-    setHasFailed(false)
+    changeDraft("")
     try {
       await onSend(content)
     } catch {
-      // The text goes back unless the user has started another message.
-      setDraft((current) => current || content)
-      setHasFailed(true)
+      // The text goes back, unless the user has started another message.
+      if (latestDraft.current === "") changeDraft(content)
+      else onKeep(content)
     }
   }
-  function onSubmit(event: FormEvent) {
+  function onSubmit(event: SyntheticEvent) {
     event.preventDefault()
     void send()
   }
   function onKeyDown(event: KeyboardEvent) {
-    // Enter also picks a word in an input method, as for Japanese.
-    if (
-      event.key !== "Enter" ||
-      event.shiftKey ||
-      event.nativeEvent.isComposing
-    )
-      return
+    // Enter also picks a word in an input method, as for Japanese. Safari only says so with this key code.
+    const isComposing =
+      event.nativeEvent.isComposing || event.nativeEvent.keyCode === 229
+    if (event.key !== "Enter" || event.shiftKey || isComposing) return
     event.preventDefault()
     void send()
   }
 
   return (
-    <>
-      {hasFailed ? (
-        <p className="linea-conversation-failure" role="alert">
-          {text.sendFailed}
-        </p>
-      ) : null}
-      <form
-        className={className("linea-composer", classNames.composer)}
-        onSubmit={onSubmit}
+    <form
+      className={className("linea-composer", classNames.composer)}
+      onSubmit={onSubmit}
+    >
+      <textarea
+        ref={inputRef}
+        className={className("linea-composer-input", classNames.input)}
+        rows={1}
+        aria-label={text.message}
+        placeholder={text.message}
+        value={draft}
+        onChange={(event) => changeDraft(event.currentTarget.value)}
+        onKeyDown={onKeyDown}
+      />
+      <button
+        type="submit"
+        className={className("linea-composer-send", classNames.send)}
+        aria-label={text.send}
+        aria-disabled={!canSend}
       >
-        <textarea
-          ref={inputRef}
-          className={className("linea-composer-input", classNames.input)}
-          rows={1}
-          aria-label={text.message}
-          placeholder={text.message}
-          value={draft}
-          onChange={(event) => setDraft(event.currentTarget.value)}
-          onKeyDown={onKeyDown}
-        />
-        <button
-          type="submit"
-          className={className("linea-composer-send", classNames.send)}
-          aria-label={text.send}
-          aria-disabled={!canSend}
-        >
-          <Icon name="send" />
-        </button>
-      </form>
-    </>
+        <Icon name="send" />
+      </button>
+    </form>
+  )
+}
+
+type Unsent = { id: number; message: CreateMessage }
+
+type UnsentMessageProps = {
+  unsent: Unsent
+  isDisabled: boolean
+  onRetry: () => void
+  onDiscard: () => void
+  text: ConversationViewLabels
+}
+
+function UnsentMessage({
+  unsent,
+  isDisabled,
+  onRetry,
+  onDiscard,
+  text,
+}: Readonly<UnsentMessageProps>): ReactNode {
+  const contentId = useId()
+  return (
+    <div className="linea-conversation-unsent">
+      <p id={contentId} dir="auto">
+        {unsent.message.content}
+      </p>
+      <button
+        type="button"
+        aria-describedby={contentId}
+        aria-disabled={isDisabled}
+        onClick={isDisabled ? undefined : onRetry}
+      >
+        {text.tryAgain}
+      </button>
+      <button type="button" aria-describedby={contentId} onClick={onDiscard}>
+        {text.discard}
+      </button>
+    </div>
   )
 }
 
 /**
- * A Conversation with its message box. A waiting approval sits on top of the box until it is answered, then joins the messages.
+ * A Conversation with its message box. A pending approval sits on top of the box until it is answered, then joins the messages.
+ * With more than one, the answered one stays until the user asks for the next, so nobody answers a request they have not read.
  * Give it a height: it fills its container and scrolls inside. The API does not stream replies, so each appears when its run is done.
  *
  * @example
@@ -233,8 +282,12 @@ export function ConversationView(
   props: Readonly<ConversationViewProps>
 ): ReactNode {
   const { key } = useUserScope()
+  // Above the Conversation, so an answer is still sent when the user goes to another one.
+  const { decide } = useDecision()
   // Another Conversation or user starts with an empty message box.
-  return <View key={`${key}/${props.conversationId}`} {...props} />
+  return (
+    <View key={`${key}/${props.conversationId}`} {...props} decide={decide} />
+  )
 }
 
 function View({
@@ -246,21 +299,35 @@ function View({
   labels,
   approval = {},
   run = {},
-}: Readonly<ConversationViewProps>): ReactNode {
-  const { conversation, messages, isSending, error, refresh, sendMessage } =
+  decide: sendDecision,
+}: Readonly<ConversationViewProps & Pick<DecisionState, "decide">>): ReactNode {
+  const { conversation, messages, error, refresh, sendMessage } =
     useConversation(conversationId)
   const { requests, pending, connection, decide } = useApprovalFeed(
     conversationId,
-    onError
+    onError,
+    sendDecision
+  )
+  const { docked, hasEnded, showNext, letGo } = useDockedRequest(
+    requests,
+    pending
   )
   const { isCurrent } = useUserScope()
   const text = { ...defaultLabels, ...labels }
   const [yours, setYours] = useState<ReadonlySet<string>>(new Set())
+  // Not the hook's, which ends before `sendError` is set.
+  const [isSending, setIsSending] = useState(false)
   const [sendError, setSendError] = useState<unknown>()
-  const [sends, setSends] = useState(0)
-  const headingId = useId()
+  const [hasFailed, setHasFailed] = useState(false)
+  const [unsent, setUnsent] = useState<readonly Unsent[]>([])
+  const lastUnsentId = useRef(0)
+  const sending = useRef<Promise<Message>>(undefined)
+  // The runs of messages sent from here, and whether an older one has had its reply looked for.
+  const ownRuns = useRef(new Set<string>())
+  const hasLookedForReply = useRef(false)
   const input = useRef<HTMLTextAreaElement>(null)
   const dock = useRef<HTMLDivElement>(null)
+  const dockHeading = useRef<HTMLHeadingElement>(null)
   const turns = useRef<HTMLDivElement>(null)
   const isInDock = useRef(false)
   const isAtEnd = useRef(true)
@@ -272,21 +339,25 @@ function View({
     if (error !== undefined) report.current?.(error)
   }, [error])
 
-  const attached = pending[0]
-  useEffect(() => {
-    // The answered card left with the user's focus in it.
+  const keepFocus = useCallback((next: HTMLElement | null) => {
     if (!isInDock.current || dock.current?.contains(document.activeElement))
       return
     isInDock.current = false
-    input.current?.focus()
-  }, [attached?.id])
+    next?.focus()
+  }, [])
+  // What the user was on has gone: the card, or a message that was not sent.
+  useEffect(
+    () => keepFocus(dockHeading.current ?? input.current),
+    [docked?.id, keepFocus]
+  )
+  useEffect(() => keepFocus(input.current), [unsent, keepFocus])
 
   const loaded = conversation !== undefined
-  useLayoutEffect(() => {
+  useIsomorphicLayoutEffect(() => {
     // Follows the end, unless the user has scrolled up to read.
     if (turns.current && isAtEnd.current)
       turns.current.scrollTop = turns.current.scrollHeight
-  }, [messages, requests, attached?.id, loaded])
+  }, [messages, requests, docked?.id, loaded])
 
   useEffect(() => {
     // The card on the message box takes room from the messages as it grows.
@@ -299,20 +370,62 @@ function View({
     return () => observer.disconnect()
   }, [loaded])
 
-  async function send(message: CreateMessage) {
+  // One at a time, so a second press of a button sends nothing more.
+  function send(message: CreateMessage): Promise<Message> {
+    sending.current ??= deliver(message).finally(() => {
+      sending.current = undefined
+    })
+    return sending.current
+  }
+  async function deliver(message: CreateMessage): Promise<Message> {
     isAtEnd.current = true
+    setIsSending(true)
     setSendError(undefined)
-    setSends((count) => count + 1)
+    setHasFailed(false)
     try {
       const sent = await sendMessage(message)
+      if (sent.executionId) ownRuns.current.add(sent.executionId)
+      letGo()
       if (isCurrent()) onSend?.(sent)
       return sent
     } catch (cause) {
       setSendError(cause)
+      setHasFailed(true)
       throw cause
     } finally {
-      setSends((count) => count - 1)
+      setIsSending(false)
     }
+  }
+  function keep(message: CreateMessage) {
+    lastUnsentId.current += 1
+    const id = lastUnsentId.current
+    setUnsent((current) => [...current, { id, message }])
+  }
+  const discard = (id: number) =>
+    setUnsent((current) => current.filter((other) => other.id !== id))
+  async function retry({ id, message }: Unsent) {
+    try {
+      await send(message)
+      discard(id)
+    } catch {
+      // It stays, and the alert says so again.
+    }
+  }
+  async function sendFromEmpty(message: CreateMessage) {
+    const isRepeat = sending.current !== undefined
+    try {
+      return await send(message)
+    } catch (cause) {
+      if (!isRepeat) keep(message)
+      throw cause
+    }
+  }
+  function onRunFinish({ id, status }: Execution, wasSeenRunning: boolean) {
+    // A run that had ended already was read with its reply, unless it ended between the two reads. One look settles that for all of them.
+    const isNews = wasSeenRunning || ownRuns.current.has(id)
+    if (!isNews && (status !== "succeeded" || hasLookedForReply.current)) return
+    hasLookedForReply.current = true
+    void refresh()
   }
   async function answer(id: string, decision: DecideApprovalRequest) {
     await decide(id, decision)
@@ -322,7 +435,9 @@ function View({
   const replied = new Set(
     messages.map((message) => message.respondsToMessageId)
   )
-  const answered = requests.filter((request) => request.status !== "pending")
+  const answered = requests.filter(
+    (request) => request.status !== "pending" && request.id !== docked?.id
+  )
   const runs = new Set(
     messages.flatMap(({ role, executionId }) =>
       role === "user" && executionId ? [executionId] : []
@@ -342,7 +457,7 @@ function View({
   const MessageText = components.Message ?? PlainMessage
   const Empty = components.Empty
   // `error` has the failure of a send too, a moment before `sendError` does.
-  const loadError = error === sendError || sends > 0 ? undefined : error
+  const loadError = error === sendError || isSending ? undefined : error
   const loadNotice =
     loadError === undefined ? null : (
       <div className="linea-notice" role="alert">
@@ -370,7 +485,9 @@ function View({
               box.scrollHeight - box.scrollTop - box.clientHeight < 48
           }}
         >
-          {messages.length === 0 && Empty ? <Empty sendMessage={send} /> : null}
+          {messages.length === 0 && Empty ? (
+            <Empty sendMessage={sendFromEmpty} />
+          ) : null}
           {messages.map((message) => (
             <div
               key={message.id}
@@ -388,11 +505,11 @@ function View({
                       (request) => request.executionId === message.executionId
                     )}
                     {replied.has(message.id) ? null : (
-                      <RunStatus
+                      <FollowedRun
                         {...run}
                         executionId={message.executionId}
                         onError={onError}
-                        onFinish={() => void refresh()}
+                        onFinish={onRunFinish}
                       />
                     )}
                   </>
@@ -405,17 +522,13 @@ function View({
         </div>
       ) : (
         <div className="linea-conversation-turns">
-          {loadNotice ?? (
-            <p className="linea-note" role="status">
-              {text.loading}
-            </p>
-          )}
+          {loadNotice ?? <output className="linea-note">{text.loading}</output>}
         </div>
       )}
       <div
         ref={dock}
         className={className("linea-dock", classNames.dock)}
-        data-attached={attached !== undefined}
+        data-attached={docked !== undefined}
         onFocus={() => {
           isInDock.current = true
         }}
@@ -423,32 +536,53 @@ function View({
           isInDock.current = false
         }}
       >
-        {attached ? (
-          <div role="group" aria-labelledby={headingId}>
-            <h2
-              id={headingId}
+        {docked ? (
+          <div key={docked.id} className="linea-dock-approval">
+            <div
               className={
-                pending.length > 1
+                pending.length > 1 || (hasEnded && pending.length > 0)
                   ? "linea-dock-count"
                   : "linea-visually-hidden"
               }
             >
-              <span role="status">{text.waiting(pending.length)}</span>
-            </h2>
+              <h2 ref={dockHeading} tabIndex={-1}>
+                <output>{text.pending(pending.length)}</output>
+              </h2>
+              {hasEnded && pending.length > 0 ? (
+                <button type="button" onClick={showNext}>
+                  {text.showNext}
+                </button>
+              ) : null}
+            </div>
             <ApprovalCard
-              key={attached.id}
               {...approval}
-              request={attached}
+              request={docked}
               connection={connection}
               onError={onError}
-              onDecide={(decision) => answer(attached.id, decision)}
+              onDecide={(decision) => answer(docked.id, decision)}
             />
           </div>
         ) : null}
+        {!isSending && (hasFailed || unsent.length > 0) ? (
+          <p className="linea-conversation-failure" role="alert">
+            {text.sendFailed}
+          </p>
+        ) : null}
+        {unsent.map((one) => (
+          <UnsentMessage
+            key={one.id}
+            unsent={one}
+            isDisabled={!loaded || isSending}
+            onRetry={() => void retry(one)}
+            onDiscard={() => discard(one.id)}
+            text={text}
+          />
+        ))}
         <Composer
           inputRef={input}
           isDisabled={!loaded || isSending}
           onSend={(content) => send({ content })}
+          onKeep={(content) => keep({ content })}
           classNames={classNames}
           text={text}
         />

@@ -34,7 +34,7 @@ export type RunStatusClassNames = Partial<
 export type RunStatusProps = {
   executionId: string
   title?: ReactNode
-  /** Called once, when the run succeeds, fails or is cancelled. */
+  /** Called once when the run has succeeded, failed or been cancelled, also if it had before you showed it. `completedAt` says when. */
   onFinish?: (execution: Execution) => void
   onError?: (error: unknown) => void
   classNames?: RunStatusClassNames
@@ -66,7 +66,27 @@ function Elapsed({
  * }
  */
 export function RunStatus(props: Readonly<RunStatusProps>): ReactNode {
-  return <Run key={useUserScope().key} {...props} />
+  const { onFinish } = props
+  return (
+    <FollowedRun
+      {...props}
+      onFinish={onFinish && ((execution) => onFinish(execution))}
+    />
+  )
+}
+
+type FollowedRunProps = Readonly<
+  Omit<RunStatusProps, "onFinish"> & {
+    /** `wasSeenRunning` is false for a run that had ended before it was first read. */
+    onFinish?: (execution: Execution, wasSeenRunning: boolean) => void
+  }
+>
+
+/** {@link RunStatus}, which also says whether it saw the run end. */
+export function FollowedRun(props: FollowedRunProps): ReactNode {
+  // Another run or user starts without the last one's status.
+  const key = `${useUserScope().key}/${props.executionId}`
+  return <Run key={key} {...props} />
 }
 
 function Run({
@@ -76,7 +96,7 @@ function Run({
   onError,
   classNames = {},
   labels,
-}: Readonly<RunStatusProps>): ReactNode {
+}: FollowedRunProps): ReactNode {
   const { execution, error } = useExecution(executionId)
   const text = { ...defaultLabels, ...labels }
   const finished = useRef(onFinish)
@@ -85,11 +105,16 @@ function Run({
     finished.current = onFinish
     failed.current = onError
   })
-  const reported = useRef<string>(undefined)
+  const wasSeenRunning = useRef(false)
+  const isReported = useRef(false)
   useEffect(() => {
-    if (!execution?.completedAt || reported.current === execution.id) return
-    reported.current = execution.id
-    finished.current?.(execution)
+    if (!execution || isReported.current) return
+    if (!execution.completedAt) {
+      wasSeenRunning.current = true
+      return
+    }
+    isReported.current = true
+    finished.current?.(execution, wasSeenRunning.current)
   }, [execution])
   useEffect(() => {
     if (error !== undefined) failed.current?.(error)
@@ -103,12 +128,9 @@ function Run({
     >
       <p>
         <i aria-hidden="true" />
-        <b
-          className={className("linea-run-status", classNames.status)}
-          role="status"
-        >
+        <output className={className("linea-run-status", classNames.status)}>
           {text[status]}
-        </b>{" "}
+        </output>{" "}
         {title ? (
           <span className={className("linea-run-title", classNames.title)}>
             {title}{" "}

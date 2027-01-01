@@ -57,12 +57,16 @@ export function Inbox() {
 
 | Component          | Shows                                                                                       |
 | ------------------ | ------------------------------------------------------------------------------------------- |
-| `ApprovalCard`     | One Approval Request, from waiting to its outcome, with a retry when an answer is not sent  |
-| `ApprovalQueue`    | Every waiting request, one open at a time, and those answered while it is on the page       |
-| `ConversationView` | A Conversation and its message box. A waiting approval sits on the box until it is answered |
+| `ApprovalCard`     | One Approval Request, from pending to its outcome, with a retry when an answer is not sent  |
+| `ApprovalQueue`    | Every pending request, one open at a time, and those answered while it is on the page       |
+| `ConversationView` | A Conversation and its message box. A pending approval sits on the box until it is answered |
 | `RunStatus`        | One line for a run: its status, its time and why it failed                                  |
 
-They show what the API has and no more. It lists waiting requests only, so `ApprovalQueue` cannot show older answers. It has no steps or title for a run, so `RunStatus` takes a `title` from you. It does not stream replies, so `ConversationView` shows each one when its run is done. `ConversationView` fills its container, so give that a height.
+`ApprovalCard` and its `useApprovalCard` hook are the ones to start with. `ApprovalRequestCard`, in the main entry, is the older card with plain markup, no stylesheet, and a `render` function to draw your own. Keep it where you use it; it works as before.
+
+They show what the API has and no more. It lists pending requests only, so `ApprovalQueue` cannot show older answers. It has no steps or title for a run, so `RunStatus` takes a `title` from you. It does not stream replies, so `ConversationView` shows each one when its run is done. `ConversationView` fills its container, so give that a height.
+
+Nobody should approve a request they have not read, so a request never takes the place of another by itself. `ConversationView` keeps the one that was answered, cancelled or ran out of time on the message box, and **Show next** goes on. `ApprovalQueue` opens the first request once, and after that only what the user opens. A mouse or touch press on a card within a second of it appearing or moving is ignored; the keyboard and screen readers are not affected. If you draw your own with `useApprovalCard`, take the same care.
 
 Mount them once the user is signed in. One that was there before shows that it could not load, and a feed tries again within 15 seconds.
 
@@ -70,7 +74,7 @@ Every component takes `onError`. Use it to sign the user in again when it receiv
 
 To list Conversations, draw your own list from `useConversations()` in the main entry.
 
-When the user signs out, or someone else signs in on the same `LineaUser`, every component clears at once: requests, messages and runs, and also typed comments, unsent messages, answers and failures. `onSend` and `onError` are not called for what was still in flight. `ApprovalCard` shows nothing until you pass it a new `request` object, but a `title`, or anything else you pass, is yours to clear. After a session that only expired, the same user finds it all as they left it.
+When the user signs out, or someone else signs in on the same `LineaUser`, every component clears at once: requests, messages and runs, and also typed comments, unsent messages, answers and failures. `onSend` and `onError` are not called for what was still in flight. Leaving the page stops an answer that is being sent and reports nothing; going to another Conversation in the same `ConversationView` does not stop it. `ApprovalCard` shows nothing until you pass it a new `request` object, but a `title`, or anything else you pass, is yours to clear. After a session that only expired, the same user finds it all as they left it.
 
 There are four ways to change the look, from least work to most control.
 
@@ -101,6 +105,38 @@ Dark values apply inside `.dark` or `[data-theme="dark"]`. To follow the system 
 
 `classNames` adds your classes to a part. The stylesheet is in the `components.linea` cascade layer, so Tailwind 4 utilities win over it with no setup, and so does any CSS that is in no layer.
 
+CSS Modules, Sass, Emotion and other libraries that make class names need no setup either. These do:
+
+**A reset that is in no layer**, such as Tailwind 3's, Bootstrap's or normalize.css, wins over the stylesheet too and takes away colors, borders and sizes. Put it in the `reset` layer, which the stylesheet has below its own. For Tailwind 3:
+
+```css
+@layer reset {
+  @tailwind base;
+}
+@tailwind components;
+@tailwind utilities;
+```
+
+For any other:
+
+```css
+@import "bootstrap/dist/css/bootstrap.css" layer(reset);
+```
+
+**Your CSS in a layer of your own** wins when your layer comes after `components`. Say so first, before any other CSS:
+
+```css
+@layer components, app;
+```
+
+**PostCSS with `postcss-preset-env`** rewrites layers one file at a time, and your classes in another file then lose. Import the stylesheet in the same CSS file as your classes, or keep the layers as they are:
+
+```js
+postcssPresetEnv({ features: { "cascade-layers": false } })
+```
+
+The stylesheet needs Chrome or Edge 111, Firefox 113, or Safari 16.2. In Chrome and Edge before 120 and Safari before 16.4, the arrow of a closed request in `ApprovalQueue` points the wrong way in right-to-left text.
+
 ```tsx
 import { ApprovalQueue } from "@linealabs/sdk-react/ui"
 
@@ -117,11 +153,11 @@ export function Inbox() {
 }
 ```
 
-`labels` changes or translates the words. In `ApprovalQueue` and `ConversationView`, `approval` takes what `ApprovalCard` takes, and `run` does the same for `RunStatus`.
+`labels` changes or translates the words. In `ConversationView`, `approval` takes what `ApprovalCard` takes, and `run` does the same for `RunStatus`. In `ApprovalQueue`, `approval` takes the same without `Header`, `Deadline` and the class names of the card, its header, title and deadline, because the queue draws a row in their place.
 
 ### 3. Your parts
 
-`components` replaces a part and keeps the rest. A part of `ApprovalCard` (`Header`, `Details`, `Deadline`, `Comment`, `Actions`, `Outcome`) receives the whole state of the card. `ConversationView` takes `Message`, for Markdown, and `Empty`, for before the first message. Define a part outside your component, so that it is not a new one on each render.
+`components` replaces a part and keeps the rest. A part of `ApprovalCard` (`Header`, `Details`, `Deadline`, `Comment`, `Actions`, `Outcome`) receives the `request`, its `status` and `intent`, whether it `isDecidedByYou`, the `comment` with `setComment`, `canDecide` and `decide`, and the card's `labels` and `classNames`. `ConversationView` takes `Message`, for Markdown, and `Empty`, for before the first message. `ConversationView` shows a message that `Empty` could not send, and offers it again. Define a part outside your component, so that it is not a new one on each render.
 
 ```tsx
 import {
@@ -143,7 +179,7 @@ The built-in parts show hidden characters, such as ones that reverse the text, a
 
 ### 4. Only the hooks
 
-`useApprovalCard` is the state of the card with no markup: it keeps the comment, sends one answer at a time and remembers one that failed. It needs no stylesheet.
+`useApprovalCard` is the state of the card with no markup: it keeps the comment, sends one answer at a time and remembers one that failed, for each request it is given. Its `status` is `pending`, `sending`, `failed`, `approved`, `rejected`, `timeout-decided` or `cancelled`; what a `timeout-decided` request came to is in `request.decision.outcome`. It needs no stylesheet.
 
 ```tsx
 import { useDecision, type ApprovalRequest } from "@linealabs/sdk-react"
@@ -169,8 +205,6 @@ export function Ticket({ request }: { request: ApprovalRequest }) {
   )
 }
 ```
-
-`ApprovalRequestCard` in the main entry is the older, unstyled card. It works as before.
 
 ## Live updates and decisions
 
@@ -264,7 +298,7 @@ export function ChatApprovals() {
 
 ### Results of your agent's own tools
 
-`useRenderToolResult` draws a tool's result as your component. CopilotKit's `useRenderTool` does this too, and is enough for a tool whose result you do not read. It passes the result as text and mounts the component again when its dependencies change. This helper checks the result against a Zod schema, so a bad one is `failed` and does not break the chat, and keeps what the user did in the component.
+`useRenderToolResult` draws a tool's result as your component. CopilotKit's `useRenderTool` does this too, and is enough for a tool whose result you do not read. It passes the result as text and mounts the component again when its dependencies change. This helper checks the result, read as JSON or else as text, against a Zod schema, so a bad one is `failed` and does not break the chat, and keeps what the user did in the component.
 
 ```tsx
 import { useRenderToolResult } from "@linealabs/sdk-react/copilotkit"
@@ -288,7 +322,9 @@ export function OrderTool() {
 
 ### Clear the chat when the user changes
 
-`CopilotKitApprovalCard` and `useRenderToolResult` draw nothing for a tool call from before the user signed out or someone else signed in, when they are inside `LineaUserProvider`. CopilotKit does not know about your users and keeps the messages themselves, so clear those in your app. The simplest way is a new `key`, which starts CopilotKit again with an empty chat:
+`CopilotKitApprovalCard` and `useRenderToolResult` draw nothing for a tool call from before the user signed out or someone else signed in, when they are inside `LineaUserProvider`. For `useRenderToolResult` that includes a call the chat had not drawn yet, because it was closed or long, and what a run of the previous user still adds. It cannot tell for a call that came before the hook was first mounted, or for a thread your runtime loads again later: those count as the current user's.
+
+CopilotKit does not know about your users and keeps the messages themselves, so you must clear those in your app. The simplest way is a new `key`, which starts CopilotKit again with an empty chat:
 
 ```tsx
 import { CopilotKit } from "@copilotkit/react-core/v2"

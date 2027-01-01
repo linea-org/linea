@@ -15,7 +15,7 @@ import {
   writeFileSync,
 } from "node:fs"
 import { tmpdir } from "node:os"
-import { join, resolve } from "node:path"
+import { join, posix, resolve } from "node:path"
 import { gunzipSync } from "node:zlib"
 
 const repository = resolve(import.meta.dirname, "..")
@@ -140,6 +140,7 @@ const shipped = new Set([
   "package/LICENSE",
   "package/README.md",
   "package/CHANGELOG.md",
+  "package/styles.css",
 ])
 
 function checkLayout(files, name) {
@@ -202,6 +203,19 @@ function checkExports(files, manifest, name) {
   }
 }
 
+function checkStylesheetImports(files, name) {
+  for (const [file, data] of files) {
+    if (!file.endsWith(".css")) continue
+    for (const [, target] of data
+      .toString("utf8")
+      .matchAll(/@import\s+"(\.[^"]+)"/g)) {
+      if (!files.has(posix.join(posix.dirname(file), target))) {
+        fail(`${name}: ${file} imports ${target}, which is not in the tarball`)
+      }
+    }
+  }
+}
+
 function checkTarball(tarball, { name }) {
   const files = readTarball(tarball)
   checkLayout(files, name)
@@ -214,6 +228,7 @@ function checkTarball(tarball, { name }) {
   checkDependencies(manifest, name)
   checkBundledImports(files, name)
   checkExports(files, manifest, name)
+  checkStylesheetImports(files, name)
   return manifest
 }
 

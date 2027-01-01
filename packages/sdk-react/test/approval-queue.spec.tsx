@@ -1,11 +1,16 @@
 import { act, fireEvent, screen, waitFor, within } from "@testing-library/react"
 import { HttpResponse, http } from "msw"
-import { describe, expect, it } from "vitest"
+import { describe, expect, it, vi } from "vitest"
 import { ApprovalQueue } from "../src/ui.js"
 import { authenticatedClient } from "./authenticated-client.js"
 import { approvalRequest } from "./fixtures.js"
 import { apiBaseUrl, server } from "./server.js"
-import { anotherRequest, renderWithLinea, serveApi } from "./ui-fixtures.js"
+import {
+  anotherRequest,
+  endedElsewhere,
+  renderWithLinea,
+  serveApi,
+} from "./ui-fixtures.js"
 
 const second = anotherRequest(
   "Delete old contacts",
@@ -84,6 +89,78 @@ describe("ApprovalQueue", () => {
     expect(screen.getByRole<HTMLInputElement>("textbox").value).toBe(
       "Half typed"
     )
+  })
+
+  it.each(endedElsewhere())(
+    "opens nothing in place of a request that is $how",
+    async ({ ended }) => {
+      const api = serveApi({ requests: [approvalRequest("pending"), second] })
+      renderWithLinea(await authenticatedClient(), <ApprovalQueue />)
+      fireEvent.change(await screen.findByRole("textbox"), {
+        target: { value: "Half typed" },
+      })
+      act(() => api.settle(ended))
+      await screen.findByRole("heading", { name: "Answered" })
+      expect(row(/Delete old contacts/).getAttribute("aria-expanded")).toBe(
+        "false"
+      )
+      expect(screen.queryByRole("button", { name: "Approve" })).toBeNull()
+      fireEvent.click(row(/Delete old contacts/))
+      expect(screen.getByRole("button", { name: "Approve" })).toBeTruthy()
+    }
+  )
+
+  it("shows the answer someone else gave first", async () => {
+    const api = serveApi()
+    renderWithLinea(await authenticatedClient(), <ApprovalQueue />)
+    const approve = await screen.findByRole("button", { name: "Approve" })
+    api.settleUnseen(approvalRequest("rejected"))
+    server.use(
+      http.post(`${apiBaseUrl}/v1/user/approval-requests/:id/decisions`, () =>
+        HttpResponse.json(
+          {
+            error: {
+              code: "approval_request_already_decided",
+              message: "Too late",
+            },
+          },
+          { status: 409 }
+        )
+      )
+    )
+    fireEvent.click(approve)
+    await screen.findByText("Rejected")
+    expect(screen.queryByRole("button", { name: "Try again" })).toBeNull()
+  })
+
+  it("holds answers back while the feed reconnects, and reports why", async () => {
+    const api = serveApi()
+    const onError = vi.fn()
+    renderWithLinea(
+      await authenticatedClient(),
+      <ApprovalQueue onError={onError} />
+    )
+    const approve = await screen.findByRole("button", { name: "Approve" })
+    await waitFor(() => expect(api.streamCount()).toBe(1))
+    server.use(
+      http.get(`${apiBaseUrl}/v1/user/events`, () =>
+        HttpResponse.json(
+          { error: { code: "forbidden", message: "No" } },
+          { status: 403 }
+        )
+      )
+    )
+    act(() => api.dropStreams())
+    await waitFor(
+      () => expect(approve.getAttribute("aria-disabled")).toBe("true"),
+      { timeout: 4_000 }
+    )
+    expect(screen.getByText("Reconnecting")).toBeTruthy()
+    fireEvent.click(approve)
+    expect(api.decisions).toEqual([])
+    await waitFor(() => expect(onError).toHaveBeenCalledOnce(), {
+      timeout: 4_000,
+    })
   })
 
   it("does not claim an answer someone else gave", async () => {

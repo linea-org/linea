@@ -1,10 +1,21 @@
 import { act, fireEvent, render, screen, within } from "@testing-library/react"
 import type { DecideApprovalRequest } from "@linealabs/sdk/user"
-import { describe, expect, it, vi } from "vitest"
-import { ApprovalCard, type ApprovalCardProps } from "../src/ui.js"
+import { afterEach, describe, expect, it, vi } from "vitest"
+import { renderToString } from "react-dom/server"
+import {
+  ApprovalCard,
+  useApprovalCard,
+  type ApprovalCardProps,
+  type ApprovalCardState,
+} from "../src/ui.js"
 import { approvalRequest } from "./fixtures.js"
+import { anotherRequest, press } from "./ui-fixtures.js"
 
 const waiting = approvalRequest("pending")
+const second = anotherRequest(
+  "Delete old contacts",
+  "30000000-0000-4000-8000-00000000000a"
+)
 
 // An answer that stays on its way until the test settles it.
 function heldDecision() {
@@ -46,7 +57,7 @@ describe("ApprovalCard", () => {
   it("names itself after the question and shows its details", () => {
     mountCard()
     const card = screen.getByRole("article", { name: "Publish release" })
-    expect(card.dataset["status"]).toBe("waiting")
+    expect(card.dataset["status"]).toBe("pending")
     expect(within(card).getByText("Production")).toBeTruthy()
     expect(
       within(card).getByRole("textbox", { name: "Add a comment" })
@@ -140,6 +151,63 @@ describe("ApprovalCard", () => {
     expect(outcome()).toBe("Expired without an answer")
   })
 
+  it("knows an answer the user gave on another device", () => {
+    const answered = approvalRequest("approved")
+    if (!answered.decision) throw new Error("The fixture has no decision")
+    const decision = { ...answered.decision, decidedBy: "end_user" as const }
+    mountCard({ request: { ...answered, decision } })
+    expect(screen.getByText(/Approved by you/)).toBeTruthy()
+  })
+
+  it("says when time is up", () => {
+    mountCard()
+    expect(screen.getByText("Time is up")).toBeTruthy()
+  })
+
+  it("draws times in the browser only, which knows the reader's time zone", () => {
+    const html = renderToString(
+      <ApprovalCard request={waiting} onDecide={() => Promise.resolve()} />
+    )
+    expect(html).toContain("Publish release")
+    expect(html).not.toMatch(/Asked|Time is up/)
+    const page = document.createElement("div")
+    document.body.append(page)
+    page.innerHTML = html
+    const warn = vi.spyOn(console, "error")
+    render(
+      <ApprovalCard request={waiting} onDecide={() => Promise.resolve()} />,
+      { container: page, hydrate: true }
+    )
+    expect(page.textContent).toMatch(/Asked \d|Asked \w+ \d/)
+    expect(page.textContent).toContain("Time is up")
+    expect(warn).not.toHaveBeenCalled()
+    warn.mockRestore()
+  })
+
+  it("stops a comment at the bytes the API accepts", () => {
+    mountCard()
+    const field = screen.getByRole<HTMLInputElement>("textbox")
+    fireEvent.change(field, { target: { value: "\u3042".repeat(700) } })
+    expect(field.value).toBe("\u3042".repeat(682))
+    fireEvent.change(field, { target: { value: `${"a".repeat(2_046)}😀` } })
+    expect(field.value).toBe("a".repeat(2_046))
+    fireEvent.change(field, { target: { value: "a".repeat(2_048) } })
+    expect(field.value).toHaveLength(2_048)
+  })
+
+  it("remembers each request's comment and answer when one card shows several", async () => {
+    const held = heldDecision()
+    const { update } = mountCard({ onDecide: held.onDecide })
+    fireEvent.click(button("Approve"))
+    update({ request: second })
+    fireEvent.change(screen.getByRole("textbox"), { target: { value: "Why" } })
+    await held.accept()
+    update({ request: waiting })
+    expect(screen.queryByRole("button")).toBeNull()
+    update({ request: second })
+    expect(screen.getByRole<HTMLInputElement>("textbox").value).toBe("Why")
+  })
+
   it("does not announce an outcome that was there from the start", () => {
     mountCard({ request: approvalRequest("approved") })
     expect(screen.getByRole("status").textContent).toBe("")
@@ -207,5 +275,75 @@ describe("ApprovalCard", () => {
     await act(async () => fireEvent.click(button("Nope")))
     expect(onDecide).toHaveBeenCalledWith({ decision: "rejected" })
     expect(screen.getAllByText("Rejected by you").length).toBeGreaterThan(0)
+  })
+})
+
+describe("a press on an ApprovalCard", () => {
+  afterEach(() => vi.useRealTimers())
+
+  function mountAndWait() {
+    vi.useFakeTimers({ toFake: ["performance"] })
+    const onDecide = vi.fn(() => Promise.resolve())
+    return { onDecide, ...mountCard({ onDecide }) }
+  }
+
+  it("does not count just after the card appeared, and pressing on does not get through", async () => {
+    const { onDecide } = mountAndWait()
+    for (const wait of [0, 600, 600]) {
+      vi.advanceTimersByTime(wait)
+      press(button("Approve"))
+    }
+    expect(onDecide).not.toHaveBeenCalled()
+    vi.advanceTimersByTime(1_000)
+    await act(async () => press(button("Approve")))
+    expect(onDecide).toHaveBeenCalledOnce()
+  })
+
+  it("does not count just after another request took the card", () => {
+    const { onDecide, update } = mountAndWait()
+    vi.advanceTimersByTime(5_000)
+    update({ request: second })
+    press(button("Approve"))
+    expect(onDecide).not.toHaveBeenCalled()
+  })
+
+  it("does not count just after the card moved", () => {
+    const { onDecide, update } = mountAndWait()
+    vi.advanceTimersByTime(5_000)
+    const top = vi.spyOn(HTMLElement.prototype, "offsetTop", "get")
+    top.mockReturnValue(200)
+    update({})
+    press(button("Approve"))
+    expect(onDecide).not.toHaveBeenCalled()
+    top.mockRestore()
+  })
+
+  it("counts at once from the keyboard, and again after a failure", async () => {
+    const held = heldDecision()
+    vi.useFakeTimers({ toFake: ["performance"] })
+    mountCard({ onDecide: held.onDecide })
+    fireEvent.click(button("Approve"))
+    expect(held.onDecide).toHaveBeenCalledOnce()
+    vi.advanceTimersByTime(1_000)
+    await held.refuse()
+    press(button("Try again"))
+    expect(held.onDecide).toHaveBeenCalledTimes(2)
+  })
+})
+
+describe("useApprovalCard", () => {
+  it("keeps what the user types while an answer is sent", async () => {
+    const held = heldDecision()
+    let card: ApprovalCardState | undefined
+    function Own() {
+      card = useApprovalCard({ request: waiting, onDecide: held.onDecide })
+      return <p>{card.comment}</p>
+    }
+    render(<Own />)
+    act(() => card?.setComment("a"))
+    act(() => void card?.decide("approved"))
+    act(() => card?.setComment("a and b"))
+    await held.refuse()
+    expect(screen.getByText("a and b")).toBeTruthy()
   })
 })

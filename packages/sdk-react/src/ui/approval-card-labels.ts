@@ -12,8 +12,8 @@ export type ApprovalCardLabels = {
   rejectedByYou: string
   approved: string
   rejected: string
-  expired: string
-  approvedAfterTimeout: string
+  timeoutApproved: string
+  timeoutRejected: string
   cancelled: string
   reconnecting: string
   askedAt: (time: string) => string
@@ -42,8 +42,8 @@ export const defaultApprovalCardLabels: ApprovalCardLabels = {
   rejectedByYou: "Rejected by you",
   approved: "Approved",
   rejected: "Rejected",
-  expired: "Expired without an answer",
-  approvedAfterTimeout: "Approved after time ran out",
+  timeoutApproved: "Approved after time ran out",
+  timeoutRejected: "Expired without an answer",
   cancelled: "No longer needed",
   reconnecting: "Reconnecting",
   askedAt: (time) => `Asked ${time}`,

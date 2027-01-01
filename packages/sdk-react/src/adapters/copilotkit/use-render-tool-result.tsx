@@ -1,14 +1,12 @@
 "use client"
 
-import { useRenderTool } from "@copilotkit/react-core/v2"
+import { useCopilotKit, useRenderTool } from "@copilotkit/react-core/v2"
 import type { LineaUser } from "@linealabs/sdk/user"
-import { useMemo, useState, type ReactNode } from "react"
+import { useEffect, useMemo, useState, type ReactNode } from "react"
 import { z } from "zod"
-import {
-  countUserChanges,
-  useUserChanges,
-} from "../../hooks/use-user-changes.js"
+import { useUserChanges } from "../../hooks/use-user-changes.js"
 import { useOptionalLineaUser } from "../../provider/linea-user-provider.js"
+import { ownerOfCall, watchToolCalls } from "./tool-call-owners.js"
 import {
   useLatestStore,
   useStoreValue,
@@ -47,31 +45,23 @@ export type RenderToolResultOptions<Result, Parameters> = {
   ) => ReactNode
 }
 
-// Which user each tool call was first drawn for, as CopilotKit keeps its messages when the user changes.
-const drawnFor = new WeakMap<LineaUser, Map<string, number>>()
-
-function userOfCall(client: LineaUser | undefined, toolCallId: string): number {
-  const user = countUserChanges(client)
-  if (!client) return user
-  const calls = drawnFor.get(client) ?? new Map<string, number>()
-  drawnFor.set(client, calls)
-  const known = calls.get(toolCallId)
-  if (known === undefined) calls.set(toolCallId, user)
-  return known ?? user
-}
-
 type ToolCall<Parameters> = Readonly<{
   toolCallId: string
   parameters: Partial<Parameters>
   text: string | undefined
 }>
 
-// A tool may answer with JSON or with plain text.
-function readResult(text: string): unknown {
+// A tool may answer with JSON or with plain text, and plain text such as an order number can read as JSON too.
+function readResult<Result>(
+  schema: z.ZodType<Result>,
+  text: string
+): z.ZodSafeParseResult<Result> {
+  const asText = schema.safeParse(text)
   try {
-    return JSON.parse(text)
+    const asJson = schema.safeParse(JSON.parse(text))
+    return !asJson.success && asText.success ? asText : asJson
   } catch {
-    return text
+    return asText
   }
 }
 
@@ -90,12 +80,12 @@ function ToolResult<Result, Parameters>({
   const { client, result: schema, render } = useStoreValue(store)
   const [first] = useState(() => ({
     client,
-    user: userOfCall(client, toolCallId),
+    user: ownerOfCall(client, toolCallId),
   }))
   const isCurrent =
     useUserChanges(client) === first.user && client === first.client
   const parsed = useMemo(
-    () => (text === undefined ? undefined : schema.safeParse(readResult(text))),
+    () => (text === undefined ? undefined : readResult(schema, text)),
     [schema, text]
   )
   if (!isCurrent) return null
@@ -153,6 +143,10 @@ export function useRenderToolResult<
 >(options: RenderToolResultOptions<Result, Parameters>): void {
   const client = useOptionalLineaUser()
   const store = useLatestStore({ ...options, client })
+  const { copilotkit } = useCopilotKit()
+  useEffect(() => {
+    if (client) watchToolCalls(client, copilotkit)
+  }, [client, copilotkit])
   const { name, agentId } = options
   useRenderTool(
     {
