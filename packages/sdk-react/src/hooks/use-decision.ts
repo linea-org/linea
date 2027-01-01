@@ -7,6 +7,7 @@ import type {
 } from "@linealabs/sdk/user"
 import { useLineaUser } from "../provider/linea-user-provider.js"
 import { useSessionRefresh } from "./use-session-refresh.js"
+import { useUserChanges } from "./use-user-changes.js"
 
 /** What {@link useDecision} returns, including the requests with a call in flight. */
 export type DecisionState = {
@@ -20,6 +21,15 @@ export type DecisionState = {
   reset: () => void
 }
 
+// The calls one user has in flight.
+function newCalls() {
+  return {
+    pendingCounts: new Map<string, number>(),
+    // One key per approval and outcome in flight, so a double click replays the call instead of hitting approval_request_already_decided.
+    inFlightKeys: new Map<string, { key: string; calls: number }>(),
+  }
+}
+
 /**
  * Approves or rejects Approval Requests; a double click reuses the first call's idempotency key.
  * Unmounting aborts calls with an `AbortError`, though the API may already have recorded the decision.
@@ -30,9 +40,8 @@ export type DecisionState = {
  */
 export function useDecision(): DecisionState {
   const client = useLineaUser()
-  const pendingCounts = useRef(new Map<string, number>())
-  // One key per approval and outcome in flight, so a double click replays the call instead of hitting approval_request_already_decided.
-  const inFlightKeys = useRef(new Map<string, { key: string; calls: number }>())
+  const user = useUserChanges(client)
+  const current = useRef({ user, ...newCalls() })
   const latestDecision = useRef(0)
   const mounted = useRef(true)
   const aborts = useRef(new Set<AbortController>())
@@ -40,7 +49,16 @@ export function useDecision(): DecisionState {
     string[]
   >([])
   const [error, setError] = useState<unknown>()
-  const watchSession = useSessionRefresh(client, setError)
+  // Reset while rendering, so the previous user's data is never shown to the next one.
+  const [shownUser, setShownUser] = useState(user)
+  if (shownUser !== user) {
+    setShownUser(user)
+    setPendingApprovalRequestIds([])
+    setError(undefined)
+  }
+  // A call the previous user left in flight still settles for its caller, but not in this state.
+  if (current.current.user !== user) current.current = { user, ...newCalls() }
+  const watchSession = useSessionRefresh(client, user, setError)
   useEffect(() => {
     // Strict Mode runs the cleanup and then the effect once more.
     mounted.current = true
@@ -54,13 +72,15 @@ export function useDecision(): DecisionState {
     async (approvalRequestId: string, input: DecideApprovalRequest) => {
       watchSession()
       const decisionSequence = ++latestDecision.current
-      pendingCounts.current.set(
+      const calls = current.current
+      const { pendingCounts, inFlightKeys } = calls
+      pendingCounts.set(
         approvalRequestId,
-        (pendingCounts.current.get(approvalRequestId) ?? 0) + 1
+        (pendingCounts.get(approvalRequestId) ?? 0) + 1
       )
       const showPending = () => {
-        if (mounted.current) {
-          setPendingApprovalRequestIds([...pendingCounts.current.keys()])
+        if (mounted.current && current.current === calls) {
+          setPendingApprovalRequestIds([...pendingCounts.keys()])
         }
       }
       showPending()
@@ -71,19 +91,20 @@ export function useDecision(): DecisionState {
       let inFlight: { key: string; calls: number } | undefined
       try {
         // The client owns key generation so an injected Web Crypto is honored.
-        inFlight = inFlightKeys.current.get(keyScope) ?? {
+        inFlight = inFlightKeys.get(keyScope) ?? {
           key: client.newIdempotencyKey(),
           calls: 0,
         }
         inFlight.calls += 1
-        inFlightKeys.current.set(keyScope, inFlight)
+        inFlightKeys.set(keyScope, inFlight)
         return await client.approvalRequests.decide(approvalRequestId, input, {
           idempotencyKey: inFlight.key,
           signal: controller.signal,
         })
       } catch (cause) {
         const isLatest = latestDecision.current === decisionSequence
-        if (mounted.current && !controller.signal.aborted && isLatest) {
+        const isShown = mounted.current && current.current === calls
+        if (isShown && !controller.signal.aborted && isLatest) {
           setError(cause)
         }
         throw cause
@@ -91,12 +112,11 @@ export function useDecision(): DecisionState {
         aborts.current.delete(controller)
         if (inFlight) {
           inFlight.calls -= 1
-          if (inFlight.calls === 0) inFlightKeys.current.delete(keyScope)
+          if (inFlight.calls === 0) inFlightKeys.delete(keyScope)
         }
-        const remaining =
-          (pendingCounts.current.get(approvalRequestId) ?? 1) - 1
-        if (remaining === 0) pendingCounts.current.delete(approvalRequestId)
-        else pendingCounts.current.set(approvalRequestId, remaining)
+        const remaining = (pendingCounts.get(approvalRequestId) ?? 1) - 1
+        if (remaining === 0) pendingCounts.delete(approvalRequestId)
+        else pendingCounts.set(approvalRequestId, remaining)
         showPending()
       }
     },

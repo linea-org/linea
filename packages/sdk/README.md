@@ -125,6 +125,12 @@ opaque token or proof key. Expired, revoked, or terminally rejected sessions
 are removed with their proof key. Call `session.revoke()` for explicit sign-out,
 and before signing a different user in.
 
+`session.onUserChange(listener)` calls `listener` when someone signs in on this
+client who is not the user it last had, also after a sign-out. Drop what you
+loaded for the previous user there. It returns a function that stops it. A call
+the previous user left waiting to retry rejects with `session_expired` instead of
+being sent as the new user.
+
 ### What the browser stores
 
 In a browser the client keeps one IndexedDB database, `linea-user-sdk`, with

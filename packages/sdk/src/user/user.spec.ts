@@ -47,7 +47,10 @@ function apiError(
   return jsonResponse({ error: { code, message: code } }, status, headers)
 }
 
-function authorizationResponse(path: string): Response | undefined {
+function authorizationResponse(
+  path: string,
+  subject = externalSubjectId
+): Response | undefined {
   if (path === "/v1/user-sessions/authorization") {
     return jsonResponse(
       {
@@ -60,7 +63,7 @@ function authorizationResponse(path: string): Response | undefined {
     return jsonResponse(
       {
         environmentId,
-        externalSubjectId,
+        externalSubjectId: subject,
         exchangeToken: `lnx_${"e".repeat(32)}`,
         dpopNonce: firstNonce,
         expiresAt: "2099-01-01T00:00:00.000Z",
@@ -92,14 +95,15 @@ async function authenticatedClient(
   platform?: {
     storage: LineaUserStorage
     proofKeys: LineaUserProofKeyStore
-  }
+  },
+  subject?: () => string
 ): Promise<{ client: LineaUser; fetch: ReturnType<typeof vi.fn> }> {
   const resolvedPlatform = platform ?? (await reactNativePlatform())
   const fetch = vi.fn(
     async (input: string | URL | Request, init?: RequestInit) => {
       const url = new URL(requestUrl(input))
       const path = url.pathname
-      const authorization = authorizationResponse(path)
+      const authorization = authorizationResponse(path, subject?.())
       if (authorization) return authorization
       return runtime(path, init ?? {}, url)
     }
@@ -675,6 +679,68 @@ describe("browser end-user client", () => {
     await expect(client.conversations.list()).rejects.toMatchObject({
       code: "resource_not_found",
       message: "Conversation not found",
+    })
+  })
+  describe("when someone else signs in", () => {
+    async function setUp(runtime: () => Response | Promise<Response>) {
+      let subject = externalSubjectId
+      const { client } = await authenticatedClient(
+        runtime,
+        undefined,
+        () => subject
+      )
+      return {
+        client,
+        signInAs: async (next: string) => {
+          subject = next
+          await client.session.startAuthorization({
+            redirectUri: "https://app.example/callback",
+          })
+          await client.session.completeAuthorization({
+            code: "provider-authorization-code",
+            state,
+          })
+        },
+      }
+    }
+    it("announces a different user, also after a sign-out, but not the same one", async () => {
+      const { client, signInAs } = await setUp(
+        () => new Response(null, { status: 204 })
+      )
+      const changed = vi.fn()
+      const stop = client.session.onUserChange(changed)
+      await signInAs(externalSubjectId)
+      await client.session.revoke()
+      await signInAs(externalSubjectId)
+      expect(changed).not.toHaveBeenCalled()
+      await client.session.revoke()
+      expect(changed).not.toHaveBeenCalled()
+      await signInAs("subject_other")
+      expect(changed).toHaveBeenCalledTimes(1)
+      stop()
+      await signInAs(externalSubjectId)
+      expect(changed).toHaveBeenCalledTimes(1)
+    })
+    it("does not send one user's retry as the other user", async () => {
+      const first = deferred<Response>()
+      const sent: string[] = []
+      const { client, signInAs } = await setUp(() => {
+        sent.push("call")
+        return first.promise
+      })
+      const deciding = client.approvalRequests.decide(approvalRequestId, {
+        decision: "approved",
+      })
+      const outcome = expect(deciding).rejects.toMatchObject({
+        code: "session_expired",
+      })
+      await vi.waitFor(() => expect(sent).toHaveLength(1))
+      await signInAs("subject_other")
+      first.resolve(
+        jsonResponse({ error: { code: "internal_error", message: "" } }, 503)
+      )
+      await outcome
+      expect(sent).toHaveLength(1)
     })
   })
   it("rejects malformed errors without exposing untrusted response fields", async () => {

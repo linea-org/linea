@@ -90,6 +90,8 @@ function useConversationRefreshOnFocus(conversationId: string) {
 
 When the API refuses a refresh, the session has ended: the hook reports a `LineaUserSessionError` with `code` `session_expired` in its `error` (and `useApprovalRequests` moves `connection` to `error`). Ask the user to sign in again. A session that has already expired is not refreshed, and the next call fails with the same error.
 
+When a different user signs in on the same `LineaUser`, every hook drops what it loaded for the previous user, ignores their calls still in flight, and loads again. The same user signing in again keeps it. Signing out alone does not clear the hooks, so unmount them if the page stays open without a user.
+
 ## CopilotKit adapter
 
 Install CopilotKit and Zod alongside the React SDK, then mount the adapter inside the existing CopilotKit and Linea providers:

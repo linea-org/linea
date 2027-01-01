@@ -7,6 +7,7 @@ import type { ApprovalRequest } from "@linealabs/sdk/user"
 import { useLineaUser } from "../provider/linea-user-provider.js"
 import { isStreamLimit } from "./stream-limit.js"
 import { useSessionRefresh } from "./use-session-refresh.js"
+import { useUserChanges } from "./use-user-changes.js"
 
 /** How the live Approval Request feed is doing. */
 export type ApprovalRequestsConnection =
@@ -44,6 +45,7 @@ function mergeRequests(
 /**
  * Keeps a live, ordered list of the end user's Approval Requests from the event stream, with a 15-second poll as a backstop.
  * When the stream fails or the session has none to spare, the poll keeps the list current and each successful one tries the stream again.
+ * Signing in as a different user empties it; the same user signing in again does not.
  *
  * @example
  * const { pending } = useApprovalRequests()
@@ -65,13 +67,15 @@ export function useApprovalRequests(
   options: ApprovalRequestsOptions = {}
 ): ApprovalRequestsState {
   const client = useLineaUser()
+  const user = useUserChanges(client)
   const generation = useRef(0)
-  const scope = useRef({ client, conversationId: options.conversationId })
+  const scope = useRef({ client, user, conversationId: options.conversationId })
   if (
     scope.current.client !== client ||
+    scope.current.user !== user ||
     scope.current.conversationId !== options.conversationId
   ) {
-    scope.current = { client, conversationId: options.conversationId }
+    scope.current = { client, user, conversationId: options.conversationId }
     generation.current += 1
   }
   // Lets a stream that stopped try again once a read has worked.
@@ -81,6 +85,14 @@ export function useApprovalRequests(
   const [connection, setConnection] =
     useState<ApprovalRequestsConnection>("loading")
   const [error, setError] = useState<unknown>()
+  // Reset while rendering, so the previous user's data is never shown to the next one.
+  const [shownUser, setShownUser] = useState(user)
+  if (shownUser !== user) {
+    setShownUser(user)
+    setRequests([])
+    setConnection("loading")
+    setError(undefined)
+  }
   const replaceRequests = useCallback((next: ApprovalRequest[]) => {
     requestsRef.current = next
     setRequests(next)
@@ -137,7 +149,7 @@ export function useApprovalRequests(
     [client, loadPending, replaceRequests]
   )
   // A refused refresh ends the session, so show the same error a call would.
-  const watchSession = useSessionRefresh(client, (cause) => {
+  const watchSession = useSessionRefresh(client, user, (cause) => {
     setError(cause)
     setConnection("error")
   })
@@ -236,7 +248,14 @@ export function useApprovalRequests(
       generation.current += 1
       controller.abort()
     }
-  }, [client, options.conversationId, reconcile, refresh, replaceRequests])
+  }, [
+    client,
+    user,
+    options.conversationId,
+    reconcile,
+    refresh,
+    replaceRequests,
+  ])
   const pending = useMemo(
     () => requests.filter((request) => request.status === "pending"),
     [requests]

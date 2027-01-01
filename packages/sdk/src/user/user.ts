@@ -84,7 +84,12 @@ type SessionRequest = {
   signal: AbortSignal | undefined
   idempotencyKey: string | undefined
 }
-type SessionAttemptState = { attempt: number; nonceRetried: boolean }
+type SessionAttemptState = {
+  attempt: number
+  nonceRetried: boolean
+  // Whom the call was first sent for; a retry must not go out as someone else.
+  externalSubjectId?: string
+}
 
 const firstAttempt: SessionAttemptState = { attempt: 1, nonceRetried: false }
 
@@ -180,6 +185,7 @@ type SessionOperations = {
   current(): Promise<LineaUserSession | undefined>
   refresh(options: RequestOptions): Promise<LineaUserSession>
   revoke(options: RequestOptions): Promise<void>
+  onUserChange(listener: () => void): () => void
 }
 
 class Session {
@@ -225,6 +231,14 @@ class Session {
 
   revoke(options: RequestOptions = {}): Promise<void> {
     return this.operations.revoke(options)
+  }
+
+  /**
+   * Calls `listener` when someone signs in on this client who is not the user it last had, so you can drop that user's data.
+   * The same user signing in again, a refresh and a sign-out do not call it. Returns a function that stops it.
+   */
+  onUserChange(listener: () => void): () => void {
+    return this.operations.onUserChange(listener)
   }
 }
 
@@ -275,6 +289,9 @@ export class LineaUser {
   private statePromise: Promise<StoredUserState> | undefined
   private refreshFlight: RefreshFlight | undefined
   private stateMutation = Promise.resolve()
+  // Kept after a sign-out, to tell whether the next sign-in is the same user.
+  private lastSubjectId: string | undefined
+  private readonly userChangeListeners = new Set<() => void>()
 
   constructor(options: LineaUserOptions) {
     this.environmentId = options.environmentId
@@ -314,6 +331,7 @@ export class LineaUser {
       current: () => this.currentSession(),
       refresh: (options) => this.refreshSession(options),
       revoke: (options) => this.revokeSession(options),
+      onUserChange: (listener) => this.onUserChange(listener),
     })
     this.conversations = new Conversations(requests)
     this.messages = new Messages(requests)
@@ -761,6 +779,13 @@ export class LineaUser {
   ): Promise<T> {
     if (request.signal?.aborted) throw abortReason(request.signal)
     const session = await this.requireSession()
+    if (
+      state.externalSubjectId !== undefined &&
+      state.externalSubjectId !== session.externalSubjectId
+    ) {
+      throw new LineaUserSessionError("session_expired")
+    }
+    state = { ...state, externalSubjectId: session.externalSubjectId }
     let response: Response
     try {
       response = await this.sendSessionRequest(request, session)
@@ -949,13 +974,35 @@ export class LineaUser {
   }
 
   private state(): Promise<StoredUserState> {
-    this.statePromise ??= this.store.load()
+    this.statePromise ??= this.loadState()
     return this.statePromise
+  }
+
+  private async loadState(): Promise<StoredUserState> {
+    const state = await this.store.load()
+    this.lastSubjectId ??= state.session?.externalSubjectId
+    return state
   }
 
   private async saveState(state: StoredUserState): Promise<void> {
     await this.store.save(state)
     this.statePromise = Promise.resolve(state)
+    const subjectId = state.session?.externalSubjectId
+    if (subjectId === undefined || subjectId === this.lastSubjectId) return
+    const isFirstUser = this.lastSubjectId === undefined
+    this.lastSubjectId = subjectId
+    if (isFirstUser) return
+    // Queued, so a listener that throws cannot fail the sign-in.
+    for (const listener of this.userChangeListeners) queueMicrotask(listener)
+  }
+
+  private onUserChange(listener: () => void): () => void {
+    // Wrapped, so passing one function twice makes two subscriptions.
+    const subscription = () => listener()
+    this.userChangeListeners.add(subscription)
+    return () => {
+      this.userChangeListeners.delete(subscription)
+    }
   }
 
   private mutateState(mutation: () => Promise<void>): Promise<void> {

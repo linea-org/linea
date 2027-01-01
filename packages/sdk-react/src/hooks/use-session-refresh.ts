@@ -13,10 +13,11 @@ function remainingMs(expiresAt: string): number {
 
 /**
  * Refreshes the session once in its last minute; `onRefused` reports a refusal, which has ended it.
- * The client announces no sign-in, so call the returned function where the hook already does work.
+ * It starts over when `user` changes. The same user signing in again is not announced, so call the returned function where the hook already does work.
  */
 export function useSessionRefresh(
   client: LineaUser,
+  user: number,
   onRefused: (error: LineaUserSessionError) => void
 ): () => void {
   const refused = useRef(onRefused)
@@ -94,6 +95,6 @@ export function useSessionRefresh(
       look.current = () => undefined
       clearTimeout(timer)
     }
-  }, [client])
+  }, [client, user])
   return useCallback(() => look.current(), [])
 }
