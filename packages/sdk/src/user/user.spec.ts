@@ -47,7 +47,10 @@ function apiError(
   return jsonResponse({ error: { code, message: code } }, status, headers)
 }
 
-function authorizationResponse(path: string): Response | undefined {
+function authorizationResponse(
+  path: string,
+  subject = externalSubjectId
+): Response | undefined {
   if (path === "/v1/user-sessions/authorization") {
     return jsonResponse(
       {
@@ -60,7 +63,7 @@ function authorizationResponse(path: string): Response | undefined {
     return jsonResponse(
       {
         environmentId,
-        externalSubjectId,
+        externalSubjectId: subject,
         exchangeToken: `lnx_${"e".repeat(32)}`,
         dpopNonce: firstNonce,
         expiresAt: "2099-01-01T00:00:00.000Z",
@@ -92,14 +95,15 @@ async function authenticatedClient(
   platform?: {
     storage: LineaUserStorage
     proofKeys: LineaUserProofKeyStore
-  }
+  },
+  subject?: () => string
 ): Promise<{ client: LineaUser; fetch: ReturnType<typeof vi.fn> }> {
   const resolvedPlatform = platform ?? (await reactNativePlatform())
   const fetch = vi.fn(
     async (input: string | URL | Request, init?: RequestInit) => {
       const url = new URL(requestUrl(input))
       const path = url.pathname
-      const authorization = authorizationResponse(path)
+      const authorization = authorizationResponse(path, subject?.())
       if (authorization) return authorization
       return runtime(path, init ?? {}, url)
     }
@@ -676,6 +680,146 @@ describe("browser end-user client", () => {
       code: "resource_not_found",
       message: "Conversation not found",
     })
+  })
+  it("says the session expired when it ends while a request is being signed", async () => {
+    const platform = await reactNativePlatform()
+    const { client } = await authenticatedClient((path) => {
+      if (path === "/v1/user-sessions/current/refresh") {
+        return apiError("session_refresh_limit_reached", 401)
+      }
+      return conversationPage()
+    }, platform)
+    const signing = deferred<void>()
+    const reachedSigning = deferred<void>()
+    const { proofKeys } = platform
+    const sign = proofKeys.sign.bind(proofKeys)
+    vi.spyOn(platform.proofKeys, "sign").mockImplementationOnce(
+      async (id, data) => {
+        reachedSigning.resolve()
+        await signing.promise
+        return sign(id, data)
+      }
+    )
+    const reading = client.conversations.list()
+    const outcome = expect(reading).rejects.toMatchObject({
+      name: "LineaUserSessionError",
+      code: "session_expired",
+    })
+    await reachedSigning.promise
+    await expect(client.session.refresh()).rejects.toMatchObject({
+      code: "session_expired",
+    })
+    signing.resolve()
+    await outcome
+  })
+  it("reports a signing failure as it is while the session is still there", async () => {
+    const platform = await reactNativePlatform()
+    const { client } = await authenticatedClient(conversationPage, platform)
+    vi.spyOn(platform.proofKeys, "sign").mockRejectedValueOnce(
+      new Error("Keystore is locked")
+    )
+    await expect(client.conversations.list()).rejects.toThrow(
+      "Keystore is locked"
+    )
+    await expect(client.session.get()).resolves.toBeDefined()
+  })
+  describe("when someone else signs in", () => {
+    async function setUp(runtime: () => Response | Promise<Response>) {
+      let subject = externalSubjectId
+      const { client } = await authenticatedClient(
+        runtime,
+        undefined,
+        () => subject
+      )
+      return {
+        client,
+        signInAs: async (next: string) => {
+          subject = next
+          await client.session.startAuthorization({
+            redirectUri: "https://app.example/callback",
+          })
+          await client.session.completeAuthorization({
+            code: "provider-authorization-code",
+            state,
+          })
+        },
+      }
+    }
+    it("announces a different user, but not the same one signing in again", async () => {
+      const { client, signInAs } = await setUp(() =>
+        apiError("session_expired", 401)
+      )
+      const changed = vi.fn()
+      const stop = client.session.onUserChange(changed)
+      await signInAs(externalSubjectId)
+      await expect(client.conversations.list()).rejects.toThrow()
+      await expect(client.session.get()).resolves.toBeUndefined()
+      await signInAs(externalSubjectId)
+      expect(changed).not.toHaveBeenCalled()
+      await signInAs("subject_other")
+      expect(changed).toHaveBeenCalledTimes(1)
+      stop()
+      await signInAs(externalSubjectId)
+      expect(changed).toHaveBeenCalledTimes(1)
+    })
+    it("announces a sign-out before the API answers, and whoever signs in next", async () => {
+      const revoked = deferred<Response>()
+      const { client, signInAs } = await setUp(() => revoked.promise)
+      const changed = vi.fn()
+      client.session.onUserChange(changed)
+      const signingOut = client.session.revoke()
+      await Promise.resolve()
+      expect(changed).toHaveBeenCalledTimes(1)
+      // The session is over for everything but the sign-out itself.
+      await expect(client.session.get()).resolves.toBeUndefined()
+      await expect(client.conversations.list()).rejects.toMatchObject({
+        code: "session_unavailable",
+      })
+      revoked.resolve(new Response(null, { status: 204 }))
+      await signingOut
+      await expect(client.session.revoke()).rejects.toMatchObject({
+        code: "session_unavailable",
+      })
+      expect(changed).toHaveBeenCalledTimes(1)
+      await signInAs(externalSubjectId)
+      expect(changed).toHaveBeenCalledTimes(2)
+      await expect(client.session.get()).resolves.toBeDefined()
+    })
+    it("does not send one user's retry as the other user", async () => {
+      const first = deferred<Response>()
+      const sent: string[] = []
+      const { client, signInAs } = await setUp(() => {
+        sent.push("call")
+        return first.promise
+      })
+      const deciding = client.approvalRequests.decide(approvalRequestId, {
+        decision: "approved",
+      })
+      const outcome = expect(deciding).rejects.toMatchObject({
+        code: "session_expired",
+      })
+      await vi.waitFor(() => expect(sent).toHaveLength(1))
+      await signInAs("subject_other")
+      first.resolve(
+        jsonResponse({ error: { code: "internal_error", message: "" } }, 503)
+      )
+      await outcome
+      expect(sent).toHaveLength(1)
+    })
+  })
+  it("closes the connection when the reader stops at the connected update", async () => {
+    const cancelled = vi.fn()
+    const { client } = await authenticatedClient(
+      () =>
+        new Response(new ReadableStream({ cancel: cancelled }), {
+          headers: { "content-type": "text/event-stream" },
+        })
+    )
+    for await (const update of client.events.stream()) {
+      expect(update.kind).toBe("connected")
+      break
+    }
+    expect(cancelled).toHaveBeenCalledTimes(1)
   })
   it("rejects malformed errors without exposing untrusted response fields", async () => {
     const { client } = await authenticatedClient(() =>

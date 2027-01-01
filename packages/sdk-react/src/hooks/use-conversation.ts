@@ -8,6 +8,7 @@ import type {
   Message,
 } from "@linealabs/sdk/user"
 import { useLineaUser } from "../provider/linea-user-provider.js"
+import { useUserChanges } from "./use-user-changes.js"
 
 /** What {@link useConversation} returns, with `refresh` and `sendMessage`. */
 export type ConversationState = {
@@ -44,14 +45,25 @@ async function listAllMessages(
  */
 export function useConversation(conversationId: string): ConversationState {
   const client = useLineaUser()
+  const user = useUserChanges(client)
   const generation = useRef(0)
-  const scope = useRef({ client, conversationId })
-  scope.current = { client, conversationId }
+  const scope = useRef({ client, user, conversationId })
+  scope.current = { client, user, conversationId }
   const [conversation, setConversation] = useState<Conversation>()
   const [messages, setMessages] = useState<Message[]>([])
   const [isLoading, setIsLoading] = useState(true)
   const [pendingSends, setPendingSends] = useState(0)
   const [error, setError] = useState<unknown>()
+  // Reset while rendering, so the previous user's data is never shown to the next one.
+  const [shownUser, setShownUser] = useState(user)
+  if (shownUser !== user) {
+    setShownUser(user)
+    setConversation(undefined)
+    setMessages([])
+    setPendingSends(0)
+    setIsLoading(true)
+    setError(undefined)
+  }
   const refresh = useCallback(async () => {
     const currentGeneration = ++generation.current
     setIsLoading(true)
@@ -76,38 +88,33 @@ export function useConversation(conversationId: string): ConversationState {
     return () => {
       generation.current += 1
     }
-  }, [refresh])
+  }, [refresh, user])
   const sendMessage = useCallback(
     async (input: CreateMessage) => {
+      const isCurrent = () =>
+        scope.current.client === client &&
+        scope.current.user === user &&
+        scope.current.conversationId === conversationId
       setPendingSends((count) => count + 1)
       setError(undefined)
       try {
         const message = await client.messages.create(conversationId, input)
-        if (
-          scope.current.client === client &&
-          scope.current.conversationId === conversationId
-        ) {
+        if (isCurrent()) {
           setMessages((current) => [...current, message])
         }
         return message
       } catch (cause) {
-        if (
-          scope.current.client === client &&
-          scope.current.conversationId === conversationId
-        ) {
+        if (isCurrent()) {
           setError(cause)
         }
         throw cause
       } finally {
-        if (
-          scope.current.client === client &&
-          scope.current.conversationId === conversationId
-        ) {
+        if (isCurrent()) {
           setPendingSends((count) => count - 1)
         }
       }
     },
-    [client, conversationId]
+    [client, user, conversationId]
   )
   return {
     conversation,

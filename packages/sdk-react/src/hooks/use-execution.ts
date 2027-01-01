@@ -5,6 +5,7 @@ import type { Execution, UserEventUpdate } from "@linealabs/sdk/user"
 import { useLineaUser } from "../provider/linea-user-provider.js"
 import { pollIntervalMs } from "./follow-timing.js"
 import { isStreamLimit } from "./stream-limit.js"
+import { useUserChanges } from "./use-user-changes.js"
 
 /** What {@link useExecution} returns; `execution` is undefined until loaded. */
 export type ExecutionState = {
@@ -61,11 +62,20 @@ function pause(durationMs: number, signal: AbortSignal): Promise<void> {
  */
 export function useExecution(executionId: string): ExecutionState {
   const client = useLineaUser()
+  const user = useUserChanges(client)
   const generation = useRef(0)
   const following = useRef<AbortController>(undefined)
   const [execution, setExecution] = useState<Execution>()
   const [isLoading, setIsLoading] = useState(true)
   const [error, setError] = useState<unknown>()
+  // Reset while rendering, so the previous user's data is never shown to the next one.
+  const [shownUser, setShownUser] = useState(user)
+  if (shownUser !== user) {
+    setShownUser(user)
+    setExecution(undefined)
+    setIsLoading(true)
+    setError(undefined)
+  }
   const load = useCallback(
     async (showLoading: boolean, reportFailure = true): Promise<LoadResult> => {
       const currentGeneration = ++generation.current
@@ -194,7 +204,7 @@ export function useExecution(executionId: string): ExecutionState {
       generation.current += 1
       controller.abort()
     }
-  }, [client, executionId, load])
+  }, [client, user, executionId, load])
   // A finished result from refresh() also ends following.
   useEffect(() => {
     if (execution?.id === executionId && isFinished(execution)) {
