@@ -1,4 +1,5 @@
-import { fireEvent, render, screen } from "@testing-library/react"
+import { fireEvent, render, screen, waitFor } from "@testing-library/react"
+import { useState } from "react"
 import { describe, expect, it, vi } from "vitest"
 import {
   ApprovalRequestCard,
@@ -80,5 +81,81 @@ describe("ApprovalRequestCard", () => {
     fireEvent.click(screen.getByRole("button", { name: "Approve" }))
     expect(approve).toHaveBeenCalledWith("Reviewed")
     expect(screen.queryByRole("button", { name: "Reject" })).toBeNull()
+  })
+
+  describe("after a failed decision", () => {
+    it("says so, keeps the comment and lets the user try again", async () => {
+      const approve = vi
+        .fn<(comment: string | undefined) => Promise<void>>()
+        .mockRejectedValueOnce(new Error("Service unavailable"))
+        .mockResolvedValueOnce()
+      render(
+        <ApprovalRequestCard
+          request={approvalRequest("pending")}
+          onApprove={approve}
+          onReject={vi.fn()}
+        />
+      )
+      fireEvent.change(screen.getByLabelText("Comment"), {
+        target: { value: "Reviewed" },
+      })
+      fireEvent.click(screen.getByRole("button", { name: "Approve" }))
+      expect((await screen.findByRole("alert")).textContent).toBe(
+        "Service unavailable"
+      )
+      expect(screen.getByText("Decision failed")).toBeTruthy()
+      expect(screen.queryByText("Unable to load approval")).toBeNull()
+      expect(screen.getByRole("button", { name: "Reject" })).toBeTruthy()
+
+      fireEvent.click(screen.getByRole("button", { name: "Approve" }))
+      await waitFor(() => expect(approve).toHaveBeenCalledTimes(2))
+      expect(approve).toHaveBeenLastCalledWith("Reviewed")
+      await waitFor(() => expect(screen.queryByRole("alert")).toBeNull())
+      expect(screen.queryByText("Decision failed")).toBeNull()
+    })
+
+    it("stays usable when the app also passes the decision error as error", async () => {
+      function App() {
+        const [error, setError] = useState<unknown>()
+        return (
+          <ApprovalRequestCard
+            request={approvalRequest("pending")}
+            error={error}
+            onApprove={async () => {
+              const cause = new Error("Service unavailable")
+              setError(cause)
+              throw cause
+            }}
+          />
+        )
+      }
+      render(<App />)
+      fireEvent.click(screen.getByRole("button", { name: "Approve" }))
+      await screen.findByText("Decision failed")
+      expect(screen.getByRole("button", { name: "Approve" })).toBeTruthy()
+    })
+
+    it("keeps showing why while the feed reconnects, and drops it once decided", async () => {
+      const onApprove = () => Promise.reject(new Error("Service unavailable"))
+      const card = (
+        request: ApprovalRequestCardProps["request"],
+        connection: ApprovalRequestCardProps["connection"]
+      ) => (
+        <ApprovalRequestCard
+          request={request}
+          connection={connection}
+          onApprove={onApprove}
+        />
+      )
+      const { rerender } = render(card(approvalRequest("pending"), "ready"))
+      fireEvent.click(screen.getByRole("button", { name: "Approve" }))
+      await screen.findByRole("alert")
+      rerender(card(approvalRequest("pending"), "reconnecting"))
+      expect(screen.getByText("Reconnecting")).toBeTruthy()
+      expect(screen.getByRole("alert")).toBeTruthy()
+      rerender(card(approvalRequest("approved"), "ready"))
+      expect(screen.getByText("Approved")).toBeTruthy()
+      expect(screen.queryByRole("alert")).toBeNull()
+    })
   })
 })

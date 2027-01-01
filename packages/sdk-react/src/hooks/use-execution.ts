@@ -1,13 +1,10 @@
 "use client"
 
 import { useCallback, useEffect, useRef, useState } from "react"
-import {
-  LineaUserApiError,
-  type Execution,
-  type UserEventUpdate,
-} from "@linealabs/sdk/user"
+import type { Execution, UserEventUpdate } from "@linealabs/sdk/user"
 import { useLineaUser } from "../provider/linea-user-provider.js"
 import { pollIntervalMs } from "./follow-timing.js"
+import { isStreamLimit } from "./stream-limit.js"
 
 /** What {@link useExecution} returns; `execution` is undefined until loaded. */
 export type ExecutionState = {
@@ -32,11 +29,6 @@ function isFinished(execution: Execution | undefined): boolean {
   return execution !== undefined && finishedStatuses.has(execution.status)
 }
 
-// The API allows few concurrent streams per session, so some runs cannot open one.
-function isStreamLimit(cause: unknown): boolean {
-  return cause instanceof LineaUserApiError && cause.code === "rate_limited"
-}
-
 // The stream cannot be filtered to one execution, so match on the event data.
 function isIrrelevant(update: UserEventUpdate, executionId: string): boolean {
   if (update.kind === "reconnecting") return true
@@ -59,7 +51,8 @@ function pause(durationMs: number, signal: AbortSignal): Promise<void> {
 }
 
 /**
- * Follows one Execution until it finishes. Without a spare event stream it polls, less often while nothing changes.
+ * Follows one Execution until it finishes. The event stream reports the finish at once.
+ * The API has no event for `running` or `paused`, so the hook also polls, less often while nothing changes.
  *
  * @example
  * const { execution, isLoading } = useExecution("5f0c8c4e-8b1a-4f3b-9d55-2a6c1c0e7a10")
@@ -74,22 +67,23 @@ export function useExecution(executionId: string): ExecutionState {
   const [isLoading, setIsLoading] = useState(true)
   const [error, setError] = useState<unknown>()
   const load = useCallback(
-    async (showLoading: boolean): Promise<LoadResult> => {
+    async (showLoading: boolean, reportFailure = true): Promise<LoadResult> => {
       const currentGeneration = ++generation.current
       if (showLoading) setIsLoading(true)
-      setError(undefined)
+      if (reportFailure) setError(undefined)
       try {
         const handle = await client.executions.get(executionId)
         if (generation.current !== currentGeneration) {
           return { outcome: "superseded" }
         }
         setExecution(handle.current)
+        setError(undefined)
         return { outcome: "loaded", execution: handle.current }
       } catch (cause) {
         if (generation.current !== currentGeneration) {
           return { outcome: "superseded" }
         }
-        setError(cause)
+        if (reportFailure) setError(cause)
         return { outcome: "failed" }
       } finally {
         if (generation.current === currentGeneration) setIsLoading(false)
@@ -104,6 +98,8 @@ export function useExecution(executionId: string): ExecutionState {
     const controller = new AbortController()
     following.current = controller
     let active = true
+    let hasStream = true
+    let endWait = () => {}
     // Reads again while the read fails; true once the run is known to be finished.
     async function sync(): Promise<boolean> {
       for (let attempt = 0; ; attempt += 1) {
@@ -121,23 +117,40 @@ export function useExecution(executionId: string): ExecutionState {
           "execution.completed",
           "execution.failed",
           "execution.cancelled",
+          "approval_request.created",
+          "approval_request.decided",
         ],
         signal: controller.signal,
       })) {
         if (!active || controller.signal.aborted) return
         if (isIrrelevant(update, executionId)) continue
+        // An approval event comes just before the run pauses or resumes, so read often again.
+        if (update.kind === "event") endWait()
         // A run can finish before the first connection opens or while the cursor has expired.
         if (await sync()) return
       }
+    }
+    // False when an event ended the wait early.
+    async function waitToPoll(durationMs: number): Promise<boolean> {
+      const wait = new AbortController()
+      endWait = () => wait.abort()
+      controller.signal.addEventListener("abort", endWait, { once: true })
+      await pause(durationMs, wait.signal)
+      controller.signal.removeEventListener("abort", endWait)
+      return !wait.signal.aborted
     }
     // The wait doubles while the run reads the same or cannot be read; a change resets it.
     async function poll(seen: string | undefined): Promise<void> {
       let delayMs = pollIntervalMs
       let previous = seen
       while (active && !controller.signal.aborted) {
-        await pause(delayMs, controller.signal)
+        if (!(await waitToPoll(delayMs))) {
+          delayMs = pollIntervalMs
+          continue
+        }
         if (!active || controller.signal.aborted) return
-        const result = await load(false)
+        // While the stream is open it reports its own failures, and the next read may work.
+        const result = await load(false, !hasStream)
         if (result.outcome === "loaded" && isFinished(result.execution)) return
         const current =
           result.outcome === "loaded"
@@ -155,15 +168,17 @@ export function useExecution(executionId: string): ExecutionState {
         const first = await load(true)
         if (!active) return
         if (first.outcome === "loaded" && isFinished(first.execution)) return
+        const polling = poll(
+          first.outcome === "loaded"
+            ? JSON.stringify(first.execution)
+            : undefined
+        )
         try {
           await followEvents()
         } catch (cause) {
           if (!isStreamLimit(cause)) throw cause
-          await poll(
-            first.outcome === "loaded"
-              ? JSON.stringify(first.execution)
-              : undefined
-          )
+          hasStream = false
+          await polling
         }
       } catch (cause) {
         // Aborting the connection ourselves (finished run, unmount) is not a failure.

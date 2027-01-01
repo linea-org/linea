@@ -44,7 +44,11 @@ export function LineaProviders({ children }: { children: ReactNode }) {
 
 ## Live updates and decisions
 
-`useApprovalRequests` follows the End-User event stream and polls every 15 seconds. `useExecution` loads the execution, then follows `execution.completed`, `execution.failed` and `execution.cancelled` events for it and reloads when one arrives, and stops following once the execution has finished. A paused execution is still followed. When the session has no event stream to spare, `useExecution` polls instead: every 2 seconds, then 4, 8 and 16 while the execution reads the same, and every 2 seconds again after a change.
+`useApprovalRequests` follows the End-User event stream and polls every 15 seconds. When the stream fails or the session has none to spare, the poll keeps the list current and each successful poll tries the stream again. At the stream limit `connection` stays `ready`; any other failure is reported once.
+
+`useExecution` loads the execution, then follows `execution.completed`, `execution.failed` and `execution.cancelled` events for it and reloads when one arrives, and stops following once the execution has finished. A paused execution is still followed. The API has no event for `running` or `paused`, so `useExecution` also polls: every 2 seconds, then 4, 8 and 16 while the execution reads the same, and every 2 seconds again after a change or one of its approval events. When the session has no event stream to spare, it only polls.
+
+When a decision fails, `ApprovalRequestCard` shows "Decision failed" with the reason and keeps its controls, so the user can try again. The `error` prop is for a request that could not be loaded and removes them.
 
 ### What `useConversation` follows
 
@@ -82,7 +86,7 @@ function useConversationRefreshOnFocus(conversationId: string) {
 
 ## Session refresh and signing in again
 
-`useApprovalRequests` and `useDecision` refresh the signed-in session in the last minute before it expires, once, using `session.refresh()` from `@linealabs/sdk/user`. They do nothing when nobody is signed in, try each session once, and stop when the component unmounts. A user who signs in after the hook mounted is picked up on the feed's next poll or reconnect, or on the next `decide`. Hooks that mount together share one request.
+`useApprovalRequests` and `useDecision` refresh the signed-in session in the last minute before it expires, once, using `session.refresh()` from `@linealabs/sdk/user`. They do nothing when nobody is signed in, try each session once, and stop when the component unmounts. A user who signs in after the hook mounted is picked up on the feed's next poll or reconnect, which also opens the event stream again, or on the next `decide`. Hooks that mount together share one request.
 
 When the API refuses a refresh, the session has ended: the hook reports a `LineaUserSessionError` with `code` `session_expired` in its `error` (and `useApprovalRequests` moves `connection` to `error`). Ask the user to sign in again. A session that has already expired is not refreshed, and the next call fails with the same error.
 
@@ -109,4 +113,4 @@ function App() {
 
 The CopilotKit agent or backend emits a `linea_approval_request` tool call with an `approvalRequestId` parameter. The adapter renders the matching request from `useApprovalRequests` and submits approve or reject responses through `useDecision`. CopilotKit does not become the source of request, connection, or Decision state.
 
-Pass `conversationId` to scope requests to one conversation. Pass `render` to replace the default card; its presentation covers `pending`, `approved`, `rejected`, `timeout-decided`, `cancelled`, `reconnecting`, and `error`, and provides `approve` and `reject` callbacks backed by the same Decision operation.
+Pass `conversationId` to scope requests to one conversation. Pass `render` to replace the default card; its presentation covers `pending`, `approved`, `rejected`, `timeout-decided`, `cancelled`, `reconnecting`, and `error`, and provides `approve` and `reject` callbacks backed by the same Decision operation. After a failed decision the `state` stays `pending` and actionable, with the `label` "Decision failed" and the cause in `error`.
