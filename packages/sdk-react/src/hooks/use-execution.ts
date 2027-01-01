@@ -1,7 +1,12 @@
 "use client"
 
 import { useCallback, useEffect, useRef, useState } from "react"
-import type { Execution, UserEventUpdate } from "@linealabs/sdk/user"
+import {
+  LineaUserApiError,
+  LineaUserSessionError,
+  type Execution,
+  type UserEventUpdate,
+} from "@linealabs/sdk/user"
 import { useLineaUser } from "../provider/linea-user-provider.js"
 import { pollIntervalMs } from "./follow-timing.js"
 import { isStreamLimit } from "./stream-limit.js"
@@ -28,6 +33,13 @@ type LoadResult =
 
 function isFinished(execution: Execution | undefined): boolean {
   return execution !== undefined && finishedStatuses.has(execution.status)
+}
+
+function isSessionEnd(cause: unknown): boolean {
+  return (
+    cause instanceof LineaUserSessionError ||
+    (cause instanceof LineaUserApiError && cause.status === 401)
+  )
 }
 
 // The stream cannot be filtered to one execution, so match on the event data.
@@ -68,6 +80,8 @@ export function useExecution(executionId: string): ExecutionState {
   const [execution, setExecution] = useState<Execution>()
   const [isLoading, setIsLoading] = useState(true)
   const [error, setError] = useState<unknown>()
+  // Counts the times the same user came back after the session had ended.
+  const [returns, setReturns] = useState(0)
   // Reset while rendering, so the previous user's data is never shown to the next one.
   const [shownUser, setShownUser] = useState(user)
   if (shownUser !== user) {
@@ -109,6 +123,7 @@ export function useExecution(executionId: string): ExecutionState {
     following.current = controller
     let active = true
     let hasStream = true
+    let hasSession = true
     let endWait = () => {}
     // Reads again while the read fails; true once the run is known to be finished.
     async function sync(): Promise<boolean> {
@@ -160,7 +175,12 @@ export function useExecution(executionId: string): ExecutionState {
         }
         if (!active || controller.signal.aborted) return
         // While the stream is open it reports its own failures, and the next read may work.
-        const result = await load(false, !hasStream)
+        const result = await load(false, hasSession && !hasStream)
+        if (!hasSession) {
+          if (result.outcome !== "loaded") continue
+          setReturns((count) => count + 1)
+          return
+        }
         if (result.outcome === "loaded" && isFinished(result.execution)) return
         const current =
           result.outcome === "loaded"
@@ -186,7 +206,12 @@ export function useExecution(executionId: string): ExecutionState {
         try {
           await followEvents()
         } catch (cause) {
-          if (!isStreamLimit(cause)) throw cause
+          if (isSessionEnd(cause)) {
+            // The user may sign in again, so keep trying to read, but report it once.
+            hasSession = false
+            setError(cause)
+            endWait()
+          } else if (!isStreamLimit(cause)) throw cause
           hasStream = false
           await polling
         }
@@ -204,7 +229,7 @@ export function useExecution(executionId: string): ExecutionState {
       generation.current += 1
       controller.abort()
     }
-  }, [client, user, executionId, load])
+  }, [client, user, executionId, load, returns])
   // A finished result from refresh() also ends following.
   useEffect(() => {
     if (execution?.id === executionId && isFinished(execution)) {
