@@ -1,0 +1,113 @@
+.support {
+  display: grid;
+  grid-template-columns: 16rem minmax(0, 1fr);
+  height: 100%;
+}
+
+.support nav {
+  border-right: 1px solid var(--demo-line);
+}
+
+.support h1 {
+  height: 3.25rem;
+  margin: 0;
+  border-bottom: 1px solid var(--demo-line);
+  padding: 0 1rem;
+  font-size: 0.875rem;
+  font-weight: 600;
+  line-height: 3.25rem;
+}
+
+.support nav ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.support nav li {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.75rem;
+  border-bottom: 1px solid var(--demo-line);
+  padding: 0.625rem 1rem;
+}
+
+.support nav li > :last-child {
+  color: var(--demo-muted);
+}
+
+.support nav b {
+  font-weight: 600;
+}
+
+.support nav li > b[data-tone="positive"] {
+  color: var(--demo-positive);
+}
+
+.support nav li > b[data-tone="negative"] {
+  color: var(--demo-negative);
+}
+
+.support-chat {
+  min-height: 0;
+}
+
+/* CopilotKit reads these names, so the chat takes the page's look. */
+.support [data-copilotkit] {
+  --background: var(--demo-surface);
+  --foreground: var(--demo-text);
+  --muted: var(--demo-hover);
+  --muted-foreground: var(--demo-muted);
+  --primary: var(--demo-accent);
+  --primary-foreground: var(--demo-accent-text);
+  --border: var(--demo-line-strong);
+  --input: var(--demo-line-strong);
+  --ring: var(--demo-accent);
+  font-family: inherit;
+}
+
+.support [data-testid="copilot-chat-input"] {
+  margin-bottom: 1rem;
+  border: 1px solid var(--demo-line-strong);
+  border-radius: var(--demo-radius);
+  background: var(--demo-surface);
+  box-shadow: none;
+}
+
+.support
+  :is(
+    [data-testid="copilot-assistant-message"],
+    [data-testid="copilot-user-message"]
+  ) {
+  --cpk-text-base: 0.875rem;
+  color: var(--demo-text);
+  font-size: 0.875rem;
+  line-height: 1.375rem;
+}
+
+.support
+  [data-testid="copilot-assistant-message"]
+  :is(.prose, [data-streamdown]) {
+  color: inherit;
+  font-size: inherit;
+  line-height: inherit;
+}
+
+.support .linea-approval {
+  margin-block: 0.75rem;
+}
+
+@media (max-width: 48rem) {
+  .support {
+    grid-template-rows: auto minmax(0, 1fr);
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .support nav {
+    border-right: 0;
+  }
+
+  .support h1 {
+    display: none;
+  }
+}

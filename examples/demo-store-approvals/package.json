@@ -1,0 +1,24 @@
+{
+  "name": "linea-demo-store-approvals",
+  "version": "0.0.1",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node ../dev-server.mjs build --demo",
+    "start": "node ../dev-server.mjs start --demo --port=4112",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@linealabs/sdk": "workspace:*",
+    "@linealabs/sdk-react": "workspace:*",
+    "linea-demo-kit": "workspace:*",
+    "react": "^19.2.6",
+    "react-dom": "^19.2.6"
+  },
+  "devDependencies": {
+    "@types/react": "^19",
+    "@types/react-dom": "^19",
+    "esbuild": "^0.28.2",
+    "typescript": "^7.1.2"
+  }
+}

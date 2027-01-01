@@ -118,9 +118,11 @@ operation. Both are generated from the protocol package.
 
 ## Examples
 
-Each example is a workspace package that runs from a clean checkout.
-`webhooks` runs on its own; the others need a real Linea Environment, so they
-work once you have early access. None of them ships a mock API.
+Each example is a workspace package that runs from a clean checkout. To see the
+React SDK in a UI right away, start with one of the three
+[demos](examples#see-the-react-sdk-with-demo-data), which run on demo data.
+`webhooks` runs on its own too; the others need a real Linea Environment, so they
+work once you have early access.
 
 | Example                                                 | What it shows                                                                       |
 | ------------------------------------------------------- | ----------------------------------------------------------------------------------- |
