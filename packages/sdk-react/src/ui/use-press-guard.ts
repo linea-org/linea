@@ -15,10 +15,9 @@ const settleMs = 1_000
 const checkMs = 200
 // Too little to bring one request's button to where another's was.
 const slackPx = 8
-const scrollKeys = new Set([
-  ...["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"],
-  ...["PageUp", "PageDown", "Home", "End", " "],
-])
+const scrollKeys = new Set(
+  "ArrowUp ArrowDown ArrowLeft ArrowRight PageUp PageDown Home End".split(" ")
+).add(" ")
 
 /** Where the buttons are on the screen, and how far everything around them is scrolled. */
 type Spot = { x: number; right: number; y: number; left: number; top: number }
