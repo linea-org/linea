@@ -1,0 +1,2 @@
+/* For tools that do not read "exports" in package.json, such as postcss-import. */
+@import "./dist/styles.css";

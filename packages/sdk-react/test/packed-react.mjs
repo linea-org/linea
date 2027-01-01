@@ -105,6 +105,8 @@ try {
     for (const entry of [
       "index.js",
       "index.cjs",
+      "ui.js",
+      "ui.cjs",
       "copilotkit.js",
       "copilotkit.cjs",
     ]) {
@@ -130,6 +132,7 @@ try {
       [
         "@linealabs/sdk/user",
         "@linealabs/sdk-react",
+        "@linealabs/sdk-react/ui",
         "@linealabs/sdk-react/copilotkit",
       ]
         .map(

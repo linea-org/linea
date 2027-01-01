@@ -39,6 +39,11 @@ export function LineaUserProvider({
   )
 }
 
+/** The provider's client, for what also works without one. */
+export function useOptionalLineaUser(): LineaUser | undefined {
+  return useContext(LineaUserContext)
+}
+
 /**
  * Returns the provider's {@link LineaUser}, for calls the other hooks do not cover.
  *

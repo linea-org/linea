@@ -15,7 +15,7 @@ import {
   writeFileSync,
 } from "node:fs"
 import { tmpdir } from "node:os"
-import { join, resolve } from "node:path"
+import { join, posix, resolve } from "node:path"
 import { gunzipSync } from "node:zlib"
 
 const repository = resolve(import.meta.dirname, "..")
@@ -43,7 +43,8 @@ const packages = [
     directory: "packages/sdk-react",
     entries: {
       ".": ["LineaUserProvider", "useDecision", "ApprovalRequestCard"],
-      "./copilotkit": ["CopilotKitApprovalAction"],
+      "./ui": ["ApprovalCard", "ApprovalQueue", "ConversationView"],
+      "./copilotkit": ["CopilotKitApprovalAction", "CopilotKitApprovalCard"],
     },
   },
 ]
@@ -139,6 +140,7 @@ const shipped = new Set([
   "package/LICENSE",
   "package/README.md",
   "package/CHANGELOG.md",
+  "package/styles.css",
 ])
 
 function checkLayout(files, name) {
@@ -190,6 +192,30 @@ function checkBundledImports(files, name) {
   }
 }
 
+// A stylesheet is never imported here, so a missing one would go unnoticed.
+function checkExports(files, manifest, name) {
+  const targets = (value) =>
+    typeof value === "string" ? [value] : Object.values(value).flatMap(targets)
+  for (const target of targets(manifest.exports ?? {})) {
+    if (!files.has(`package/${target.slice(2)}`)) {
+      fail(`${name}: exports names ${target}, which is not in the tarball`)
+    }
+  }
+}
+
+function checkStylesheetImports(files, name) {
+  for (const [file, data] of files) {
+    if (!file.endsWith(".css")) continue
+    for (const [, target] of data
+      .toString("utf8")
+      .matchAll(/@import\s+"(\.[^"]+)"/g)) {
+      if (!files.has(posix.join(posix.dirname(file), target))) {
+        fail(`${name}: ${file} imports ${target}, which is not in the tarball`)
+      }
+    }
+  }
+}
+
 function checkTarball(tarball, { name }) {
   const files = readTarball(tarball)
   checkLayout(files, name)
@@ -201,6 +227,8 @@ function checkTarball(tarball, { name }) {
     fail(`${name}: licence is not Apache-2.0`)
   checkDependencies(manifest, name)
   checkBundledImports(files, name)
+  checkExports(files, manifest, name)
+  checkStylesheetImports(files, name)
   return manifest
 }
 
@@ -259,7 +287,14 @@ try {
     for (const { tarball } of tarballs) {
       run(binary("publint"), ["--strict", tarball])
       // node10 resolution is not supported: every entry point is an exports-map subpath.
-      run(binary("attw"), [tarball, "--profile", "node16"])
+      // A stylesheet is not a module, so its module format means nothing.
+      run(binary("attw"), [
+        tarball,
+        "--profile",
+        "node16",
+        "--exclude-entrypoints",
+        "./styles.css",
+      ])
     }
   }
 

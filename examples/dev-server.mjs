@@ -11,21 +11,27 @@ const esbuildPath = createRequire(join(process.cwd(), "package.json")).resolve(
 )
 const { build, context } = await import(pathToFileURL(esbuildPath).href)
 
-const [command] = process.argv.slice(2)
+const [command, ...flags] = process.argv.slice(2)
 if (command !== "build" && command !== "start") {
-  console.error("Usage: node ../dev-server.mjs build|start")
+  console.error("Usage: node ../dev-server.mjs build|start [--demo] [--port=N]")
   process.exit(2)
 }
+
+// The demo-* examples answer the SDK in the page, so they need no Environment.
+const demo = flags.includes("--demo")
+const defaultPort =
+  flags.find((flag) => flag.startsWith("--port="))?.slice("--port=".length) ??
+  4100
 
 const example = basename(process.cwd())
 const environmentId = process.env.LINEA_ENVIRONMENT_ID ?? ""
 const apiUrl = process.env.LINEA_API_URL?.trim() || "https://api.getlinea.app"
-const port = Number(process.env.PORT ?? 4100)
+const port = Number(process.env.PORT ?? defaultPort)
 const host = "127.0.0.1"
 // Must be `localhost`, not 127.0.0.1: it is the origin the Environment trusts and the identity provider redirects to.
 const origin = `http://localhost:${port}`
 
-if (command === "start" && !environmentId) {
+if (command === "start" && !demo && !environmentId) {
   console.error(
     [
       `${example} needs a Linea Environment before it can start. This value is not set:`,
@@ -122,5 +128,7 @@ if (command === "build") {
   console.log(
     `Serving ${example} at ${origin} (listening on ${server.hosts[0]}:${server.port})`
   )
-  console.log(`Calling ${apiUrl}`)
+  console.log(
+    demo ? "Using demo data: no Linea API is called" : `Calling ${apiUrl}`
+  )
 }

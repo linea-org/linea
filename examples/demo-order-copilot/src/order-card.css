@@ -1,0 +1,154 @@
+.order {
+  overflow: hidden;
+  width: 100%;
+  max-width: 34rem;
+  margin-block: 0.75rem;
+  border: 1px solid var(--demo-line-strong);
+  border-radius: var(--demo-radius);
+  color: var(--demo-text);
+  background: var(--demo-surface);
+  font-size: 0.875rem;
+  line-height: 1.375rem;
+}
+
+.order-loading,
+.order-failed {
+  display: block;
+  padding: 0.75rem 1rem;
+  color: var(--demo-muted);
+}
+
+.order-failed {
+  color: var(--demo-negative);
+}
+
+.order header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  padding: 0.875rem 1rem;
+}
+
+.order h2 {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 600;
+  line-height: 1.5rem;
+}
+
+.order header span,
+.order ol span {
+  color: var(--demo-muted);
+}
+
+.order ol,
+.order ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.order ol {
+  display: grid;
+  grid-auto-columns: 1fr;
+  grid-auto-flow: column;
+  padding: 0.25rem 1rem 1rem;
+}
+
+.order ol li {
+  position: relative;
+  display: grid;
+  padding: 1.125rem 0.5rem 0 0;
+  font-size: 0.8125rem;
+  line-height: 1.125rem;
+}
+
+.order ol li::before,
+.order ol li:not(:last-child)::after {
+  content: "";
+  position: absolute;
+  background: var(--demo-accent);
+}
+
+.order ol li::before {
+  top: 0;
+  width: 0.625rem;
+  height: 0.625rem;
+  border-radius: 999px;
+}
+
+.order ol li:not(:last-child)::after {
+  top: 0.25rem;
+  right: 0.25rem;
+  left: 0.875rem;
+  height: 2px;
+}
+
+.order ol li[data-problem="true"]::before {
+  background: var(--demo-negative);
+}
+
+.order ol b {
+  font-weight: 500;
+}
+
+.order ul li {
+  border-top: 1px solid var(--demo-line);
+}
+
+.order label {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  min-height: 2.75rem;
+  padding: 0 1rem;
+  cursor: pointer;
+}
+
+.order label:has(:disabled) {
+  color: var(--demo-muted);
+  cursor: default;
+}
+
+.order label:hover:has(:enabled) {
+  background: var(--demo-hover);
+}
+
+.order label span:last-child {
+  margin-left: auto;
+  font-variant-numeric: tabular-nums;
+}
+
+.order input {
+  width: 1rem;
+  height: 1rem;
+  margin: 0;
+  accent-color: var(--demo-accent);
+}
+
+.order button {
+  width: 100%;
+  height: 2.75rem;
+  border: 0;
+  color: var(--demo-accent-text);
+  background: var(--demo-accent);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.order button[aria-disabled="true"] {
+  color: var(--demo-muted);
+  background: var(--demo-hover);
+  cursor: default;
+}
+
+.order :is(button, input):focus-visible {
+  outline: 2px solid var(--demo-accent);
+  outline-offset: 2px;
+}
+
+.order button:focus-visible {
+  outline-color: var(--demo-accent-text);
+  outline-offset: -4px;
+}

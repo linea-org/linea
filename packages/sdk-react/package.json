@@ -23,7 +23,9 @@
   "homepage": "https://docs.getlinea.app",
   "bugs": "https://github.com/linea-org/linea/issues",
   "type": "module",
-  "sideEffects": false,
+  "sideEffects": [
+    "**/*.css"
+  ],
   "engines": {
     "node": ">=20"
   },
@@ -31,7 +33,8 @@
     "access": "public"
   },
   "files": [
-    "dist"
+    "dist",
+    "styles.css"
   ],
   "exports": {
     ".": {
@@ -43,6 +46,20 @@
         "types": "./dist/index.d.cts",
         "default": "./dist/index.cjs"
       }
+    },
+    "./ui": {
+      "import": {
+        "types": "./dist/ui.d.ts",
+        "default": "./dist/ui.js"
+      },
+      "require": {
+        "types": "./dist/ui.d.cts",
+        "default": "./dist/ui.cjs"
+      }
+    },
+    "./styles.css": {
+      "types": "./dist/styles.css.d.cts",
+      "default": "./dist/styles.css"
     },
     "./copilotkit": {
       "import": {
@@ -56,8 +73,8 @@
     }
   },
   "scripts": {
-    "build": "tsup",
-    "lint": "oxlint --type-aware && eslint src/index.ts src/copilotkit.ts",
+    "build": "tsup && node scripts/finish-build.mjs",
+    "lint": "oxlint --type-aware && eslint src/index.ts src/ui.ts src/copilotkit.ts",
     "format": "prettier --write \"**/*.{ts,tsx}\"",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",

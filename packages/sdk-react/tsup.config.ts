@@ -1,7 +1,11 @@
 import { defineConfig } from "tsup"
 
 export default defineConfig({
-  entry: { index: "src/index.ts", copilotkit: "src/copilotkit.ts" },
+  entry: {
+    index: "src/index.ts",
+    ui: "src/ui.ts",
+    copilotkit: "src/copilotkit.ts",
+  },
   format: ["esm", "cjs"],
   dts: {
     resolve: [/^@linealabs\/protocol/],
@@ -10,6 +14,8 @@ export default defineConfig({
     },
   },
   clean: true,
+  // One copy of the React context for every entry, in CommonJS too.
+  splitting: true,
   sourcemap: true,
   target: "es2022",
   platform: "neutral",

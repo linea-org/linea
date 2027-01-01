@@ -31,18 +31,15 @@ import {
   executionId,
   message,
 } from "./fixtures.js"
+import { apiBaseUrl, externalSubjectId, server } from "./server.js"
 import {
-  apiBaseUrl,
-  authorizationState,
-  environmentId,
-  externalSubjectId,
-  firstNonce,
-  server,
-  sessionNonce,
-} from "./server.js"
+  deferred,
+  isFirstUser,
+  otherSubjectId,
+  revokeUrl,
+  signInAs,
+} from "./sign-in-as.js"
 
-const otherSubjectId = "91000000-0000-4000-8000-000000000009"
-const firstToken = `lnu_${"a".repeat(32)}`
 const approvalsUrl = `${apiBaseUrl}/v1/user/approval-requests`
 const conversationUrl = `${apiBaseUrl}/v1/user/conversations/${conversationId}`
 const executionUrl = `${apiBaseUrl}/v1/user/executions/${executionId}`
@@ -58,60 +55,12 @@ vi.mock("@copilotkit/react-core/v2", () => ({
   },
 }))
 
-function deferred<T>(): { promise: Promise<T>; resolve: (value: T) => void } {
-  let complete: (value: T) => void = () => undefined
-  const promise = new Promise<T>((resolve) => {
-    complete = resolve
-  })
-  return { promise, resolve: (value) => complete(value) }
-}
-
-// True for a call by the user the client was first signed in as.
-function isFirstUser(request: Request): boolean {
-  return request.headers.get("authorization") === `DPoP ${firstToken}`
-}
-
 const notFound = () =>
   HttpResponse.json(
     { error: { code: "resource_not_found", message: "Not found" } },
     { status: 404 }
   )
 const noApprovals = () => HttpResponse.json({ data: [], nextCursor: null })
-
-async function signInAs(client: LineaUser, subject: string): Promise<void> {
-  server.use(
-    http.post(`${apiBaseUrl}/v1/user-sessions/exchange`, () =>
-      HttpResponse.json(
-        {
-          environmentId,
-          externalSubjectId: subject,
-          exchangeToken: `lnx_${"e".repeat(32)}`,
-          dpopNonce: firstNonce,
-          expiresAt: "2099-01-01T00:00:00.000Z",
-        },
-        { status: 201 }
-      )
-    ),
-    http.post(`${apiBaseUrl}/v1/user-sessions`, () =>
-      HttpResponse.json(
-        {
-          accessToken: `lnu_${"b".repeat(32)}`,
-          tokenType: "DPoP",
-          dpopNonce: sessionNonce,
-          expiresAt: "2099-01-01T00:00:00.000Z",
-        },
-        { status: 201 }
-      )
-    )
-  )
-  await client.session.startAuthorization({
-    redirectUri: "https://app.example/callback",
-  })
-  await client.session.completeAuthorization({
-    code: "provider-authorization-code",
-    state: authorizationState,
-  })
-}
 
 // Renders a hook and keeps every result it gave.
 function mount<T>(client: LineaUser, useHook: () => T) {
@@ -408,8 +357,6 @@ describe("when a different user signs in on the same client", () => {
 })
 
 describe("when the user signs out", () => {
-  const revokeUrl = `${apiBaseUrl}/v1/user-sessions/current`
-
   // Everything the first user can see, in one component tree.
   function useEverything() {
     return {

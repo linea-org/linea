@@ -7,6 +7,10 @@ export {
   useConversation,
   type ConversationState,
 } from "./hooks/use-conversation.js"
+export {
+  useConversations,
+  type ConversationsState,
+} from "./hooks/use-conversations.js"
 export { useExecution, type ExecutionState } from "./hooks/use-execution.js"
 export {
   useApprovalRequests,

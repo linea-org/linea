@@ -1,7 +1,12 @@
 "use client"
 
 import { useCallback, useEffect, useRef, useState } from "react"
-import type { Execution, UserEventUpdate } from "@linealabs/sdk/user"
+import {
+  LineaUserApiError,
+  LineaUserSessionError,
+  type Execution,
+  type UserEventUpdate,
+} from "@linealabs/sdk/user"
 import { useLineaUser } from "../provider/linea-user-provider.js"
 import { pollIntervalMs } from "./follow-timing.js"
 import { isStreamLimit } from "./stream-limit.js"
@@ -28,6 +33,13 @@ type LoadResult =
 
 function isFinished(execution: Execution | undefined): boolean {
   return execution !== undefined && finishedStatuses.has(execution.status)
+}
+
+function isSessionEnd(cause: unknown): boolean {
+  return (
+    cause instanceof LineaUserSessionError ||
+    (cause instanceof LineaUserApiError && cause.status === 401)
+  )
 }
 
 // The stream cannot be filtered to one execution, so match on the event data.
@@ -68,6 +80,8 @@ export function useExecution(executionId: string): ExecutionState {
   const [execution, setExecution] = useState<Execution>()
   const [isLoading, setIsLoading] = useState(true)
   const [error, setError] = useState<unknown>()
+  // Counts the times the same user came back after the session had ended.
+  const [returns, setReturns] = useState(0)
   // Reset while rendering, so the previous user's data is never shown to the next one.
   const [shownUser, setShownUser] = useState(user)
   if (shownUser !== user) {
@@ -109,6 +123,8 @@ export function useExecution(executionId: string): ExecutionState {
     following.current = controller
     let active = true
     let hasStream = true
+    let hasSession = true
+    const isFollowing = () => active && hasSession && !controller.signal.aborted
     let endWait = () => {}
     // Reads again while the read fails; true once the run is known to be finished.
     async function sync(): Promise<boolean> {
@@ -153,12 +169,12 @@ export function useExecution(executionId: string): ExecutionState {
     async function poll(seen: string | undefined): Promise<void> {
       let delayMs = pollIntervalMs
       let previous = seen
-      while (active && !controller.signal.aborted) {
+      while (isFollowing()) {
         if (!(await waitToPoll(delayMs))) {
           delayMs = pollIntervalMs
           continue
         }
-        if (!active || controller.signal.aborted) return
+        if (!isFollowing()) return
         // While the stream is open it reports its own failures, and the next read may work.
         const result = await load(false, !hasStream)
         if (result.outcome === "loaded" && isFinished(result.execution)) return
@@ -171,6 +187,18 @@ export function useExecution(executionId: string): ExecutionState {
             ? Math.min(delayMs * 2, longestPollMs)
             : pollIntervalMs
         previous = current
+      }
+    }
+    // The same user may sign in again, so keep trying to read, then follow from the start.
+    async function waitForReturn(): Promise<void> {
+      while (active && !controller.signal.aborted) {
+        await pause(pollIntervalMs, controller.signal)
+        if (!active) return
+        const result = await load(false, false)
+        if (result.outcome === "loaded") {
+          setReturns((count) => count + 1)
+          return
+        }
       }
     }
     async function follow(): Promise<void> {
@@ -186,9 +214,16 @@ export function useExecution(executionId: string): ExecutionState {
         try {
           await followEvents()
         } catch (cause) {
-          if (!isStreamLimit(cause)) throw cause
-          hasStream = false
-          await polling
+          if (isStreamLimit(cause)) {
+            hasStream = false
+            await polling
+            return
+          }
+          if (!isSessionEnd(cause)) throw cause
+          hasSession = false
+          setError(cause)
+          endWait()
+          await waitForReturn()
         }
       } catch (cause) {
         // Aborting the connection ourselves (finished run, unmount) is not a failure.
@@ -204,7 +239,7 @@ export function useExecution(executionId: string): ExecutionState {
       generation.current += 1
       controller.abort()
     }
-  }, [client, user, executionId, load])
+  }, [client, user, executionId, load, returns])
   // A finished result from refresh() also ends following.
   useEffect(() => {
     if (execution?.id === executionId && isFinished(execution)) {
