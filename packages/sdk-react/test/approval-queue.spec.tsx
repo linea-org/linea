@@ -21,7 +21,9 @@ describe("ApprovalQueue", () => {
     await waitFor(() =>
       expect(row(/Publish release/).getAttribute("aria-expanded")).toBe("true")
     )
-    expect(screen.getByRole("heading", { name: "Waiting for you 2" }))
+    expect(
+      screen.getByRole("heading", { name: "Waiting for you 2" })
+    ).toBeTruthy()
     fireEvent.click(row(/Delete old contacts/))
     expect(row(/Publish release/).getAttribute("aria-expanded")).toBe("false")
     expect(row(/Delete old contacts/).getAttribute("aria-expanded")).toBe(
@@ -110,5 +112,6 @@ describe("ApprovalQueue", () => {
     serveApi()
     fireEvent.click(retry)
     await screen.findByRole("button", { name: "Approve" })
+    expect(screen.queryByRole("button", { name: "Try again" })).toBeNull()
   })
 })

@@ -78,7 +78,7 @@ function QueueItem({
   onError,
   classNames,
   approval,
-}: QueueItemProps): ReactNode {
+}: Readonly<QueueItemProps>): ReactNode {
   const card = useApprovalCard({ request, connection, onDecide, onError })
   const bodyId = useId()
   const part = {
@@ -164,7 +164,7 @@ function Queue({
   classNames = {},
   labels,
   approval = {},
-}: ApprovalQueueProps): ReactNode {
+}: Readonly<ApprovalQueueProps>): ReactNode {
   const { requests, pending, connection, refresh, decide } = useApprovalFeed(
     conversationId,
     onError

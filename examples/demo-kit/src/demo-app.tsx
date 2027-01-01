@@ -103,7 +103,7 @@ export function DemoApp({
   availableModes = modes.map(({ mode }) => mode),
   actions = [],
   children,
-}: DemoAppProps): ReactNode {
+}: Readonly<DemoAppProps>): ReactNode {
   const [client] = useState(
     () =>
       new LineaUser({

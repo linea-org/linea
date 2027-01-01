@@ -156,6 +156,7 @@ describe("ConversationView", () => {
     await screen.findByText("Messages could not be loaded")
     fireEvent.click(screen.getByRole("button", { name: "Try again" }))
     await screen.findByText("Ready for approval")
+    expect(screen.queryByText("Messages could not be loaded")).toBeNull()
   })
 })
 

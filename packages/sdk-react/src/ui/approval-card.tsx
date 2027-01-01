@@ -190,6 +190,7 @@ function Actions({
       {buttons.map(({ decision, text, busy }) => {
         const isSending = status === "sending" && intent === decision
         const isRetry = status === "failed" && intent === decision
+        const idleText = isRetry ? labels.tryAgain : text
         return (
           <button
             key={decision}
@@ -205,7 +206,7 @@ function Actions({
           >
             {isSending ? <Icon name="spinner" /> : null}
             {isRetry ? <Icon name="retry" /> : null}
-            {isSending ? busy : isRetry ? labels.tryAgain : text}
+            {isSending ? busy : idleText}
           </button>
         )
       })}
@@ -316,7 +317,7 @@ function CardView({
   components = {},
   labels,
   ...options
-}: ApprovalCardCustomization & ApprovalCardOptions): ReactNode {
+}: Readonly<ApprovalCardCustomization & ApprovalCardOptions>): ReactNode {
   const card = useApprovalCard(options)
   const titleId = useId()
   const part = { ...card, labels: resolveLabels(labels), classNames }

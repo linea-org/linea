@@ -453,7 +453,9 @@ export class DemoApi {
     headers: Headers
   ): Response {
     const [, , , resource, id = "", child] = url.pathname.split("/")
-    const route = `${method} ${resource}${id && "/id"}${child ? `/${child}` : ""}`
+    const route = [`${method} ${resource}`, id && "id", child]
+      .filter(Boolean)
+      .join("/")
     switch (route) {
       case "GET conversations":
         return this.page(
@@ -680,7 +682,7 @@ export class DemoApi {
   }
 
   private closeStreams(): void {
-    for (const stream of [...this.streams]) stream.close()
+    for (const stream of this.streams) stream.close()
   }
 
   private emit(

@@ -17,7 +17,11 @@ type OrderCardProps = {
 }
 
 /** The agent's answer, drawn as something the person can act on. */
-export function OrderCard({ order, isRefunding, onRefund }: OrderCardProps) {
+export function OrderCard({
+  order,
+  isRefunding,
+  onRefund,
+}: Readonly<OrderCardProps>) {
   const [left, setLeft] = useState<ReadonlySet<string>>(new Set())
   const chosen = order.lines.filter(
     ({ id, isRefundable }) => isRefundable && !left.has(id)

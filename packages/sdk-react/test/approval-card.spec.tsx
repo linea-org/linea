@@ -48,7 +48,9 @@ describe("ApprovalCard", () => {
     const card = screen.getByRole("article", { name: "Publish release" })
     expect(card.dataset["status"]).toBe("waiting")
     expect(within(card).getByText("Production")).toBeTruthy()
-    expect(within(card).getByRole("textbox", { name: "Add a comment" }))
+    expect(
+      within(card).getByRole("textbox", { name: "Add a comment" })
+    ).toBeTruthy()
   })
 
   it("sends one answer with its comment, and keeps focus until the outcome takes it", async () => {
@@ -196,8 +198,12 @@ describe("ApprovalCard", () => {
         ),
       },
     })
-    expect(screen.getByRole("heading", { name: "Publish release!" }))
-    expect(screen.getByRole("article", { name: "Publish release" }))
+    expect(
+      screen.getByRole("heading", { name: "Publish release!" })
+    ).toBeTruthy()
+    expect(
+      screen.getByRole("article", { name: "Publish release" })
+    ).toBeTruthy()
     await act(async () => fireEvent.click(button("Nope")))
     expect(onDecide).toHaveBeenCalledWith({ decision: "rejected" })
     expect(screen.getAllByText("Rejected by you").length).toBeGreaterThan(0)

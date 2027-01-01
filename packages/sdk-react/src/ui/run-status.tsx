@@ -76,7 +76,7 @@ function Run({
   onError,
   classNames = {},
   labels,
-}: RunStatusProps): ReactNode {
+}: Readonly<RunStatusProps>): ReactNode {
   const { execution, error } = useExecution(executionId)
   const text = { ...defaultLabels, ...labels }
   const finished = useRef(onFinish)

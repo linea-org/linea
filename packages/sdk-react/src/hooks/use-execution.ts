@@ -124,6 +124,7 @@ export function useExecution(executionId: string): ExecutionState {
     let active = true
     let hasStream = true
     let hasSession = true
+    const isFollowing = () => active && hasSession && !controller.signal.aborted
     let endWait = () => {}
     // Reads again while the read fails; true once the run is known to be finished.
     async function sync(): Promise<boolean> {
@@ -168,19 +169,14 @@ export function useExecution(executionId: string): ExecutionState {
     async function poll(seen: string | undefined): Promise<void> {
       let delayMs = pollIntervalMs
       let previous = seen
-      while (active && !controller.signal.aborted) {
+      while (isFollowing()) {
         if (!(await waitToPoll(delayMs))) {
           delayMs = pollIntervalMs
           continue
         }
-        if (!active || controller.signal.aborted) return
+        if (!isFollowing()) return
         // While the stream is open it reports its own failures, and the next read may work.
-        const result = await load(false, hasSession && !hasStream)
-        if (!hasSession) {
-          if (result.outcome !== "loaded") continue
-          setReturns((count) => count + 1)
-          return
-        }
+        const result = await load(false, !hasStream)
         if (result.outcome === "loaded" && isFinished(result.execution)) return
         const current =
           result.outcome === "loaded"
@@ -191,6 +187,18 @@ export function useExecution(executionId: string): ExecutionState {
             ? Math.min(delayMs * 2, longestPollMs)
             : pollIntervalMs
         previous = current
+      }
+    }
+    // The same user may sign in again, so keep trying to read, then follow from the start.
+    async function waitForReturn(): Promise<void> {
+      while (active && !controller.signal.aborted) {
+        await pause(pollIntervalMs, controller.signal)
+        if (!active) return
+        const result = await load(false, false)
+        if (result.outcome === "loaded") {
+          setReturns((count) => count + 1)
+          return
+        }
       }
     }
     async function follow(): Promise<void> {
@@ -206,14 +214,16 @@ export function useExecution(executionId: string): ExecutionState {
         try {
           await followEvents()
         } catch (cause) {
-          if (isSessionEnd(cause)) {
-            // The user may sign in again, so keep trying to read, but report it once.
-            hasSession = false
-            setError(cause)
-            endWait()
-          } else if (!isStreamLimit(cause)) throw cause
-          hasStream = false
-          await polling
+          if (isStreamLimit(cause)) {
+            hasStream = false
+            await polling
+            return
+          }
+          if (!isSessionEnd(cause)) throw cause
+          hasSession = false
+          setError(cause)
+          endWait()
+          await waitForReturn()
         }
       } catch (cause) {
         // Aborting the connection ourselves (finished run, unmount) is not a failure.

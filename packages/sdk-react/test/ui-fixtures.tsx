@@ -10,7 +10,6 @@ import type { ReactNode } from "react"
 import { LineaUserProvider } from "../src/index.js"
 import {
   approvalRequest,
-  approvalRequestId,
   conversation,
   conversationId,
   executionId,
@@ -73,7 +72,9 @@ export function serveApi({
             streams.add(controller)
             controller.enqueue(encoder.encode(": connected\n\n"))
           },
-          cancel: () => void streams.delete(own),
+          cancel: () => {
+            streams.delete(own)
+          },
         }),
         { headers: { "content-type": "text/event-stream" } }
       )
@@ -131,7 +132,9 @@ export function serveApi({
   return {
     state,
     decisions,
-    failNextDecision: () => void (failures += 1),
+    failNextDecision: () => {
+      failures += 1
+    },
     add: (request: ApprovalRequest) =>
       change(request, "approval_request.created"),
     settle: (request: ApprovalRequest) =>
@@ -143,5 +146,3 @@ export function serveApi({
       ),
   }
 }
-
-export { approvalRequestId }

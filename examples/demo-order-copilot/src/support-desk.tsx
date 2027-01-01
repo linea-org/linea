@@ -22,7 +22,7 @@ import { OrderAgent } from "./order-agent"
 import { OrderCard, OrderLoading } from "./order-card"
 
 // CopilotKit's markdown renderer does not redraw a paragraph that grows, so each new word gets a fresh one.
-function StreamedMarkdown({ content }: { content: string }) {
+function StreamedMarkdown({ content }: Readonly<{ content: string }>) {
   return (
     <CopilotChatAssistantMessage.MarkdownRenderer
       key={content}
@@ -117,10 +117,10 @@ function Desk() {
 function RefundStatus({
   executionId,
   isDecided,
-}: {
+}: Readonly<{
   executionId: string
   isDecided: boolean
-}) {
+}>) {
   const { execution } = useExecution(executionId)
   const status = execution?.status
   if (status === "succeeded") return <b data-tone="positive">Refunded</b>
@@ -133,7 +133,7 @@ type SupportChatProps = {
   onAskRefund: (orderNumber: string) => void
 }
 
-function SupportChat({ isRefunding, onAskRefund }: SupportChatProps) {
+function SupportChat({ isRefunding, onAskRefund }: Readonly<SupportChatProps>) {
   const { agent } = useAgent()
   const { copilotkit } = useCopilotKit()
 

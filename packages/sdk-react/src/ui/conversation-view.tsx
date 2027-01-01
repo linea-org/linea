@@ -146,7 +146,7 @@ function Composer({
   onSend,
   classNames,
   text,
-}: ComposerProps): ReactNode {
+}: Readonly<ComposerProps>): ReactNode {
   const [draft, setDraft] = useState("")
   const [hasFailed, setHasFailed] = useState(false)
   const canSend = !isDisabled && draft.trim() !== ""
@@ -246,7 +246,7 @@ function View({
   labels,
   approval = {},
   run = {},
-}: ConversationViewProps): ReactNode {
+}: Readonly<ConversationViewProps>): ReactNode {
   const { conversation, messages, isSending, error, refresh, sendMessage } =
     useConversation(conversationId)
   const { requests, pending, connection, decide } = useApprovalFeed(
