@@ -1,0 +1,51 @@
+/** Every word an approval card shows. Pass some of them as `labels` to reword or translate it. */
+export type ApprovalCardLabels = {
+  approve: string
+  reject: string
+  approving: string
+  rejecting: string
+  tryAgain: string
+  comment: string
+  approvalFailed: string
+  rejectionFailed: string
+  approvedByYou: string
+  rejectedByYou: string
+  approved: string
+  rejected: string
+  expired: string
+  approvedAfterTimeout: string
+  cancelled: string
+  reconnecting: string
+  askedAt: (time: string) => string
+  timeLeft: (minutes: number) => string
+}
+
+function timeLeft(minutes: number): string {
+  if (minutes <= 0) return "Time is up"
+  if (minutes < 60) return `${minutes} min left`
+  const hours = Math.round(minutes / 60)
+  return hours < 48
+    ? `${hours} h left`
+    : `${Math.round(minutes / 1_440)} days left`
+}
+
+export const defaultApprovalCardLabels: ApprovalCardLabels = {
+  approve: "Approve",
+  reject: "Reject",
+  approving: "Approving",
+  rejecting: "Rejecting",
+  tryAgain: "Try again",
+  comment: "Add a comment",
+  approvalFailed: "Your approval was not sent",
+  rejectionFailed: "Your rejection was not sent",
+  approvedByYou: "Approved by you",
+  rejectedByYou: "Rejected by you",
+  approved: "Approved",
+  rejected: "Rejected",
+  expired: "Expired without an answer",
+  approvedAfterTimeout: "Approved after time ran out",
+  cancelled: "No longer needed",
+  reconnecting: "Reconnecting",
+  askedAt: (time) => `Asked ${time}`,
+  timeLeft,
+}

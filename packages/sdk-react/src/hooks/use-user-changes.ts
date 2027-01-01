@@ -17,11 +17,17 @@ function changesOf(client: LineaUser): { count: number } {
   return started
 }
 
+/** The number {@link useUserChanges} gives, read at once. */
+export function countUserChanges(client: LineaUser | undefined): number {
+  return client ? changesOf(client).count : 0
+}
+
 /** A number that changes when the user of `client` signs out or someone else signs in; what a hook loaded before then must go. */
-export function useUserChanges(client: LineaUser): number {
-  const getCount = useCallback(() => changesOf(client).count, [client])
+export function useUserChanges(client: LineaUser | undefined): number {
+  const getCount = useCallback(() => countUserChanges(client), [client])
   const subscribe = useCallback(
     (listener: () => void) => {
+      if (!client) return () => undefined
       changesOf(client)
       return client.session.onUserChange(listener)
     },

@@ -1,0 +1,682 @@
+/*
+ * Optional styles for @linealabs/sdk-react/ui.
+ *
+ * Set any --linea-* value on :root or any element around the components. This file reads them and never sets them.
+ * Dark values apply inside .dark, [data-theme="dark"] or [data-linea-theme="dark"], and inside [data-linea-theme="system"] when the system is dark.
+ *
+ * The layer sits below Tailwind's utilities, and below all CSS that is in no layer, so your classes win.
+ */
+@layer theme, base, components, utilities;
+
+@layer components.linea {
+  .linea {
+    --_font: var(--linea-font, inherit);
+    --_radius: var(--linea-radius, 0.25rem);
+    --_surface: var(--linea-surface, oklch(100% 0 0));
+    --_hover: var(--linea-hover, oklch(96.7% 0.001 286.375));
+    --_text: var(--linea-text, oklch(14.1% 0.005 285.823));
+    --_muted: var(--linea-muted, oklch(55.2% 0.016 285.938));
+    --_line: var(--linea-line, oklch(92% 0.004 286.32));
+    --_line-strong: var(--linea-line-strong, oklch(14.1% 0.005 285.823));
+    --_accent: var(--linea-accent, oklch(14.1% 0.005 285.823));
+    --_accent-text: var(--linea-accent-text, oklch(100% 0 0));
+    --_positive: var(--linea-positive, oklch(50.8% 0.118 165.612));
+    --_negative: var(--linea-negative, oklch(50.5% 0.213 27.518));
+  }
+  :where(.dark, [data-theme="dark"], [data-linea-theme="dark"]) .linea {
+    --_surface: var(--linea-surface, oklch(14.1% 0.005 285.823));
+    --_hover: var(--linea-hover, oklch(21% 0.006 285.885));
+    --_text: var(--linea-text, oklch(98.5% 0 0));
+    --_muted: var(--linea-muted, oklch(70.5% 0.015 286.067));
+    --_line: var(--linea-line, oklch(27.4% 0.006 286.033));
+    --_line-strong: var(--linea-line-strong, oklch(70.5% 0.015 286.067));
+    --_accent: var(--linea-accent, oklch(98.5% 0 0));
+    --_accent-text: var(--linea-accent-text, oklch(14.1% 0.005 285.823));
+    --_positive: var(--linea-positive, oklch(76.5% 0.177 163.223));
+    --_negative: var(--linea-negative, oklch(70.4% 0.191 22.216));
+  }
+  @media (prefers-color-scheme: dark) {
+    :where([data-linea-theme="system"]) .linea {
+      --_surface: var(--linea-surface, oklch(14.1% 0.005 285.823));
+      --_hover: var(--linea-hover, oklch(21% 0.006 285.885));
+      --_text: var(--linea-text, oklch(98.5% 0 0));
+      --_muted: var(--linea-muted, oklch(70.5% 0.015 286.067));
+      --_line: var(--linea-line, oklch(27.4% 0.006 286.033));
+      --_line-strong: var(--linea-line-strong, oklch(70.5% 0.015 286.067));
+      --_accent: var(--linea-accent, oklch(98.5% 0 0));
+      --_accent-text: var(--linea-accent-text, oklch(14.1% 0.005 285.823));
+      --_positive: var(--linea-positive, oklch(76.5% 0.177 163.223));
+      --_negative: var(--linea-negative, oklch(70.4% 0.191 22.216));
+    }
+  }
+
+  .linea {
+    color: var(--_text);
+    font-family: var(--_font);
+    font-size: 0.875rem;
+    line-height: 1.375rem;
+    text-align: start;
+  }
+  .linea,
+  .linea *,
+  .linea *::before {
+    box-sizing: border-box;
+  }
+  .linea :where(h2, h3, p, dl, dd, ul) {
+    margin: 0;
+    padding: 0;
+    font-size: inherit;
+    font-weight: inherit;
+    line-height: inherit;
+    list-style: none;
+  }
+  .linea :where(button, input, textarea) {
+    margin: 0;
+    border: 0;
+    border-radius: 0;
+    color: inherit;
+    background: transparent;
+    font: inherit;
+    letter-spacing: inherit;
+  }
+  .linea :where(button) {
+    cursor: pointer;
+  }
+  .linea :where(button[aria-disabled="true"]) {
+    cursor: default;
+  }
+  .linea :where(input, textarea)::placeholder {
+    color: var(--_muted);
+    opacity: 1;
+  }
+  .linea :where(button, input, textarea, [tabindex]):focus-visible {
+    outline: 2px solid var(--_accent);
+    outline-offset: -2px;
+  }
+  .linea time,
+  .linea-run-time {
+    font-variant-numeric: tabular-nums;
+  }
+  .linea-icon {
+    flex: none;
+    width: 1rem;
+    height: 1rem;
+  }
+  .linea-icon-spinner {
+    animation: linea-spin 0.9s linear infinite;
+  }
+  .linea-visually-hidden {
+    position: absolute;
+    overflow: hidden;
+    width: 1px;
+    height: 1px;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  .linea-note {
+    color: var(--_muted);
+  }
+  .linea-notice {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    border: 1px solid var(--_line-strong);
+    border-radius: var(--_radius);
+    padding: 0 0 0 1rem;
+    color: var(--_negative);
+    overflow: hidden;
+  }
+  .linea-notice button {
+    flex: none;
+    height: 2.75rem;
+    border-inline-start: 1px solid var(--_line-strong);
+    padding: 0 1rem;
+    color: var(--_text);
+    font-weight: 600;
+  }
+  .linea-notice button:hover {
+    background: var(--_hover);
+  }
+
+  /* Approval card */
+  .linea-approval {
+    container-type: inline-size;
+    overflow: hidden;
+    width: 100%;
+    max-width: 30rem;
+    border: 1px solid var(--_line-strong);
+    border-radius: var(--_radius);
+    background: var(--_surface);
+  }
+  .linea-approval-header {
+    padding: 1rem 1rem 0.875rem;
+  }
+  .linea-approval-title {
+    font-size: 1.125rem;
+    font-weight: 600;
+    line-height: 1.5rem;
+    letter-spacing: -0.01em;
+    overflow-wrap: anywhere;
+    text-wrap: balance;
+  }
+  .linea-approval-description {
+    color: var(--_muted);
+    overflow-wrap: anywhere;
+    white-space: pre-line;
+  }
+  .linea-approval-header .linea-approval-description {
+    margin-top: 0.25rem;
+  }
+  .linea-approval-details > div {
+    display: grid;
+    grid-template-columns: minmax(4rem, 6.5rem) minmax(0, 1fr);
+    gap: 1rem;
+    border-top: 1px solid var(--_line);
+    padding: 0.5rem 1rem;
+  }
+  .linea-approval-details dt {
+    color: var(--_muted);
+    overflow-wrap: anywhere;
+  }
+  .linea-approval-details dd {
+    overflow-wrap: anywhere;
+    white-space: pre-line;
+  }
+  .linea-approval-deadline {
+    display: flex;
+    justify-content: space-between;
+    gap: 1rem;
+    border-top: 1px solid var(--_line);
+    padding: 0.5rem 1rem;
+    color: var(--_muted);
+    font-size: 0.8125rem;
+  }
+  .linea-approval-failure {
+    border-top: 1px solid var(--_line-strong);
+    padding: 0.625rem 1rem;
+    color: var(--_negative);
+    font-weight: 500;
+  }
+  .linea-approval-comment {
+    display: block;
+    width: 100%;
+    height: 2.5rem;
+    border-top: 1px solid var(--_line);
+    padding: 0 1rem;
+    text-overflow: ellipsis;
+  }
+  .linea-approval-actions {
+    display: flex;
+    border-top: 1px solid var(--_line-strong);
+  }
+  .linea-approval-actions button {
+    display: flex;
+    flex: 1;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    min-width: 0;
+    min-height: 2.75rem;
+    padding: 0.25rem 0.5rem;
+    font-weight: 600;
+  }
+  .linea-approval-reject:not([aria-disabled="true"]):hover {
+    background: var(--_hover);
+  }
+  .linea-approval-reject[aria-disabled="true"] {
+    color: var(--_muted);
+  }
+  .linea-approval-approve {
+    color: var(--_accent-text);
+    background: var(--_accent);
+  }
+  .linea-approval-approve:not([aria-disabled="true"]):hover {
+    background: color-mix(in oklab, var(--_accent) 86%, var(--_surface));
+  }
+  /* Held back, as while the feed reconnects, and not because it is being sent. */
+  :is([data-status="waiting"], [data-status="failed"])
+    .linea-approval-approve[aria-disabled="true"] {
+    color: var(--_muted);
+    background: var(--_hover);
+  }
+  .linea-approval-approve:focus-visible {
+    outline-color: var(--_accent-text);
+    outline-offset: -4px;
+  }
+  .linea-approval-outcome {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    min-height: 2.75rem;
+    border-top: 1px solid var(--_line);
+    padding: 0.25rem 1rem;
+    font-weight: 600;
+  }
+  .linea-approval-outcome time {
+    margin-inline-start: auto;
+    /* Muted alone is too faint on the tinted background. */
+    color: color-mix(in oklab, var(--_muted) 75%, var(--_text));
+    font-weight: 400;
+  }
+  .linea-approval:is(
+    [data-status="approved"],
+    [data-status="approved-after-timeout"],
+    [data-status="rejected"]
+  ) {
+    border-color: var(--_line);
+  }
+  :is([data-status="approved"], [data-status="approved-after-timeout"])
+    > .linea-approval-answer
+    > .linea-approval-outcome {
+    color: var(--_positive);
+    background: color-mix(in oklab, var(--_positive) 8%, var(--_surface));
+  }
+  [data-status="rejected"] > .linea-approval-answer > .linea-approval-outcome {
+    color: var(--_negative);
+    background: color-mix(in oklab, var(--_negative) 7%, var(--_surface));
+  }
+  .linea-approval:is([data-status="expired"], [data-status="cancelled"]) {
+    border-style: dashed;
+    border-color: var(--_muted);
+    color: var(--_muted);
+  }
+  :is([data-status="expired"], [data-status="cancelled"])
+    > .linea-approval-answer
+    > .linea-approval-outcome {
+    border-top: 1px dashed var(--_muted);
+  }
+
+  /* Queue */
+  .linea-queue-heading {
+    display: flex;
+    justify-content: space-between;
+    border-bottom: 1px solid var(--_line-strong);
+    padding-bottom: 0.625rem;
+    font-size: 1.125rem;
+    font-weight: 600;
+    line-height: 1.5rem;
+    letter-spacing: -0.01em;
+  }
+  .linea-queue .linea-queue-heading:focus {
+    outline: none;
+  }
+  .linea-queue-heading:not(:first-child) {
+    margin-top: 2.5rem;
+  }
+  .linea-queue > .linea-note,
+  .linea-queue > .linea-notice {
+    margin-top: 1rem;
+  }
+  .linea-queue-item {
+    border-bottom: 1px solid var(--_line);
+  }
+  .linea-queue-item[data-open="true"] {
+    border-color: var(--_line-strong);
+  }
+  .linea-queue-row {
+    display: flex;
+    align-items: center;
+    gap: 0.625rem;
+    width: 100%;
+    min-height: 3.25rem;
+    padding: 0.5rem 0;
+    text-align: start;
+  }
+  .linea-queue-row .linea-icon {
+    color: var(--_muted);
+    transition: rotate 150ms;
+  }
+  .linea-queue-row[aria-expanded="true"] .linea-icon {
+    rotate: 90deg;
+  }
+  .linea-queue-title {
+    flex: 1;
+    min-width: 0;
+    font-weight: 500;
+    overflow-wrap: anywhere;
+  }
+  .linea-queue-row:hover .linea-queue-title {
+    text-decoration: underline;
+    text-decoration-color: var(--_muted);
+    text-underline-offset: 0.25rem;
+  }
+  .linea-queue-state {
+    flex: none;
+    max-width: 45%;
+    color: var(--_muted);
+    font-variant-numeric: tabular-nums;
+    text-align: end;
+  }
+  .linea-queue-item[data-status="failed"][data-open="false"]
+    .linea-queue-state {
+    color: var(--_negative);
+  }
+  .linea-queue-body {
+    container-type: inline-size;
+    padding: 0 0 1.25rem 1.625rem;
+  }
+  .linea-queue-body[hidden] {
+    display: none;
+  }
+  .linea-queue-body > .linea-approval-description {
+    padding-bottom: 0.75rem;
+  }
+  .linea-queue-body .linea-approval-details > div,
+  .linea-queue-body .linea-approval-comment,
+  .linea-queue-body .linea-approval-failure {
+    padding-inline: 0;
+  }
+  .linea-queue-body .linea-approval-failure {
+    border-color: var(--_line);
+  }
+  .linea-queue-body .linea-approval-actions {
+    overflow: hidden;
+    max-width: 20rem;
+    margin: 0.5rem 0 0 auto;
+    border: 1px solid var(--_line-strong);
+    border-radius: var(--_radius);
+  }
+  .linea-queue-body .linea-approval-outcome {
+    padding-inline: 1rem;
+  }
+  .linea-queue-answered li {
+    display: grid;
+    grid-template-columns: 1rem minmax(0, 1fr) auto minmax(3rem, auto);
+    align-items: center;
+    gap: 0.625rem;
+    min-height: 2.5rem;
+    border-bottom: 1px solid var(--_line);
+    padding: 0.5rem 0;
+    color: var(--_muted);
+  }
+  .linea-queue-answered li > span:first-of-type {
+    color: var(--_text);
+    overflow-wrap: anywhere;
+  }
+  .linea-queue-answered time {
+    text-align: end;
+  }
+
+  .linea-queue {
+    container-type: inline-size;
+  }
+  @container (max-width: 34rem) {
+    /* The outcome goes below, so a long one leaves room for the title. */
+    .linea-queue-answered li {
+      grid-template-columns: 1rem minmax(0, 1fr) auto;
+      row-gap: 0;
+    }
+    .linea-queue-answered li > span:last-of-type {
+      grid-row: 2;
+      grid-column: 2;
+    }
+  }
+
+  /* Conversation */
+  .linea-conversation {
+    container-type: inline-size;
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    height: 100%;
+    min-height: 0;
+    background: var(--_surface);
+  }
+  .linea-conversation-turns {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-height: 0;
+    overflow-y: auto;
+    /* The names hang to the left, and the text lines up with the message box. */
+    padding: 0.5rem max(1.5rem, calc(50% - 20rem)) 1.5rem
+      max(1.5rem, calc(50% - 26rem));
+  }
+  .linea-conversation-turns > .linea-note,
+  .linea-conversation-turns > .linea-notice {
+    margin-top: 1rem;
+  }
+  .linea-turn {
+    display: grid;
+    grid-template-columns: 6rem minmax(0, 1fr);
+    padding: 1.125rem 0;
+  }
+  .linea-turn[data-role="user"]:not(:first-child) {
+    border-top: 1px solid var(--_line);
+  }
+  .linea-turn[data-role="user"] + .linea-turn[data-role="assistant"] {
+    padding-top: 0;
+  }
+  .linea-turn-author {
+    font-weight: 600;
+    line-height: 1.5rem;
+  }
+  .linea-turn-body {
+    font-size: 0.9375rem;
+    line-height: 1.5rem;
+    overflow-wrap: anywhere;
+    text-wrap: pretty;
+  }
+  .linea-turn-body > p {
+    white-space: pre-wrap;
+  }
+  .linea-turn-body .linea-run {
+    width: fit-content;
+    max-width: 100%;
+    margin-top: 0.75rem;
+  }
+  .linea-conversation-outcome {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.25rem 0.5rem;
+    margin-top: 0.75rem;
+    color: var(--_muted);
+    font-size: 0.875rem;
+    line-height: 1.375rem;
+  }
+  .linea-conversation-outcome > span {
+    color: var(--_text);
+  }
+  .linea-conversation-outcome b {
+    font-weight: 500;
+  }
+  .linea-conversation-outcome:is(
+      [data-status="approved"],
+      [data-status="approved-after-timeout"]
+    )
+    :is(b, .linea-icon) {
+    color: var(--_positive);
+  }
+  .linea-conversation-outcome[data-status="rejected"] :is(b, .linea-icon) {
+    color: var(--_negative);
+  }
+  .linea-dock {
+    display: flex;
+    flex: none;
+    flex-direction: column;
+    max-height: 75%;
+    padding: 0 max(1.5rem, calc(50% - 20rem)) 1rem
+      calc(max(1.5rem, 50% - 26rem) + 6rem);
+  }
+  .linea-dock > [role="group"] {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+  }
+  .linea-dock-count {
+    padding-bottom: 0.5rem;
+    color: var(--_muted);
+    font-size: 0.8125rem;
+  }
+  .linea-dock .linea-approval {
+    display: flex;
+    flex-direction: column;
+    max-width: none;
+    min-height: 0;
+    border-bottom: 0;
+    border-color: var(--_line-strong);
+    border-bottom-left-radius: 0;
+    border-bottom-right-radius: 0;
+  }
+  .linea-dock .linea-approval > * {
+    flex: none;
+  }
+  .linea-dock .linea-approval-details {
+    flex: 0 1 auto;
+    min-height: 2.5rem;
+    overflow-y: auto;
+  }
+  .linea-conversation-failure {
+    padding-bottom: 0.5rem;
+    color: var(--_negative);
+  }
+  [data-attached="true"] > .linea-conversation-failure {
+    padding-top: 0.5rem;
+  }
+  .linea-composer {
+    display: flex;
+    flex: none;
+    align-items: stretch;
+    overflow: hidden;
+    border: 1px solid var(--_line-strong);
+    border-radius: var(--_radius);
+    background: var(--_surface);
+  }
+  [data-attached="true"] > [role="group"] + .linea-composer {
+    border-top-left-radius: 0;
+    border-top-right-radius: 0;
+  }
+  .linea-composer-input {
+    flex: 1;
+    min-width: 0;
+    max-height: 10rem;
+    padding: 0.75rem 1rem;
+    font-size: 0.9375rem;
+    line-height: 1.5rem;
+    resize: none;
+    field-sizing: content;
+  }
+  .linea-composer-send {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 3rem;
+    color: var(--_accent-text);
+    background: var(--_accent);
+  }
+  .linea-composer-send[aria-disabled="true"] {
+    color: var(--_muted);
+    background: var(--_hover);
+  }
+  .linea-composer-send:not([aria-disabled="true"]):focus-visible {
+    outline-color: var(--_accent-text);
+    outline-offset: -4px;
+  }
+  @container (max-width: 34rem) {
+    .linea-conversation-turns,
+    .linea-dock {
+      padding-inline: 1rem;
+    }
+    .linea-turn {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 0.25rem;
+    }
+    /* iOS zooms in on a focused field below 1rem. */
+    .linea-composer-input,
+    .linea-approval-comment {
+      font-size: 1rem;
+    }
+    .linea-queue-body .linea-approval-actions {
+      max-width: none;
+    }
+  }
+
+  /* Run */
+  .linea-run {
+    overflow: hidden;
+    border: 1px solid var(--_line-strong);
+    border-radius: var(--_radius);
+    background: var(--_surface);
+  }
+  .linea-run > p:first-child {
+    display: flex;
+    align-items: center;
+    gap: 0.625rem;
+    min-height: 2.75rem;
+    padding: 0.25rem 1rem;
+  }
+  .linea-run-status {
+    font-weight: 600;
+    white-space: nowrap;
+  }
+  .linea-run-title {
+    overflow: hidden;
+    color: var(--_muted);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .linea-run-time {
+    margin-inline-start: auto;
+    padding-inline-start: 0.5rem;
+  }
+  .linea-run-error {
+    border-top: 1px solid var(--_line);
+    padding: 0.5rem 1rem;
+    color: var(--_muted);
+    overflow-wrap: anywhere;
+  }
+  .linea-run i {
+    flex: none;
+    width: 0.5rem;
+    height: 0.5rem;
+    border-radius: 999px;
+    background: var(--_text);
+  }
+  .linea-run:is(
+      [data-status="loading"],
+      [data-status="queued"],
+      [data-status="running"]
+    )
+    i {
+    animation: linea-pulse 1.4s ease-in-out infinite;
+  }
+  .linea-run:is([data-status="paused"], [data-status="cancelled"]) i {
+    border: 2px solid var(--_text);
+    background: none;
+  }
+  .linea-run[data-status="succeeded"] .linea-run-status {
+    color: var(--_positive);
+  }
+  .linea-run[data-status="succeeded"] i {
+    background: var(--_positive);
+  }
+  .linea-run:is([data-status="failed"], [data-status="unavailable"])
+    .linea-run-status {
+    color: var(--_negative);
+  }
+  .linea-run:is([data-status="failed"], [data-status="unavailable"]) i {
+    background: var(--_negative);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .linea *,
+    .linea *::before {
+      animation: none;
+      transition: none;
+    }
+  }
+}
+
+@keyframes linea-spin {
+  to {
+    rotate: 360deg;
+  }
+}
+
+@keyframes linea-pulse {
+  50% {
+    opacity: 0.35;
+  }
+}
