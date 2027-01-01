@@ -38,4 +38,4 @@ Open http://localhost:4112. Set `PORT` to use another port.
   `?demo=empty` and `?demo=error` open in that state.
 
 **Answered** lists only what was answered while the page was open, because the API
-lists waiting requests only.
+lists pending requests only.

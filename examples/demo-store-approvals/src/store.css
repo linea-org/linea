@@ -21,8 +21,12 @@
   font-weight: 600;
 }
 
-.desk > header > div {
+.desk > header > fieldset {
   display: flex;
+  min-width: 0;
+  margin: 0;
+  border: 0;
+  padding: 0;
 }
 
 .desk > header button {
@@ -200,7 +204,7 @@
     padding: 0;
   }
 
-  .desk > header > div {
+  .desk > header > fieldset {
     flex: 1;
   }
 

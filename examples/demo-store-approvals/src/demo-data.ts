@@ -147,12 +147,16 @@ export function endFirst(how: "expire" | "approve" | "cancel"): void {
   else api.timeOut(id, how === "approve" ? "approved" : "rejected")
 }
 
-for (const { display, minutes, expiresInMinutes } of waiting) {
-  void ask(display, { requestedAt: minutesAgo(minutes), expiresInMinutes })
+function seed(): void {
+  for (const { display, minutes, expiresInMinutes } of waiting) {
+    void ask(display, { requestedAt: minutesAgo(minutes), expiresInMinutes })
+  }
+  void ask(
+    waitingForSam,
+    { requestedAt: minutesAgo(18), expiresInMinutes: 240 },
+    people[1].id
+  )
+  setTimeout(addRequest, 8_000)
 }
-void ask(
-  waitingForSam,
-  { requestedAt: minutesAgo(18), expiresInMinutes: 240 },
-  people[1].id
-)
-setTimeout(addRequest, 8_000)
+
+seed()

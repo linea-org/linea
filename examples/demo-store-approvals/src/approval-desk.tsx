@@ -1,7 +1,7 @@
 import {
   ApprovalQueue,
-  type ApprovalCardCustomization,
   type ApprovalCardPartProps,
+  type ApprovalQueueItemCustomization,
 } from "@linealabs/sdk-react/ui"
 import { useSignInAgain } from "linea-demo-kit"
 import { useState } from "react"
@@ -17,7 +17,7 @@ const designs = [
 ] as const
 type Design = (typeof designs)[number]["name"]
 
-function MoneyFirst({ request, classNames }: ApprovalCardPartProps) {
+function MoneyFirst({ request, classNames }: Readonly<ApprovalCardPartProps>) {
   const details = Object.entries(request.display.details ?? {})
   const money = details.find(([, value]) => value.startsWith("£"))
   return (
@@ -37,19 +37,20 @@ function MoneyFirst({ request, classNames }: ApprovalCardPartProps) {
   )
 }
 
-const customizations: Partial<Record<Design, ApprovalCardCustomization>> = {
-  classes: {
-    classNames: {
-      actions: "store-actions",
-      approve: "store-approve",
-      reject: "store-reject",
+const customizations: Partial<Record<Design, ApprovalQueueItemCustomization>> =
+  {
+    classes: {
+      classNames: {
+        actions: "store-actions",
+        approve: "store-approve",
+        reject: "store-reject",
+      },
     },
-  },
-  parts: {
-    components: { Details: MoneyFirst },
-    labels: { approve: "Go ahead", reject: "Not now" },
-  },
-}
+    parts: {
+      components: { Details: MoneyFirst },
+      labels: { approve: "Go ahead", reject: "Not now" },
+    },
+  }
 
 function askedFor(): Design {
   const asked = new URLSearchParams(location.search).get("design")
@@ -63,7 +64,7 @@ export function ApprovalDesk() {
     <div className="desk" data-design={design}>
       <header>
         <h1>Harbour Goods</h1>
-        <div role="group" aria-label="Design">
+        <fieldset aria-label="Design">
           {designs.map(({ name, label }) => (
             <button
               key={name}
@@ -74,7 +75,7 @@ export function ApprovalDesk() {
               {label}
             </button>
           ))}
-        </div>
+        </fieldset>
       </header>
       <main>
         {design === "hooks" ? (

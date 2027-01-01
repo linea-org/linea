@@ -40,11 +40,18 @@ type TicketProps = {
   onError: (error: unknown) => void
 }
 
-// The other statuses are outcomes, and read well as they are.
+// The other statuses are outcomes, and most read well as they are.
 const openText: Partial<Record<ApprovalCardStatus, string>> = {
-  waiting: "",
+  pending: "",
   sending: "Sending",
   failed: "That was not sent. Choose again.",
+}
+
+function outcome(status: ApprovalCardStatus, request: ApprovalRequest): string {
+  if (status !== "timeout-decided") return status
+  return request.decision?.outcome === "approved"
+    ? "approved after time ran out"
+    : "expired"
 }
 
 function Ticket(props: Readonly<TicketProps>) {
@@ -76,7 +83,7 @@ function Ticket(props: Readonly<TicketProps>) {
         </div>
       ) : null}
       <output>
-        {openText[card.status] ?? card.status.replaceAll("-", " ")}
+        {openText[card.status] ?? outcome(card.status, card.request)}
       </output>
     </article>
   )

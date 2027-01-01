@@ -3,11 +3,7 @@ import type { Order } from "./demo-data"
 import "./order-card.css"
 
 export function OrderLoading() {
-  return (
-    <div className="order order-loading" role="status">
-      Looking up the order
-    </div>
-  )
+  return <output className="order order-loading">Looking up the order</output>
 }
 
 type OrderCardProps = {

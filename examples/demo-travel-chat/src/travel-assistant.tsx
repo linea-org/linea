@@ -23,7 +23,7 @@ const components: ConversationViewComponents = {
           key={content}
           type="button"
           onClick={() => {
-            // ConversationView shows its own message when this fails.
+            // ConversationView offers it again when this fails.
             sendMessage({ content }).catch(() => undefined)
           }}
         >
@@ -39,6 +39,36 @@ function lastActive(at: string): string {
   return date.toDateString() === new Date().toDateString()
     ? date.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" })
     : date.toLocaleDateString("en-GB", { day: "numeric", month: "short" })
+}
+
+type NoTripProps = {
+  isLoading: boolean
+  hasFailed: boolean
+  onRetry: () => void
+  onStart: () => void
+}
+
+function NoTrip({
+  isLoading,
+  hasFailed,
+  onRetry,
+  onStart,
+}: Readonly<NoTripProps>) {
+  if (isLoading && !hasFailed) {
+    return <output className="blank">Loading trips</output>
+  }
+  return (
+    <div className="blank">
+      {hasFailed ? <p role="alert">Your trips could not be loaded</p> : null}
+      <button
+        className="button"
+        type="button"
+        onClick={hasFailed ? onRetry : onStart}
+      >
+        {hasFailed ? "Try again" : "Plan a trip"}
+      </button>
+    </div>
+  )
 }
 
 export function TravelAssistant() {
@@ -108,30 +138,12 @@ export function TravelAssistant() {
             onError={onError}
           />
         ) : (
-          <div className="blank">
-            {error !== undefined ? (
-              <>
-                <p role="alert">Your trips could not be loaded</p>
-                <button
-                  className="button"
-                  type="button"
-                  onClick={() => void refresh()}
-                >
-                  Try again
-                </button>
-              </>
-            ) : isLoading ? (
-              <p role="status">Loading trips</p>
-            ) : (
-              <button
-                className="button"
-                type="button"
-                onClick={() => void startTrip()}
-              >
-                Plan a trip
-              </button>
-            )}
-          </div>
+          <NoTrip
+            isLoading={isLoading}
+            hasFailed={error !== undefined}
+            onRetry={() => void refresh()}
+            onStart={() => void startTrip()}
+          />
         )}
       </main>
     </div>
