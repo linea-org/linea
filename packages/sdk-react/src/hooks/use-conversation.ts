@@ -20,7 +20,7 @@ export type ConversationState = {
   sendMessage: (input: CreateMessage) => Promise<Message>
 }
 
-// Each page names the next, so the pages are fetched one after another.
+// The first page holds the newest Messages and each page names the one before it, so the pages are fetched one after another.
 async function listAllMessages(
   client: LineaUser,
   conversationId: string,
@@ -31,8 +31,8 @@ async function listAllMessages(
     limit: 100,
   })
   if (!page.nextCursor) return page.data
-  const rest = await listAllMessages(client, conversationId, page.nextCursor)
-  return [...page.data, ...rest]
+  const older = await listAllMessages(client, conversationId, page.nextCursor)
+  return [...older, ...page.data]
 }
 
 /**

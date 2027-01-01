@@ -64,19 +64,28 @@ function CopilotKitApprovalRequest({
   }
   const approve = (comment?: string) => submit("approved", comment)
   const reject = (comment?: string) => submit("rejected", comment)
+  // The default card shows a failed decision itself; a custom render calls `approve` and `reject` directly, so tell it here.
+  function withDecision(
+    presentation: ApprovalRequestPresentation
+  ): CopilotKitApprovalPresentation {
+    const actions = { ...presentation, approve, reject }
+    if (decisionError === undefined || request.status !== "pending") {
+      return actions
+    }
+    const error = presentation.error ?? decisionError
+    if (presentation.state !== "pending") return { ...actions, error }
+    return { ...actions, error, label: "Decision failed", tone: "negative" }
+  }
   return (
     <ApprovalRequestCard
       request={request}
       connection={connection}
-      error={
-        connectionError ??
-        (request.status === "pending" ? decisionError : undefined)
-      }
+      error={connectionError}
       onApprove={approve}
       onReject={reject}
       render={
         render
-          ? (presentation) => render({ ...presentation, approve, reject })
+          ? (presentation) => render(withDecision(presentation))
           : undefined
       }
     />

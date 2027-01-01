@@ -22,7 +22,8 @@ import {
 } from "./fixtures.js"
 import { apiBaseUrl, environmentId, server } from "./server.js"
 
-vi.mock("../src/hooks/follow-timing.js", () => ({ pollIntervalMs: 20 }))
+// Long enough that the event tests below finish on the stream, before the first poll.
+vi.mock("../src/hooks/follow-timing.js", () => ({ pollIntervalMs: 1_000 }))
 
 function deferred<T>(): { promise: Promise<T>; resolve: (value: T) => void } {
   let complete: ((value: T) => void) | undefined
@@ -125,6 +126,40 @@ describe("headless React hooks", () => {
     await result.current.sendMessage({ content: "Ship it" })
     await waitFor(() =>
       expect(result.current.messages.at(-1)?.content).toBe("Ship it")
+    )
+  })
+  it("keeps messages in order when they span several pages", async () => {
+    const stored = Array.from({ length: 250 }, (_, index) => ({
+      ...message,
+      id: `20000000-0000-4000-8000-${String(index + 1).padStart(12, "0")}`,
+      sequence: index + 1,
+    }))
+    server.use(
+      http.get(`${apiBaseUrl}/v1/user/conversations/${conversationId}`, () =>
+        HttpResponse.json(conversation)
+      ),
+      // Like the API: the newest page first, each page oldest first.
+      http.get(
+        `${apiBaseUrl}/v1/user/conversations/${conversationId}/messages`,
+        ({ request }) => {
+          const query = new URL(request.url).searchParams
+          const end = Number(query.get("cursor") ?? stored.length)
+          const start = Math.max(0, end - Number(query.get("limit")))
+          return HttpResponse.json({
+            data: stored.slice(start, end),
+            nextCursor: start > 0 ? String(start) : null,
+          })
+        }
+      )
+    )
+    const client = await authenticatedClient()
+    const { result } = renderHook(() => useConversation(conversationId), {
+      wrapper: providerFor(client),
+    })
+    await waitFor(() => expect(result.current.isLoading).toBe(false))
+    expect(result.current.error).toBeUndefined()
+    expect(result.current.messages.map(({ sequence }) => sequence)).toEqual(
+      stored.map(({ sequence }) => sequence)
     )
   })
   it("shows a message written elsewhere only after refresh", async () => {
@@ -298,6 +333,8 @@ describe("headless React hooks", () => {
       await waitForStatus(result, "succeeded")
       expect(result.current.error).toBeUndefined()
       expect(eventTypes.sort()).toEqual([
+        "approval_request.created",
+        "approval_request.decided",
         "execution.cancelled",
         "execution.completed",
         "execution.failed",
@@ -432,12 +469,12 @@ describe("headless React hooks", () => {
       const { result, unmount } = await mountExecution()
       await waitFor(
         () => expect(result.current.execution?.status).toBe("succeeded"),
-        { timeout: 3_000 }
+        { timeout: 8_000 }
       )
       expect(read.reads()).toBe(3)
       expect(result.current.error).toBeUndefined()
       unmount()
-    })
+    }, 10_000)
   })
   it("keeps pending decision state until every overlapping request settles", async () => {
     const secondApprovalRequestId = "a0000000-0000-4000-8000-00000000000a"

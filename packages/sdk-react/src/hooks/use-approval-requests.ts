@@ -5,6 +5,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import type { ListApprovalRequestsQuery } from "@linealabs/protocol/resources"
 import type { ApprovalRequest } from "@linealabs/sdk/user"
 import { useLineaUser } from "../provider/linea-user-provider.js"
+import { isStreamLimit } from "./stream-limit.js"
 import { useSessionRefresh } from "./use-session-refresh.js"
 
 /** How the live Approval Request feed is doing. */
@@ -42,6 +43,7 @@ function mergeRequests(
 
 /**
  * Keeps a live, ordered list of the end user's Approval Requests from the event stream, with a 15-second poll as a backstop.
+ * When the stream fails or the session has none to spare, the poll keeps the list current and each successful one tries the stream again.
  *
  * @example
  * const { pending } = useApprovalRequests()
@@ -72,6 +74,8 @@ export function useApprovalRequests(
     scope.current = { client, conversationId: options.conversationId }
     generation.current += 1
   }
+  // Lets a stream that stopped try again once a read has worked.
+  const resumeStream = useRef<() => void>(() => undefined)
   const requestsRef = useRef<ApprovalRequest[]>([])
   const [requests, setRequests] = useState<ApprovalRequest[]>([])
   const [connection, setConnection] =
@@ -144,7 +148,9 @@ export function useApprovalRequests(
     setError(undefined)
     try {
       await reconcile(currentGeneration)
-      if (generation.current === currentGeneration) setConnection("ready")
+      if (generation.current !== currentGeneration) return
+      setConnection("ready")
+      resumeStream.current()
     } catch (cause) {
       if (generation.current !== currentGeneration) return
       setError(cause)
@@ -158,9 +164,9 @@ export function useApprovalRequests(
     replaceRequests([])
     setConnection("loading")
     setError(undefined)
-    async function consume(): Promise<void> {
-      await refresh()
-      if (!active) return
+    // True from a stream failure until a stream connects again.
+    let polling = false
+    async function followStream(): Promise<void> {
       try {
         for await (const update of client.events.stream({
           conversationId: options.conversationId,
@@ -177,6 +183,7 @@ export function useApprovalRequests(
             continue
           }
           if (update.kind === "connected") {
+            polling = false
             await refresh()
             continue
           }
@@ -195,17 +202,37 @@ export function useApprovalRequests(
         }
       } catch (cause) {
         if (!active) return
+        const isFirstFailure = !polling
+        polling = true
+        // The poll still works, so a failed retry is not news.
+        if (!isFirstFailure) return
+        if (isStreamLimit(cause)) {
+          // The stream may have dropped, so read what it missed and leave "reconnecting".
+          await refresh()
+          return
+        }
         setError(cause)
         setConnection("error")
       }
     }
-    const polling = setInterval(() => {
+    async function consume(): Promise<void> {
+      await refresh()
+      while (active) {
+        await followStream()
+        if (!active) return
+        await new Promise<void>((resolve) => {
+          resumeStream.current = resolve
+        })
+      }
+    }
+    const pollTimer = setInterval(() => {
       void refresh()
     }, 15_000)
     void consume()
     return () => {
-      clearInterval(polling)
+      clearInterval(pollTimer)
       active = false
+      resumeStream.current()
       generation.current += 1
       controller.abort()
     }

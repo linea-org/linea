@@ -72,6 +72,9 @@ function resolveState(
   return request.decision?.outcome ?? "error"
 }
 
+// What a pending card shows after a decision failed; it keeps its buttons, so the user can try again.
+const failedDecision = { label: "Decision failed", tone: "negative" } as const
+
 function errorMessage(error: unknown): string | undefined {
   if (error instanceof Error) return error.message
   if (typeof error === "string") return error
@@ -80,6 +83,7 @@ function errorMessage(error: unknown): string | undefined {
 
 /**
  * Shows one Approval Request with approve and reject controls; unstyled, so pass `render` to draw your own.
+ * After a failed decision the default card says so and keeps its controls, so the user can try again.
  * The default card shows hidden and bidirectional characters as codes such as `[U+202E]`; `render` gets the request unchanged.
  *
  * @example
@@ -104,15 +108,24 @@ export function ApprovalRequestCard({
   const [comment, setComment] = useState("")
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [submissionError, setSubmissionError] = useState<unknown>()
-  const state = resolveState(request, connection, error ?? submissionError)
-  const metadata = presentationMetadata[state]
+  // An app that also passes the decision's error as `error` means the same failure.
+  const loadError = error === submissionError ? undefined : error
+  const decisionError =
+    request.status === "pending" ? submissionError : undefined
+  const state = resolveState(request, connection, loadError)
+  const metadata = {
+    ...presentationMetadata[state],
+    ...(state === "pending" && decisionError !== undefined
+      ? failedDecision
+      : undefined),
+  }
   const presentation: ApprovalRequestPresentation = {
     request,
     state,
     label: metadata.label,
     tone: metadata.tone,
     isActionable: metadata.actionable && !isSubmitting,
-    error: error ?? submissionError,
+    error: loadError ?? decisionError,
   }
   if (render) return render(presentation)
   async function submit(

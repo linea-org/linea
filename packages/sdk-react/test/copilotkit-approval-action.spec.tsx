@@ -247,6 +247,39 @@ describe("CopilotKitApprovalAction", () => {
       expect(screen.getByText("error")).toBeTruthy()
     })
   })
+  it("lets the user retry a failed Decision on the default card", async () => {
+    let attempts = 0
+    server.use(
+      http.get(`${apiBaseUrl}/v1/user/approval-requests`, () =>
+        HttpResponse.json({
+          data: [approvalRequest("pending")],
+          nextCursor: null,
+        })
+      ),
+      http.get(`${apiBaseUrl}/v1/user/events`, () => eventStream()),
+      http.post(
+        `${apiBaseUrl}/v1/user/approval-requests/${approvalRequestId}/decisions`,
+        () => {
+          attempts += 1
+          return HttpResponse.json(
+            { error: { code: "internal_error", message: "Not recorded" } },
+            { status: 500 }
+          )
+        }
+      )
+    )
+    await mountAdapter()
+    const action = renderReact(<>{registeredAction()}</>)
+    await waitFor(() => {
+      action.rerender(<>{registeredAction()}</>)
+      expect(screen.getByRole("button", { name: "Approve" })).toBeTruthy()
+    })
+    fireEvent.click(screen.getByRole("button", { name: "Approve" }))
+    await screen.findByText("Decision failed")
+    expect(screen.getByRole("alert").textContent).toBe("Not recorded")
+    fireEvent.click(screen.getByRole("button", { name: "Approve" }))
+    await waitFor(() => expect(attempts).toBe(2))
+  })
   it("scopes Decision errors to the Approval Request that failed", async () => {
     const otherApprovalRequestId = "70000000-0000-4000-8000-000000000007"
     const otherRequest = {
@@ -270,6 +303,8 @@ describe("CopilotKitApprovalAction", () => {
     await mountAdapter((presentation) => (
       <section data-testid={presentation.request.id}>
         <p>{presentation.state}</p>
+        <p>{presentation.label}</p>
+        <p>{presentation.error === undefined ? "no error" : "has error"}</p>
         {presentation.isActionable ? (
           <button
             type="button"
@@ -305,12 +340,21 @@ describe("CopilotKitApprovalAction", () => {
     )
     await waitFor(() => {
       expect(
-        within(screen.getByTestId(approvalRequestId)).getByText("error")
+        within(screen.getByTestId(approvalRequestId)).getByText(
+          "Decision failed"
+        )
       ).toBeTruthy()
     })
+    const failed = within(screen.getByTestId(approvalRequestId))
+    expect(failed.getByText("pending")).toBeTruthy()
+    expect(failed.getByText("has error")).toBeTruthy()
     expect(
-      within(screen.getByTestId(otherApprovalRequestId)).getByText("pending")
+      failed.getByRole("button", { name: "Approve Publish release" })
     ).toBeTruthy()
+    const other = within(screen.getByTestId(otherApprovalRequestId))
+    expect(other.getByText("pending")).toBeTruthy()
+    expect(other.getByText("Approval required")).toBeTruthy()
+    expect(other.getByText("no error")).toBeTruthy()
     expect(
       screen.getByRole("button", { name: "Approve Delete release" })
     ).toBeTruthy()
