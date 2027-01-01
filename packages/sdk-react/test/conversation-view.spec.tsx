@@ -330,6 +330,56 @@ describe("ConversationView", () => {
     const keys = (posts: { key: string | null }[]) =>
       posts.map(({ key }) => key)
 
+    it("shows when it is sent after the user left and came back", async () => {
+      const late = deferred<Response>()
+      const { posts } = servePosts(() => late.promise)
+      const { show } = await openChat()
+      type("Publish it")
+      enter()
+      await waitFor(() => expect(posts).toHaveLength(1))
+      await show(otherId)
+      await show(conversationId)
+      expect(screen.queryByText("Publish it")).toBeNull()
+      await act(async () =>
+        late.resolve(HttpResponse.json(question, { status: 201 }))
+      )
+      expect(await screen.findByText("Publish it")).toBeTruthy()
+    })
+
+    it("stays out of another conversation, and away from the next user", async () => {
+      const late = [deferred<Response>(), deferred<Response>()]
+      const { posts } = servePosts(
+        ...late.map(
+          ({ promise }) =>
+            () =>
+              promise
+        )
+      )
+      const { client, show } = await openChat()
+      const sendLate = async (count: number) => {
+        type("Publish it")
+        enter()
+        await waitFor(() => expect(posts).toHaveLength(count))
+      }
+      const settle = (index: number) =>
+        act(async () => {
+          late[index]?.resolve(HttpResponse.json(question, { status: 201 }))
+          await new Promise((resolve) => setTimeout(resolve, 100))
+        })
+      await sendLate(1)
+      await show(otherId)
+      await settle(0)
+      expect(screen.queryByText("Publish it")).toBeNull()
+
+      await show(conversationId)
+      await sendLate(2)
+      await show(otherId)
+      await act(() => signInAs(client, otherSubjectId))
+      await show(conversationId)
+      await settle(1)
+      expect(screen.queryByText("Publish it")).toBeNull()
+    })
+
     it.each([
       { where: "another conversation", id: otherId },
       { where: "another page", id: undefined },

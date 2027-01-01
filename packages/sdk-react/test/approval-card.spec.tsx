@@ -398,6 +398,34 @@ describe("a press on an ApprovalCard", () => {
     expect(onDecide).not.toHaveBeenCalled()
   })
 
+  // Where the card is on the screen, as in `getBoundingClientRect` above.
+  const onCard = { clientX: 150, clientY: 544, detail: 1 }
+
+  it.each(["pointerDown", "click"] as const)(
+    "does not count just after a %s on something that covered the card",
+    async (type) => {
+      const { onDecide } = await mountReady()
+      fireEvent[type](document.body, onCard)
+      act(() => press(button("Approve")))
+      expect(onDecide).not.toHaveBeenCalled()
+      expect(isReady()).toBe(false)
+      await wait(1_300)
+      await act(async () => press(button("Approve")))
+      expect(onDecide).toHaveBeenCalledOnce()
+    }
+  )
+
+  it("counts just after a press beside the card, and when the card itself was pressed", async () => {
+    const { onDecide } = await mountReady()
+    fireEvent.pointerDown(document.body, { ...onCard, clientY: 300 })
+    fireEvent.click(document.body, { ...onCard, clientY: 300 })
+    fireEvent.pointerDown(button("Approve"), onCard)
+    await act(async () => {
+      fireEvent.click(button("Approve"), { ...onCard, detail: 2 })
+    })
+    expect(onDecide).toHaveBeenCalledOnce()
+  })
+
   it("counts at once from the keyboard, and again after a failure", async () => {
     const held = heldDecision()
     mountCard({ onDecide: held.onDecide })
