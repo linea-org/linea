@@ -2,10 +2,13 @@
 
 import { useRenderTool } from "@copilotkit/react-core/v2"
 import { z } from "zod"
+import type { LineaUser } from "@linealabs/sdk/user"
+import { useUserChanges } from "../../hooks/use-user-changes.js"
 import {
   ApprovalRequestCard,
   useApprovalRequests,
   useDecision,
+  useLineaUser,
   type ApprovalDecision,
   type ApprovalRequest,
   type ApprovalRequestCardProps,
@@ -35,6 +38,8 @@ export type CopilotKitApprovalActionProps = ApprovalRequestsOptions & {
 }
 
 type CopilotKitApprovalRequestProps = Readonly<{
+  client: LineaUser
+  user: number
   request: ApprovalRequest
   connection: ApprovalRequestCardProps["connection"]
   connectionError: unknown
@@ -43,13 +48,18 @@ type CopilotKitApprovalRequestProps = Readonly<{
 }>
 
 function CopilotKitApprovalRequest({
+  client,
+  user,
   request,
   connection,
   connectionError,
   decide,
   render,
 }: CopilotKitApprovalRequestProps): ReactNode {
+  // CopilotKit keeps this card when CopilotKitApprovalAction is unmounted, so it follows the user itself.
+  const isCurrent = useUserChanges(client) === user
   const [decisionError, setDecisionError] = useState<unknown>()
+  if (!isCurrent) return null
   async function submit(
     outcome: DecideApprovalRequest["decision"],
     comment?: string
@@ -106,6 +116,8 @@ export function CopilotKitApprovalAction({
   conversationId,
   render,
 }: CopilotKitApprovalActionProps): null {
+  const client = useLineaUser()
+  const user = useUserChanges(client)
   const approvals = useApprovalRequests({ conversationId })
   const decision = useDecision()
   useRenderTool(
@@ -121,6 +133,8 @@ export function CopilotKitApprovalAction({
         if (!request) return null
         return (
           <CopilotKitApprovalRequest
+            client={client}
+            user={user}
             request={request}
             connection={approvals.connection}
             connectionError={approvals.error}
@@ -134,8 +148,10 @@ export function CopilotKitApprovalAction({
       approvals.connection,
       approvals.error,
       approvals.requests,
+      client,
       decision.decide,
       render,
+      user,
     ]
   )
   return null
