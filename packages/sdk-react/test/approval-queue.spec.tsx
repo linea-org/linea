@@ -154,11 +154,8 @@ describe("ApprovalQueue", () => {
       )
     )
     act(() => api.dropStreams())
-    await waitFor(
-      () => expect(approve.getAttribute("aria-disabled")).toBe("true"),
-      { timeout: 4_000 }
-    )
-    expect(screen.getByText("Reconnecting")).toBeTruthy()
+    await screen.findByText("Reconnecting", {}, { timeout: 4_000 })
+    expect(approve.getAttribute("aria-disabled")).toBe("true")
     fireEvent.click(approve)
     expect(api.decisions).toEqual([])
     await waitFor(() => expect(onError).toHaveBeenCalledOnce(), {
