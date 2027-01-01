@@ -785,6 +785,20 @@ describe("browser end-user client", () => {
       expect(sent).toHaveLength(1)
     })
   })
+  it("closes the connection when the reader stops at the connected update", async () => {
+    const cancelled = vi.fn()
+    const { client } = await authenticatedClient(
+      () =>
+        new Response(new ReadableStream({ cancel: cancelled }), {
+          headers: { "content-type": "text/event-stream" },
+        })
+    )
+    for await (const update of client.events.stream()) {
+      expect(update.kind).toBe("connected")
+      break
+    }
+    expect(cancelled).toHaveBeenCalledTimes(1)
+  })
   it("rejects malformed errors without exposing untrusted response fields", async () => {
     const { client } = await authenticatedClient(() =>
       jsonResponse(

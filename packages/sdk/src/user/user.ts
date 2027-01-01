@@ -659,8 +659,13 @@ export class LineaUser {
       )
       return
     }
-    yield { kind: "connected" }
-    yield* this.streamEventsOf(connection.response, resume)
+    try {
+      yield { kind: "connected" }
+      yield* this.streamEventsOf(connection.response, resume)
+    } finally {
+      // A reader that stops at "connected" never reads the body, which would hold the connection open.
+      connection.response.body?.cancel().catch(() => undefined)
+    }
     yield { kind: "reconnecting" }
     await waitForReconnect(
       options.reconnectDelayMs ?? DEFAULT_RECONNECT_DELAY_MS,
