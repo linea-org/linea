@@ -9,7 +9,7 @@ import type {
   Message,
 } from "@linealabs/sdk/user"
 import { useLineaUser } from "../provider/linea-user-provider.js"
-import { useUserChanges } from "./use-user-changes.js"
+import { countUserChanges, useUserChanges } from "./use-user-changes.js"
 
 /** What {@link useConversation} returns, with `refresh` and `sendMessage`. */
 export type ConversationState = {
@@ -46,6 +46,17 @@ function addMissing(messages: Message[], others: Message[]): Message[] {
   const known = new Set(messages.map(({ id }) => id))
   const missing = others.filter(({ id }) => !known.has(id))
   return missing.length === 0 ? messages : [...messages, ...missing]
+}
+
+type SentListener = (conversationId: string, message: Message) => void
+
+// The user may leave a Conversation and open it again before a send ends, so a sent Message goes to every hook that shows it.
+const sentListeners = new WeakMap<LineaUser, Set<SentListener>>()
+
+function onSent(client: LineaUser, listener: SentListener): () => void {
+  const listeners = sentListeners.get(client) ?? new Set()
+  sentListeners.set(client, listeners.add(listener))
+  return () => listeners.delete(listener)
 }
 
 /**
@@ -104,6 +115,15 @@ export function useConversation(conversationId: string): ConversationState {
       generation.current += 1
     }
   }, [refresh, user])
+  useEffect(
+    () =>
+      onSent(client, (sentTo, message) => {
+        if (sentTo !== conversationId) return
+        sentLately.current.push(message)
+        setMessages((current) => addMissing(current, [message]))
+      }),
+    [client, conversationId]
+  )
   const sendMessage = useCallback(
     async (input: CreateMessage, options?: IdempotencyOptions) => {
       const isCurrent = () =>
@@ -118,10 +138,9 @@ export function useConversation(conversationId: string): ConversationState {
           input,
           options
         )
-        if (isCurrent()) {
-          sentLately.current.push(message)
-          setMessages((current) => addMissing(current, [message]))
-        }
+        if (countUserChanges(client) === user)
+          for (const listener of sentListeners.get(client) ?? [])
+            listener(conversationId, message)
         return message
       } catch (cause) {
         if (isCurrent()) {

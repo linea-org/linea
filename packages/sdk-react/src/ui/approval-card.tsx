@@ -87,7 +87,7 @@ export function toPartProps(
 
 /** What your own `Actions` part receives: what every part does, and whether a mouse or touch press counts yet. */
 export type ApprovalCardActionsProps = ApprovalCardPartProps & {
-  /** False just after the card appeared or moved, while a mouse or touch press is ignored. Show it on your buttons. */
+  /** False just after the card appeared or moved, while a mouse or touch press is ignored. Show it on your buttons with `aria-disabled`: `disabled` drops keyboard focus and blocks keyboard presses, which always count. */
   isReady: boolean
 }
 
@@ -298,7 +298,7 @@ export function ApprovalAnswer({
   const { request, status, intent, labels, classNames } = part
   const answer = useRef<HTMLDivElement>(null)
   const isSettled = outcomeLabel(part, labels) !== undefined
-  const { isReady, guardPress } = usePressGuard(
+  const { isReady, guardPress, notePress } = usePressGuard(
     answer,
     request.id,
     status,
@@ -326,6 +326,7 @@ export function ApprovalAnswer({
       className="linea-approval-answer"
       tabIndex={-1}
       onClickCapture={guardPress}
+      onPointerDownCapture={notePress}
       onFocus={() => {
         keepsFocus.current = !isSettled
       }}
