@@ -162,6 +162,10 @@ function json(status: number, body: unknown): Response {
   })
 }
 
+function answer(operation: OperationDefinition, body: unknown): Response {
+  return json(operation.response.status, operation.response.body.parse(body))
+}
+
 function notFound(): never {
   throw new Rejection("resource_not_found", "Resource not found")
 }
@@ -332,10 +336,6 @@ export function createFakeEnvironment(
     const response = act()
     requests.set(key, { request, response })
     return response()
-  }
-
-  function answer(operation: OperationDefinition, body: unknown): Response {
-    return json(operation.response.status, operation.response.body.parse(body))
   }
 
   const routes = [

@@ -7,7 +7,7 @@ const repository = resolve(import.meta.dirname, "../../..")
 const temporary = mkdtempSync(join(tmpdir(), "linealabs-sdk-server-"))
 const pnpmCli = process.env.npm_execpath
 if (!pnpmCli) throw new Error("pnpm executable path is unavailable")
-const pnpmIsJavaScript = /\.(?:c|m)?js$/.test(pnpmCli)
+const pnpmIsJavaScript = /\.[cm]?js$/.test(pnpmCli)
 const pnpmCommand = pnpmIsJavaScript ? process.execPath : pnpmCli
 const pnpmArguments = (arguments_) =>
   pnpmIsJavaScript ? [pnpmCli, ...arguments_] : arguments_

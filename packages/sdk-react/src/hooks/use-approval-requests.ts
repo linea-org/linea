@@ -3,7 +3,7 @@
 import { LineaUserApiError, LineaUserSessionError } from "@linealabs/sdk/user"
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import type { ListApprovalRequestsQuery } from "@linealabs/protocol/resources"
-import type { ApprovalRequest } from "@linealabs/sdk/user"
+import type { ApprovalRequest, UserEventUpdate } from "@linealabs/sdk/user"
 import { useLineaUser } from "../provider/linea-user-provider.js"
 import { isStreamLimit } from "./stream-limit.js"
 import { useSessionRefresh } from "./use-session-refresh.js"
@@ -187,46 +187,49 @@ export function useApprovalRequests(
     setError(undefined)
     // True from a stream failure until a stream connects again.
     let polling = false
+    async function applyEvent(
+      event: Extract<UserEventUpdate, { kind: "event" }>["event"]
+    ): Promise<void> {
+      const approvalRequestId = event.data.approvalRequestId
+      if (typeof approvalRequestId !== "string") return
+      const currentGeneration = ++generation.current
+      const request = await client.approvalRequests.get(approvalRequestId)
+      if (generation.current !== currentGeneration) return
+      replaceRequests(mergeRequests(requestsRef.current, [request]))
+    }
+    // Ends when the hook stops following; a stream that fails rejects.
+    async function readStream(): Promise<void> {
+      for await (const update of client.events.stream({
+        conversationId: options.conversationId,
+        eventType: [
+          "approval_request.created",
+          "approval_request.decided",
+          "approval_request.cancelled",
+        ],
+        signal: controller.signal,
+      })) {
+        if (!active) return
+        if (update.kind === "reconnecting") {
+          setConnection("reconnecting")
+        } else if (update.kind === "connected") {
+          polling = false
+          await refresh()
+        } else if (update.kind === "reconciled") {
+          const currentGeneration = ++generation.current
+          await reconcile(currentGeneration, update.approvalRequests)
+          if (generation.current === currentGeneration) setConnection("ready")
+        } else {
+          await applyEvent(update.event)
+        }
+      }
+    }
     async function followStream(): Promise<void> {
       try {
-        for await (const update of client.events.stream({
-          conversationId: options.conversationId,
-          eventType: [
-            "approval_request.created",
-            "approval_request.decided",
-            "approval_request.cancelled",
-          ],
-          signal: controller.signal,
-        })) {
-          if (!active) return
-          if (update.kind === "reconnecting") {
-            setConnection("reconnecting")
-            continue
-          }
-          if (update.kind === "connected") {
-            polling = false
-            await refresh()
-            continue
-          }
-          if (update.kind === "reconciled") {
-            const currentGeneration = ++generation.current
-            await reconcile(currentGeneration, update.approvalRequests)
-            if (generation.current === currentGeneration) setConnection("ready")
-            continue
-          }
-          const approvalRequestId = update.event.data.approvalRequestId
-          if (typeof approvalRequestId !== "string") continue
-          const currentGeneration = ++generation.current
-          const request = await client.approvalRequests.get(approvalRequestId)
-          if (generation.current !== currentGeneration) continue
-          replaceRequests(mergeRequests(requestsRef.current, [request]))
-        }
+        await readStream()
       } catch (cause) {
-        if (!active) return
-        const isFirstFailure = !polling
+        // While polling, the poll still works, so a failed retry is not news.
+        if (!active || polling) return
         polling = true
-        // The poll still works, so a failed retry is not news.
-        if (!isFirstFailure) return
         if (isStreamLimit(cause)) {
           // The stream may have dropped, so read what it missed and leave "reconnecting".
           await refresh()

@@ -64,7 +64,7 @@ const idKeys =
 const badIds = [
   [
     new RegExp(
-      `\\b(?:${idKeys})\\s*[:=]\\s*"(?![0-9a-f]{8}-[0-9a-f-]{27}")[^"]*"`
+      String.raw`\b(?:${idKeys})\s*[:=]\s*"(?![0-9a-f]{8}-[0-9a-f-]{27}")[^"]*"`
     ),
     "ids are UUIDs",
   ],
@@ -130,7 +130,7 @@ try {
   } catch (error) {
     problems.push(
       error.stdout
-        .replace(/__/g, "/")
+        .replaceAll("__", "/")
         .replace(/\/L(\d+)\.tsx/g, " sample at line $1,")
     )
   }

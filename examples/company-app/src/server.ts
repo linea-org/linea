@@ -120,15 +120,7 @@ async function handle(request: IncomingMessage, response: ServerResponse) {
   if (request.method === "POST" && request.headers.origin !== publicOrigin)
     throw new HttpError(403, "Cross-origin request refused")
   if (request.method === "POST" && path === "/api/session") {
-    const body = await readBody(request)
-    const session = gate.signIn(
-      typeof body === "object" && body !== null && "code" in body
-        ? body.code
-        : undefined,
-      request.socket.remoteAddress ?? "unknown"
-    )
-    setSessionCookie(response, session.id, sessionLifetimeMs / 1000)
-    response.writeHead(204).end()
+    await signIn(request, response)
     return
   }
   if (request.method === "POST" && path === "/api/session/logout") {
@@ -138,41 +130,62 @@ async function handle(request: IncomingMessage, response: ServerResponse) {
     return
   }
   if (request.method === "POST" && path === "/api/tasks") {
-    const owned = gate.session(sessionId(request)).tasks
-    if (owned.size >= maxTasksPerSession)
-      throw new HttpError(429, "Task limit reached for this demo session")
-    // Reserve the slot before any await so overlapping requests cannot all pass the limit.
-    const slot = crypto.randomUUID()
-    owned.add(slot)
-    try {
-      const repository = allowedRepository(
-        repositories,
-        await readBody(request)
-      )
-      const subject = await client.subjects.provision({
-        issuerSubject,
-        metadata: {},
-      })
-      const execution = await client.executions.start({
-        agentId,
-        externalSubjectId: subject.id,
-        input: { repository },
-      })
-      owned.add(execution.id)
-      json(response, 202, { id: execution.id, ...taskFor(execution) })
-    } finally {
-      owned.delete(slot)
-    }
+    await startTask(request, response)
     return
   }
   const match = /^\/api\/tasks\/([0-9a-f-]{36})$/.exec(path)
   if (request.method === "GET" && match?.[1]) {
-    if (!gate.session(sessionId(request)).tasks.has(match[1]))
-      throw new HttpError(404, "Not found")
-    json(response, 200, taskFor(await client.executions.get(match[1])))
+    await showTask(request, response, match[1])
     return
   }
   json(response, 404, { message: "Not found" })
+}
+
+async function signIn(request: IncomingMessage, response: ServerResponse) {
+  const body = await readBody(request)
+  const session = gate.signIn(
+    typeof body === "object" && body !== null && "code" in body
+      ? body.code
+      : undefined,
+    request.socket.remoteAddress ?? "unknown"
+  )
+  setSessionCookie(response, session.id, sessionLifetimeMs / 1000)
+  response.writeHead(204).end()
+}
+
+async function startTask(request: IncomingMessage, response: ServerResponse) {
+  const owned = gate.session(sessionId(request)).tasks
+  if (owned.size >= maxTasksPerSession)
+    throw new HttpError(429, "Task limit reached for this demo session")
+  // Reserve the slot before any await so overlapping requests cannot all pass the limit.
+  const slot = crypto.randomUUID()
+  owned.add(slot)
+  try {
+    const repository = allowedRepository(repositories, await readBody(request))
+    const subject = await client.subjects.provision({
+      issuerSubject,
+      metadata: {},
+    })
+    const execution = await client.executions.start({
+      agentId,
+      externalSubjectId: subject.id,
+      input: { repository },
+    })
+    owned.add(execution.id)
+    json(response, 202, { id: execution.id, ...taskFor(execution) })
+  } finally {
+    owned.delete(slot)
+  }
+}
+
+async function showTask(
+  request: IncomingMessage,
+  response: ServerResponse,
+  executionId: string
+) {
+  if (!gate.session(sessionId(request)).tasks.has(executionId))
+    throw new HttpError(404, "Not found")
+  json(response, 200, taskFor(await client.executions.get(executionId)))
 }
 
 function taskFor(execution: Awaited<ReturnType<typeof client.executions.get>>) {

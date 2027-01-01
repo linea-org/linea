@@ -57,12 +57,12 @@ export function approvalRequest(
 ): ApprovalRequest {
   const decided =
     state === "approved" || state === "rejected" || state === "timeout"
+  const openStatus = decided ? "decided" : "pending"
   return {
     id: approvalRequestId,
     executionId,
     conversationId,
-    status:
-      state === "cancelled" ? "cancelled" : decided ? "decided" : "pending",
+    status: state === "cancelled" ? "cancelled" : openStatus,
     version: decided || state === "cancelled" ? 2 : 1,
     display: {
       title: "Publish release",
