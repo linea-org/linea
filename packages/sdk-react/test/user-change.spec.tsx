@@ -1,4 +1,11 @@
-import { act, render, renderHook, waitFor } from "@testing-library/react"
+import {
+  act,
+  fireEvent,
+  render,
+  renderHook,
+  waitFor,
+  within,
+} from "@testing-library/react"
 import { http, HttpResponse } from "msw"
 import type { LineaUser } from "@linealabs/sdk/user"
 import type { ReactElement, ReactNode } from "react"
@@ -10,7 +17,10 @@ import {
   useDecision,
   useExecution,
 } from "../src/index.js"
-import { CopilotKitApprovalAction } from "../src/copilotkit.js"
+import {
+  CopilotKitApprovalAction,
+  type CopilotKitApprovalPresentation,
+} from "../src/copilotkit.js"
 import { authenticatedClient } from "./authenticated-client.js"
 import {
   approvalRequest,
@@ -585,5 +595,107 @@ describe("when the user signs out", () => {
     await quiet()
     expect(shown()).toBeNull()
     unmount()
+  })
+})
+
+// CopilotKit keeps the last `render` it was given, and its chat, when the app unmounts the action.
+describe.each([
+  { card: "the default card", customRender: undefined },
+  {
+    card: "a custom render",
+    customRender: ({ request }: CopilotKitApprovalPresentation) => (
+      <label>
+        {request.display.title}
+        <textarea />
+      </label>
+    ),
+  },
+])("when CopilotKitApprovalAction with $card was unmounted", (options) => {
+  async function unmountAction() {
+    const title = (request: Request) =>
+      isFirstUser(request) ? "First user's request" : "Next user's request"
+    server.use(
+      http.get(approvalsUrl, ({ request }) => {
+        const pending = approvalRequest("pending")
+        const display = { ...pending.display, title: title(request) }
+        return HttpResponse.json({
+          data: [{ ...pending, display }],
+          nextCursor: null,
+        })
+      }),
+      http.get(executionUrl, () =>
+        HttpResponse.json(
+          { error: { code: "session_expired", message: "Expired" } },
+          { status: 401 }
+        )
+      ),
+      // The sign-out call stays unanswered, as on a slow API.
+      http.delete(
+        `${apiBaseUrl}/v1/user-sessions/current`,
+        () => new Promise(() => {})
+      )
+    )
+    const client = await authenticatedClient()
+    const mountAction = () =>
+      render(
+        <LineaUserProvider client={client}>
+          <CopilotKitApprovalAction render={options.customRender} />
+        </LineaUserProvider>
+      )
+    const draw = () =>
+      copilotKit.render?.({ parameters: { approvalRequestId } }) ?? null
+    const action = mountAction()
+    await waitFor(() => expect(draw()).not.toBeNull())
+    const chat = render(draw())
+    const comment = within(chat.container).getByRole<HTMLTextAreaElement>(
+      "textbox"
+    )
+    fireEvent.change(comment, { target: { value: "Typed" } })
+    action.unmount()
+    expect(chat.container.textContent).toContain("First user's request")
+    return { client, chat, comment, draw, mountAction }
+  }
+
+  it.each([
+    {
+      change: "the user signs out",
+      leave: async (client: LineaUser) => {
+        void client.session.revoke().catch(() => undefined)
+        await Promise.resolve()
+      },
+    },
+    {
+      change: "a different user signs in",
+      leave: (client: LineaUser) => signInAs(client, otherSubjectId),
+    },
+  ])("shows nothing from before once $change", async ({ leave }) => {
+    const { client, chat, draw, mountAction } = await unmountAction()
+    await act(() => leave(client))
+    expect(chat.container.innerHTML).toBe("")
+    // The chat itself may also be mounted again, before the action is.
+    const reopened = render(draw())
+    expect(reopened.container.innerHTML).toBe("")
+    await act(() => signInAs(client, otherSubjectId))
+    expect(reopened.container.innerHTML).toBe("")
+    mountAction()
+    await waitFor(() => {
+      reopened.rerender(draw())
+      expect(reopened.container.textContent).toContain("Next user's request")
+    })
+    expect(reopened.container.querySelector("textarea")?.value).toBe("")
+  })
+
+  it("keeps the request and a typed comment when the same user returns after expiry", async () => {
+    const { client, chat, comment, draw } = await unmountAction()
+    await act(() => client.executions.get(executionId).catch(() => undefined))
+    await expect(client.session.get()).resolves.toBeUndefined()
+    expect(chat.container.textContent).toContain("First user's request")
+    await act(() => signInAs(client, externalSubjectId))
+    expect(chat.container.textContent).toContain("First user's request")
+    expect(chat.getByRole("textbox")).toBe(comment)
+    expect(comment.value).toBe("Typed")
+    expect(render(draw()).container.textContent).toContain(
+      "First user's request"
+    )
   })
 })
