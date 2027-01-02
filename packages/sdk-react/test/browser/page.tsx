@@ -258,7 +258,7 @@ const TwoSteps: Scene = ({ request }) => {
   )
 }
 
-function FastButton({ onClick, ...props }: ApprovalButtonProps) {
+function FastButton({ onClick, ...props }: Readonly<ApprovalButtonProps>) {
   return <button {...props} onPointerUp={onClick} style={size} id="approve" />
 }
 const FastPress: Scene = ({ request }) => (
