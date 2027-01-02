@@ -115,7 +115,7 @@
   min-height: 0;
   overflow-y: auto;
   /* The title of an open request stays at the top. */
-  scroll-padding-top: 5rem;
+  scroll-padding-top: 6.5rem;
   --scroll-padding: 2rem;
   padding: var(--scroll-padding) 1.5rem 3rem;
 }
@@ -461,7 +461,7 @@
   cursor: default;
 }
 
-.ticket button:focus-visible {
+.ticket :is(button, output):focus-visible {
   outline: 2px solid var(--demo-text);
   outline-offset: 2px;
 }

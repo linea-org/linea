@@ -10,7 +10,7 @@ import {
   type ApprovalCardStatus,
 } from "@linealabs/sdk-react/ui"
 import { visibleText } from "linea-demo-kit"
-import { useEffect, useState } from "react"
+import { useEffect, useRef, useState } from "react"
 import { AgentFlag } from "./agents"
 import { FigureFirst } from "./figure-first"
 
@@ -96,6 +96,13 @@ function Ticket(props: Readonly<TicketProps>) {
   const { title, description, details } = card.request.display
   const isOpen = card.status in openText
   const name = visibleText(title)
+  const result = useRef<HTMLOutputElement>(null)
+  const hasFocus = useRef(false)
+  useEffect(() => {
+    // The button that was pressed is gone, so its focus goes to what came of it.
+    if (!isOpen && hasFocus.current) result.current?.focus()
+    hasFocus.current = false
+  }, [isOpen])
   const answers = [
     { text: "Yes", decision: "approved" },
     { text: "No", decision: "rejected" },
@@ -109,7 +116,14 @@ function Ticket(props: Readonly<TicketProps>) {
       {description ? <p dir="auto">{visibleText(description)}</p> : null}
       <FigureFirst request={card.request} classNames={{}} />
       {isOpen ? (
-        <div>
+        <div
+          onFocus={() => {
+            hasFocus.current = true
+          }}
+          onBlur={() => {
+            hasFocus.current = false
+          }}
+        >
           {answers.map(({ text, decision }) => (
             <button
               key={decision}
@@ -128,7 +142,7 @@ function Ticket(props: Readonly<TicketProps>) {
           ))}
         </div>
       ) : null}
-      <output>
+      <output ref={result} tabIndex={-1}>
         {openText[card.status] ?? outcome(card.status, card.request)}
       </output>
     </article>
