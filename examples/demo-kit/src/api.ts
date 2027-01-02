@@ -47,6 +47,7 @@ class Refusal extends Error {
 /** The `.invalid` domain never resolves, so a request that got past the demo could not reach anything. */
 export const demoBaseUrl = "https://linea-demo.invalid"
 export const demoEnvironmentId = "80000000-0000-4000-8000-000000000008"
+const demoWorkflowId = "50000000-0000-4000-8000-000000000005"
 export const people: readonly [DemoPerson, DemoPerson] = [
   { id: "90000000-0000-4000-8000-000000000009", name: "Nadia" },
   { id: "91000000-0000-4000-8000-000000000009", name: "Sam" },
@@ -155,12 +156,13 @@ export class DemoApi {
   addConversation(
     title: string | null,
     lastActivityAt: string,
-    personId = this.personId
+    personId = this.personId,
+    workflowId = demoWorkflowId
   ): Conversation {
     const conversation: Conversation = {
       id: crypto.randomUUID(),
       environmentId: demoEnvironmentId,
-      workflowId: "50000000-0000-4000-8000-000000000005",
+      workflowId,
       externalSubjectId: personId,
       externalThreadKey: null,
       title,
@@ -173,6 +175,11 @@ export class DemoApi {
     }
     this.conversations.set(conversation.id, conversation)
     return conversation
+  }
+
+  /** The Workflow that answers in a Conversation. */
+  workflowOf(conversationId: string): string {
+    return this.found(this.conversations.get(conversationId)).workflowId
   }
 
   addMessage(
@@ -212,7 +219,7 @@ export class DemoApi {
     this.executions.set(id, {
       id,
       environmentId: demoEnvironmentId,
-      workflowId: "50000000-0000-4000-8000-000000000005",
+      workflowId: conversation?.workflowId ?? demoWorkflowId,
       externalSubjectId: conversation?.externalSubjectId ?? personId,
       conversationId,
       status: "queued",
@@ -468,7 +475,12 @@ export class DemoApi {
       case "POST conversations":
         return json(
           201,
-          this.addConversation(null, new Date().toISOString(), personId)
+          this.addConversation(
+            null,
+            new Date().toISOString(),
+            personId,
+            (body as { workflowId?: string } | undefined)?.workflowId
+          )
         )
       case "GET conversations/id":
         return json(200, this.ownedBy(personId, this.conversations.get(id)))
@@ -526,7 +538,10 @@ export class DemoApi {
   }
 
   private receiveMessage(conversationId: string, body: unknown): Message {
-    const { content } = body as { content: string }
+    const { content } = (body ?? {}) as { content?: unknown }
+    if (typeof content !== "string" || content.trim() === "") {
+      throw new Refusal("validation_failed", 400, "content must be some text")
+    }
     const executionId = this.startRun(conversationId)
     const message = this.addMessage({
       conversationId,
@@ -543,12 +558,20 @@ export class DemoApi {
     body: unknown,
     headers: Headers
   ): ApprovalDecision {
-    const key = headers.get("idempotency-key") ?? ""
-    const earlier = this.decisions.get(key)
+    const givenKey = headers.get("idempotency-key")
+    const key = givenKey && `${approvalRequestId} ${givenKey}`
+    const earlier = key && this.decisions.get(key)
     if (earlier) return earlier
-    const { decision, comment } = body as {
-      decision: ApprovalDecision["outcome"]
+    const { decision, comment } = (body ?? {}) as {
+      decision?: unknown
       comment?: string
+    }
+    if (decision !== "approved" && decision !== "rejected") {
+      throw new Refusal(
+        "validation_failed",
+        400,
+        "decision must be approved or rejected"
+      )
     }
     const recorded: ApprovalDecision = {
       id: crypto.randomUUID(),
@@ -559,7 +582,7 @@ export class DemoApi {
       decidedAt: new Date().toISOString(),
     }
     this.decide(approvalRequestId, recorded)
-    this.decisions.set(key, recorded)
+    if (key) this.decisions.set(key, recorded)
     return recorded
   }
 

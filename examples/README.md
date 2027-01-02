@@ -5,8 +5,8 @@
 > and the API they call is early access and not live yet, so there is no
 > `npm install @linealabs/...` that works today. These examples use the
 > packages in this repository, linked as pnpm workspace packages. The
-> [demos](#see-the-react-sdk-with-demo-data) and `webhooks` run on their own;
-> every other example needs a real Linea Environment to do anything useful. See
+> [demos](#see-the-react-sdk-with-demo-data), `prototype-agent-first` and
+> `webhooks` run on their own; every other example needs a real Linea Environment to do anything useful. See
 > the [versioning policy](../docs/versioning.md).
 
 ## See the React SDK with demo data
@@ -31,6 +31,13 @@ rebuilds at once get in each other's way. Once started they can run together.
 
 The dark bar at the top of each demo puts the API into other states, such as
 offline, a slow answer, a session that has ended or someone else signing in.
+
+## A prototype of an agent-first API
+
+[`prototype-agent-first`](prototype-agent-first) is an experiment: an agent in one file
+that asks a person before it changes anything, with a chat and a page for the team. It
+needs no account, key or network. Its model and its Linea API are simulated, and the API
+it proposes is not part of the SDK and may never ship.
 
 ## Examples that use a real Environment
 
