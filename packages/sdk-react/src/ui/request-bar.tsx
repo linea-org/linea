@@ -13,27 +13,43 @@ function topOfText(card: Element): number | undefined {
     if (!texts.currentNode.textContent?.trim()) continue
     const range: Partial<Range> = document.createRange()
     range.selectNodeContents?.(texts.currentNode)
-    // jsdom has no layout, and not this function either.
-    return range.getClientRects?.()[0]?.top
+    // jsdom has no layout, and not this function either. Text that is not drawn, as the name of a picture, has no place.
+    const place = range.getClientRects?.()[0]
+    if (place) return place.top
   }
   return undefined
 }
 
-/** The edges that `element` goes under when it is scrolled. */
-function viewOf(element: Element): { top: number; bottom: number } {
+/** `element` and everything around it, also outside a shadow root. */
+function boxesAround(element: Element): Element[] {
+  const boxes: Element[] = []
+  let box: Node | null = element
+  while (box instanceof Element) {
+    boxes.push(box)
+    const parent: Node | null = box.assignedSlot ?? box.parentNode
+    box = parent instanceof ShadowRoot ? parent.host : parent
+  }
+  return boxes
+}
+
+/** The edges that `element` goes under when it is scrolled. `header` is the height of what the app has fixed over the top of the page. */
+function viewOf(
+  element: Element,
+  header: number
+): { top: number; bottom: number } {
   let top = 0
   let bottom = window.innerHeight
-  for (let box: Element | null = element; box; box = box.parentElement) {
+  for (const box of boxesAround(element)) {
     const { overflowY, position } = getComputedStyle(box)
     if (box !== element && overflowY !== "visible") {
       const rect = box.getBoundingClientRect()
       top = Math.max(top, rect.top + box.clientTop)
       bottom = Math.min(bottom, rect.bottom)
     }
-    // What is around a dialog does not cut it off.
-    if (position === "fixed") break
+    // What is around a dialog does not cut it off, and the header is not over it.
+    if (position === "fixed") return { top, bottom }
   }
-  return { top, bottom }
+  return { top: Math.max(top, header), bottom }
 }
 
 /**
@@ -53,13 +69,16 @@ export function RequestBar({
     const card = track.current?.parentElement
     if (!card || !bar.current) return
     const { top, bottom } = card.getBoundingClientRect()
-    const inset = Number.parseFloat(getComputedStyle(bar.current).top) || 0
-    const view = viewOf(card)
-    const edge = Math.max(top, view.top + inset)
-    // For the stylesheet, to leave room above a button that gets the focus.
+    const style = getComputedStyle(bar.current)
+    // Without the stylesheet it would lie over the request and hide it.
+    if (style.position !== "sticky") return
+    const view = viewOf(card, Number.parseFloat(style.top) || 0)
+    const edge = Math.max(top, view.top)
+    const isInView = top >= view.top - 1 && bottom <= view.bottom + 1
+    // For the stylesheet, to leave room above a button that gets the focus. With all of it in view, the focus moves nothing.
     card.style.setProperty(
       "--_view-height",
-      `${Math.max(0, Math.round(view.bottom - view.top))}px`
+      `${isInView ? 0 : Math.max(0, Math.round(view.bottom - view.top))}px`
     )
     const textTop = topOfText(card)
     const isCut =
@@ -79,12 +98,17 @@ export function RequestBar({
     const stop = new AbortController()
     const options = { capture: true, passive: true, signal: stop.signal }
     addEventListener("scroll", measure, options)
+    // The page does not hear of a scroll inside a shadow root.
+    const root = card?.getRootNode()
+    if (root instanceof ShadowRoot)
+      root.addEventListener("scroll", measure, options)
     addEventListener("resize", measure, options)
     const observer =
       card && typeof ResizeObserver !== "undefined"
         ? new ResizeObserver(measure)
         : undefined
-    if (card) observer?.observe(card)
+    // What goes away above the card moves it without a scroll, and makes something around it lower.
+    if (card) for (const box of boxesAround(card)) observer?.observe(box)
     return () => {
       stop.abort()
       observer?.disconnect()

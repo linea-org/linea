@@ -12,9 +12,12 @@ export function useIsScrollable(
   const measure = () => {
     const element = box.current
     if (!element) return
+    const canScroll = getComputedStyle(element).overflowY !== "visible"
     const height = element.scrollHeight - (note.current?.offsetHeight ?? 0)
     // All are rounded, so they can be one off with the note and not without it. That must not bring the note back and forth.
-    setIsScrollable((was) => height > element.clientHeight + (was ? 0 : 1))
+    setIsScrollable(
+      (was) => canScroll && height > element.clientHeight + (was ? 0 : 1)
+    )
   }
   useIsomorphicLayoutEffect(measure)
   useEffect(() => {

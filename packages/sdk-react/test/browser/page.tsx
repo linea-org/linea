@@ -344,6 +344,55 @@ function OwnHeader({ display }: Readonly<ApprovalCardPartProps>) {
   return <h3 style={{ margin: 0, padding: 20 }}>{display.title}</h3>
 }
 
+// The name of the picture is text that is not drawn.
+function PictureHeader({ display }: Readonly<ApprovalCardPartProps>) {
+  return (
+    <h3 style={{ margin: 0, padding: 20 }}>
+      <svg width="16" height="16">
+        <title>Refund</title>
+      </svg>
+      <span style={{ display: "none" }}>New</span>
+      {display.title}
+    </h3>
+  )
+}
+
+/** A box that scrolls, lower on the page. */
+function Box({ children }: Readonly<{ children: ReactNode }>) {
+  return (
+    <div id="box" style={{ height: 350, marginTop: 100, overflow: "auto" }}>
+      {children}
+      <div style={{ height: 600 }} />
+    </div>
+  )
+}
+
+/** As an app that is put into a page of someone else. */
+function Shadow({ children }: Readonly<{ children: ReactNode }>) {
+  const [root, setRoot] = useState<ShadowRoot | null>(null)
+  const styles = [...document.querySelectorAll("style")]
+    .map(({ textContent }) => textContent)
+    .join("\n")
+  return (
+    <div
+      ref={(host) => {
+        if (host)
+          setRoot(host.shadowRoot ?? host.attachShadow({ mode: "open" }))
+      }}
+    >
+      {root
+        ? createPortal(
+            <>
+              <style>{styles}</style>
+              {children}
+            </>,
+            root
+          )
+        : null}
+    </div>
+  )
+}
+
 function Page({ children }: Readonly<{ children: ReactNode }>) {
   return (
     // An app often hides what sticks out sideways, which also stops `position: sticky` in it.
@@ -396,6 +445,43 @@ const scenes: Record<string, Scene> = {
         request={request}
         onDecide={onDecide}
         components={{ Header: OwnHeader }}
+      />
+    </Page>
+  ),
+  PictureHeaderOnPage: ({ request }) => (
+    <Page>
+      <ApprovalCard
+        request={request}
+        onDecide={onDecide}
+        components={{ Header: PictureHeader }}
+      />
+    </Page>
+  ),
+  CardInBox: ({ request }) => (
+    <Box>
+      <ApprovalCard request={request} onDecide={onDecide} />
+    </Box>
+  ),
+  ShadowInBox: ({ request }) => (
+    <Box>
+      <Shadow>
+        <ApprovalCard request={request} onDecide={onDecide} />
+      </Shadow>
+    </Box>
+  ),
+  BoxInShadow: ({ request }) => (
+    <Shadow>
+      <Box>
+        <ApprovalCard request={request} onDecide={onDecide} />
+      </Box>
+    </Shadow>
+  ),
+  LongWordsOnPage: ({ request }) => (
+    <Page>
+      <ApprovalCard
+        request={request}
+        onDecide={onDecide}
+        labels={{ scrollForMore: "Прокрутите, чтобы увидеть всё" }}
       />
     </Page>
   ),
