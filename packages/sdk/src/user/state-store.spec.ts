@@ -6,6 +6,7 @@ import { createUserStateStore } from "./state-store.js"
 function stubIndexedDb() {
   const values = new Map<string, unknown>()
   const database = {
+    close() {},
     transaction() {
       const transaction = {
         oncomplete: () => {},
@@ -15,12 +16,14 @@ function stubIndexedDb() {
               result: structuredClone(values.get(key)),
               onsuccess: () => {},
             }
-            queueMicrotask(() => request.onsuccess())
+            queueMicrotask(() => {
+              request.onsuccess()
+              transaction.oncomplete()
+            })
             return request
           },
           put(value: unknown, key: string) {
             values.set(key, structuredClone(value))
-            queueMicrotask(() => transaction.oncomplete())
           },
         }),
       }
@@ -49,7 +52,7 @@ describe("the default browser store", () => {
     stubIndexedDb()
     const store = createUserStateStore("environment", undefined)
 
-    await store.save({ authorization, session: undefined })
+    await store.update(() => ({ authorization, session: undefined }))
 
     await expect(store.load()).resolves.toEqual({
       authorization,
@@ -61,7 +64,10 @@ describe("the default browser store", () => {
     stubIndexedDb()
     const store = createUserStateStore("environment", undefined)
 
-    await store.save({ authorization: undefined, session: undefined })
+    await store.update(() => ({
+      authorization: undefined,
+      session: undefined,
+    }))
 
     await expect(store.load()).resolves.toEqual({
       authorization: undefined,

@@ -213,4 +213,35 @@ describe("ApprovalQueue", () => {
     await screen.findByRole("button", { name: "Approve" })
     expect(screen.queryByRole("button", { name: "Try again" })).toBeNull()
   })
+
+  it("says that it could not load, not that nothing waits, while the API is down", async () => {
+    server.use(
+      http.get(`${apiBaseUrl}/v1/user/approval-requests`, () =>
+        HttpResponse.error()
+      ),
+      http.get(`${apiBaseUrl}/v1/user/events`, () => HttpResponse.error())
+    )
+    const client = await authenticatedClient()
+    const shown: string[] = []
+    const watch = new MutationObserver(() =>
+      shown.push(document.body.textContent)
+    )
+    watch.observe(document.body, { childList: true, subtree: true })
+    renderWithLinea(client, <ApprovalQueue />)
+    expect(screen.getByText("Loading requests")).toBeTruthy()
+    await screen.findByText(/could not be loaded/, {}, { timeout: 4_000 })
+    // Longer than the feed waits before it tries its stream again.
+    await act(() => new Promise((resolve) => setTimeout(resolve, 1_200)))
+    expect(screen.getByText(/could not be loaded/)).toBeTruthy()
+    serveApi({ requests: [] })
+    await screen.findByText(
+      "Nothing needs you right now",
+      {},
+      { timeout: 4_000 }
+    )
+    watch.disconnect()
+    expect(
+      shown.filter((text) => text.includes("Nothing needs you"))
+    ).toHaveLength(1)
+  })
 })

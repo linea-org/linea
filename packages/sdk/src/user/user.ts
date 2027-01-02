@@ -29,6 +29,7 @@ import {
   type UserRequests,
 } from "./resources.js"
 import { isKnownEvent, type ReceivedEvent } from "../events/received-event.js"
+import { oneTabAtATime, tellOtherTabs, watchOtherTabs } from "./other-tabs.js"
 import { readEventStream, waitForReconnect } from "./event-stream.js"
 import {
   LineaUserApiError,
@@ -58,6 +59,7 @@ import {
 import {
   createUserStateStore,
   type LineaUserStorage,
+  type StateChange,
   type StoredUserSession,
   type StoredUserState,
   type UserStateStore,
@@ -83,7 +85,8 @@ type SessionRequest = {
   retryable: boolean
   signal: AbortSignal | undefined
   idempotencyKey: string | undefined
-  isSignOut?: boolean
+  // For a sign-out, which has already taken the session out of storage.
+  session?: StoredUserSession
 }
 type SessionAttemptState = {
   attempt: number
@@ -121,6 +124,11 @@ function shouldRetryNetwork(
     !request.signal?.aborted &&
     error instanceof LineaUserNetworkError
   )
+}
+
+function requireUnexpired(session: StoredUserSession): void {
+  if (Date.parse(session.expiresAt) <= Date.now())
+    throw new LineaUserSessionError("session_expired")
 }
 
 function throwIfCancelled(signal: AbortSignal | undefined): void {
@@ -236,6 +244,7 @@ class Session {
 
   /**
    * Calls `listener` when the user's data should go: when `revoke()` starts, before the API answers, and when someone else signs in.
+   * In a browser that includes a sign-out or sign-in in another tab of the app.
    * After a sign-out the next sign-in calls it too, whoever it is. A session that expires does not, nor does the same user signing in after that.
    * Returns a function that stops it.
    */
@@ -288,13 +297,17 @@ export class LineaUser {
   private readonly store: UserStateStore
   private readonly proofKeys: LineaUserProofKeyStore
   private readonly hasDurableStorage: boolean
-  private statePromise: Promise<StoredUserState> | undefined
+  private readonly tabsName: string
   private refreshFlight: RefreshFlight | undefined
-  private stateMutation = Promise.resolve()
+  private stateAccess = Promise.resolve()
   // Kept when a session expires, to tell whether the next sign-in is the same user; null after a sign-out.
   private lastSubjectId: string | null | undefined
-  // From the start of a sign-out until the next sign-in, a stored session serves only the sign-out itself.
-  private isSignedOut = false
+  // The last session this client knew, by its key, and the last one it found to have ended itself.
+  private knownKeyId: string | undefined
+  private endedKeyId: string | undefined
+  // From the start of a sign-out until storage no longer has the session.
+  private isSigningOut = false
+  private stopWatching: (() => void) | undefined
   private readonly userChangeListeners = new Set<() => void>()
 
   constructor(options: LineaUserOptions) {
@@ -310,6 +323,7 @@ export class LineaUser {
     }
     this.hasDurableStorage = hasDurableStorage(options)
     const namespace = `${this.baseUrl}|${this.environmentId}`
+    this.tabsName = `linea-user-sdk:${namespace}`
     this.store = createUserStateStore(namespace, options.storage)
     this.proofKeys = createProofKeyStore(
       this.cryptoImplementation,
@@ -378,18 +392,17 @@ export class LineaUser {
         "Authorization URL has no state"
       )
     }
-    await this.mutateState(async () => {
-      const stored = await this.state()
+    await this.updateState((stored) => {
       // A call already reported as over must not leave a pending sign-in behind.
       throwIfCancelled(signal)
-      await this.saveState({
+      return {
         ...stored,
         authorization: {
           state,
           redirectUri: input.redirectUri,
           codeVerifier: pkce.verifier,
         },
-      })
+      }
     })
     return response
   }
@@ -469,11 +482,9 @@ export class LineaUser {
         publicJwk: proofKey.publicJwk,
       }
       // The call may already be reported cancelled; checking inside the queued change stops a late finish signing in or overwriting a newer sign-in.
-      await this.mutateState(async () => {
+      await this.changeUser(() => {
         throwIfCancelled(signal)
-        await this.saveState({ authorization: undefined, session })
-        this.isSignedOut = false
-        this.setUser(session.externalSubjectId)
+        return { authorization: undefined, session }
       })
       if (signal?.aborted) {
         await this.clearSession(proofKey.id)
@@ -489,7 +500,7 @@ export class LineaUser {
   private async currentSession(): Promise<LineaUserSession | undefined> {
     const state = await this.state()
     const session = state.session
-    if (!session || this.isSignedOut) return undefined
+    if (!session || this.isSigningOut) return undefined
     if (Date.parse(session.expiresAt) <= Date.now()) {
       await this.clearSession(session.proofKeyId)
       return undefined
@@ -534,9 +545,22 @@ export class LineaUser {
     return flight
   }
 
-  // Never repeated: success replaces the token, so a second request would be refused. A refusal clears the sign-in.
+  // Another tab may be refreshing too, and then its new token serves both.
   private async refreshOnce(signal: AbortSignal): Promise<LineaUserSession> {
-    const sent = await this.requireSession()
+    const found = await this.requireSession()
+    return oneTabAtATime(`${this.tabsName}|refresh`, signal, async () => {
+      const current = await this.requireSession(found.externalSubjectId)
+      return current.accessToken === found.accessToken
+        ? this.sendRefresh(current, signal)
+        : this.publicSession(current)
+    })
+  }
+
+  // Never repeated: success replaces the token, so a second request would be refused. A refusal clears the sign-in.
+  private async sendRefresh(
+    sent: StoredUserSession,
+    signal: AbortSignal
+  ): Promise<LineaUserSession> {
     let refreshed: { credential: EndUserSessionCredential; nonce: string }
     try {
       refreshed = await this.sendWithSession(
@@ -580,20 +604,22 @@ export class LineaUser {
     proofKeyId: string,
     refreshed: { credential: EndUserSessionCredential; nonce: string }
   ): Promise<LineaUserSession> {
-    let saved: StoredUserSession | undefined
-    await this.mutateState(async () => {
-      const state = await this.state()
-      if (state.session?.proofKeyId !== proofKeyId) return
-      saved = {
-        ...state.session,
-        accessToken: refreshed.credential.accessToken,
-        dpopNonce: refreshed.nonce,
-        expiresAt: refreshed.credential.expiresAt,
-      }
-      await this.saveState({ ...state, session: saved })
-    })
-    if (!saved) throw new LineaUserSessionError("session_unavailable")
-    return this.publicSession(saved)
+    const { session } = await this.updateState((state) =>
+      state.session?.proofKeyId === proofKeyId
+        ? {
+            ...state,
+            session: {
+              ...state.session,
+              accessToken: refreshed.credential.accessToken,
+              dpopNonce: refreshed.nonce,
+              expiresAt: refreshed.credential.expiresAt,
+            },
+          }
+        : state
+    )
+    if (session?.proofKeyId !== proofKeyId)
+      throw new LineaUserSessionError("session_unavailable")
+    return this.publicSession(session)
   }
 
   private revokeSession(options: RequestOptions): Promise<void> {
@@ -601,10 +627,11 @@ export class LineaUser {
       options,
       revokeEndUserSessionOperation.path,
       async (signal) => {
-        this.isSignedOut = true
+        this.isSigningOut = true
         this.setUser(null)
-        const session = await this.requireSession(true)
+        const session = await this.takeSession()
         try {
+          requireUnexpired(session)
           const response = await this.requestWithSession({
             method: revokeEndUserSessionOperation.method,
             path: revokeEndUserSessionOperation.path,
@@ -614,16 +641,27 @@ export class LineaUser {
             retryable: false,
             signal,
             idempotencyKey: undefined,
-            isSignOut: true,
+            session,
           })
           if (!response.ok)
             throw await parseErrorResponse(response, response.url)
         } finally {
-          // A slow cleanup finishes after the call is reported over, and still removes the session.
-          await this.clearSession(session.proofKeyId)
+          // A slow cleanup finishes after the call is reported over, and still removes the key.
+          await this.proofKeys.remove(session.proofKeyId)
         }
       }
     )
+  }
+
+  // Before the API is asked, so that no tab waits for its answer and closing this one does not keep the user signed in.
+  private async takeSession(): Promise<StoredUserSession> {
+    let taken: StoredUserSession | undefined
+    await this.changeUser((state) => {
+      taken = state.session
+      return { authorization: state.authorization, session: undefined }
+    })
+    if (!taken) throw new LineaUserSessionError("session_unavailable")
+    return taken
   }
 
   private async *streamEvents(
@@ -792,13 +830,8 @@ export class LineaUser {
     state: SessionAttemptState = firstAttempt
   ): Promise<T> {
     if (request.signal?.aborted) throw abortReason(request.signal)
-    const session = await this.requireSession(request.isSignOut)
-    if (
-      state.externalSubjectId !== undefined &&
-      state.externalSubjectId !== session.externalSubjectId
-    ) {
-      throw new LineaUserSessionError("session_expired")
-    }
+    const session =
+      request.session ?? (await this.requireSession(state.externalSubjectId))
     state = { ...state, externalSubjectId: session.externalSubjectId }
     let response: Response
     try {
@@ -816,10 +849,13 @@ export class LineaUser {
       await this.updateNonce(challengedNonce, session.proofKeyId)
     }
     if (shouldRetryNonce) {
-      return this.sendWithSession(request, consume, {
-        ...state,
-        nonceRetried: true,
-      })
+      return this.sendWithSession(
+        request.session
+          ? { ...request, session: { ...session, dpopNonce: challengedNonce } }
+          : request,
+        consume,
+        { ...state, nonceRetried: true }
+      )
     }
     if (shouldRetryStatus(response, request, state.attempt)) {
       // The unread body would otherwise hold the connection until the next attempt finishes.
@@ -944,15 +980,35 @@ export class LineaUser {
     return [...page.data, ...rest]
   }
 
-  private async requireSession(isSignOut = false): Promise<StoredUserSession> {
-    const state = await this.state()
-    if (!state.session || (this.isSignedOut && !isSignOut))
+  // `subjectId` is whom the call is for. Another tab may have signed someone else in since, and it must not go out as them.
+  private async requireSession(
+    subjectId: string | null | undefined = this.lastSubjectId
+  ): Promise<StoredUserSession> {
+    const { session, endedKeyId } = await this.state()
+    if (this.isSigningOut)
       throw new LineaUserSessionError("session_unavailable")
-    if (Date.parse(state.session.expiresAt) <= Date.now()) {
-      await this.clearSession(state.session.proofKeyId)
+    if (!session) {
+      const hasEndedElsewhere =
+        endedKeyId !== undefined &&
+        endedKeyId === this.knownKeyId &&
+        endedKeyId !== this.endedKeyId
+      throw new LineaUserSessionError(
+        hasEndedElsewhere ? "session_expired" : "session_unavailable"
+      )
+    }
+    if (
+      typeof subjectId === "string" &&
+      subjectId !== session.externalSubjectId
+    ) {
       throw new LineaUserSessionError("session_expired")
     }
-    return state.session
+    try {
+      requireUnexpired(session)
+    } catch (error) {
+      await this.clearSession(session.proofKeyId)
+      throw error
+    }
+    return session
   }
 
   private async clearTerminalSession(
@@ -964,35 +1020,35 @@ export class LineaUser {
     await this.clearSession(session.proofKeyId, session.accessToken)
   }
 
-  private updateNonce(dpopNonce: string, proofKeyId: string): Promise<void> {
-    return this.mutateState(async () => {
-      const state = await this.state()
-      if (state.session?.proofKeyId !== proofKeyId) return
-      await this.saveState({
-        ...state,
-        session: { ...state.session, dpopNonce },
-      })
-    })
+  private async updateNonce(
+    dpopNonce: string,
+    proofKeyId: string
+  ): Promise<void> {
+    await this.updateState((state) =>
+      state.session?.proofKeyId === proofKeyId
+        ? { ...state, session: { ...state.session, dpopNonce } }
+        : state
+    )
   }
 
-  private clearSession(
+  // For a session that ended by itself. A sign-out goes through `takeSession`.
+  private async clearSession(
     proofKeyId: string,
     onlyIfToken?: string
   ): Promise<void> {
-    return this.mutateState(async () => {
-      const state = await this.state()
-      if (state.session?.proofKeyId === proofKeyId) {
-        // A newer token on the same key is a live session: leave it, and its key, alone.
-        if (
-          onlyIfToken !== undefined &&
-          state.session.accessToken !== onlyIfToken
-        ) {
-          return
-        }
-        await this.saveState({ ...state, session: undefined })
-      }
-      await this.proofKeys.remove(proofKeyId)
+    let isReplaced = false
+    await this.updateState((state) => {
+      if (state.session?.proofKeyId !== proofKeyId) return state
+      // A newer token on the same key is a live session: leave it, and its key, alone.
+      isReplaced =
+        onlyIfToken !== undefined && state.session.accessToken !== onlyIfToken
+      if (isReplaced) return state
+      this.endedKeyId = proofKeyId
+      return { ...state, session: undefined, endedKeyId: proofKeyId }
     })
+    if (isReplaced) return
+    tellOtherTabs(this.tabsName)
+    await this.proofKeys.remove(proofKeyId)
   }
 
   private publicSession(session: StoredUserSession): LineaUserSession {
@@ -1003,23 +1059,46 @@ export class LineaUser {
     }
   }
 
+  // Read each time, because another tab may have signed the user out or someone else in.
   private state(): Promise<StoredUserState> {
-    this.statePromise ??= this.loadState()
-    return this.statePromise
+    return this.inOrder(async () => {
+      const state = await this.store.load()
+      this.noticeUser(state)
+      return state
+    })
   }
 
-  private async loadState(): Promise<StoredUserState> {
-    const state = await this.store.load()
-    // A sign-out that started while this loaded has already set it.
-    if (this.lastSubjectId === undefined) {
-      this.lastSubjectId = state.session?.externalSubjectId
+  private updateState(change: StateChange): Promise<StoredUserState> {
+    return this.inOrder(async () => {
+      const state = await this.store.update(change)
+      this.noticeUser(state)
+      return state
+    })
+  }
+
+  // For a sign-in or sign-out in this tab.
+  private async changeUser(change: StateChange): Promise<void> {
+    await this.inOrder(async () => {
+      const state = await this.store.update(change)
+      this.isSigningOut = false
+      this.noticeUser(state)
+    })
+    tellOtherTabs(this.tabsName)
+  }
+
+  private noticeUser({ session, endedKeyId }: StoredUserState): void {
+    if (this.isSigningOut) return
+    if (session) {
+      this.knownKeyId = session.proofKeyId
+      this.setUser(session.externalSubjectId)
+    } else if (
+      this.knownKeyId !== undefined &&
+      this.knownKeyId !== endedKeyId
+    ) {
+      // Gone, and not because it ended: another tab signed the user out.
+      this.knownKeyId = undefined
+      this.setUser(null)
     }
-    return state
-  }
-
-  private async saveState(state: StoredUserState): Promise<void> {
-    await this.store.save(state)
-    this.statePromise = Promise.resolve(state)
   }
 
   private setUser(subjectId: string | null): void {
@@ -1034,15 +1113,23 @@ export class LineaUser {
     // Wrapped, so passing one function twice makes two subscriptions.
     const subscription = () => listener()
     this.userChangeListeners.add(subscription)
+    this.stopWatching ??= watchOtherTabs(this.tabsName, () => {
+      // Storage that cannot be read says nothing about the user, and the next call reports it.
+      this.state().catch(() => undefined)
+    })
     return () => {
       this.userChangeListeners.delete(subscription)
+      if (this.userChangeListeners.size > 0) return
+      this.stopWatching?.()
+      this.stopWatching = undefined
     }
   }
 
-  private mutateState(mutation: () => Promise<void>): Promise<void> {
-    const result = this.stateMutation.then(mutation)
+  // One at a time, so that what was read first is not noticed last.
+  private inOrder<T>(access: () => Promise<T>): Promise<T> {
+    const result = this.stateAccess.then(access)
     // Keep the queue usable while the caller still receives the original failure.
-    this.stateMutation = result.then(
+    this.stateAccess = result.then(
       () => undefined,
       () => undefined
     )

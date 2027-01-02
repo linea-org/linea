@@ -18,11 +18,22 @@ export type StoredUserSession = {
 export type StoredUserState = {
   authorization: AuthorizationState | undefined
   session: StoredUserSession | undefined
+  /** The `proofKeyId` of a session that expired or was refused, so that other tabs can tell it from a sign-out. */
+  endedKeyId?: string | undefined
 }
+
+/** Returns the state to save, or the same object to save nothing. */
+export type StateChange = (state: StoredUserState) => StoredUserState
 
 export interface UserStateStore {
   load(): Promise<StoredUserState>
-  save(state: StoredUserState): Promise<void>
+  /** Changes what is stored now, which another tab may have written, and returns the result. */
+  update(change: StateChange): Promise<StoredUserState>
+}
+
+const emptyState: StoredUserState = {
+  authorization: undefined,
+  session: undefined,
 }
 
 /** The async store {@link LineaUser} saves its session in. Implement it over your platform's storage. */
@@ -86,7 +97,18 @@ function parseStoredUserState(value: unknown): StoredUserState | undefined {
     return undefined
   }
   if (session !== undefined && !isStoredUserSession(session)) return undefined
-  return { authorization, session }
+  const endedKeyId =
+    "endedKeyId" in value && typeof value.endedKeyId === "string"
+      ? value.endedKeyId
+      : undefined
+  return { authorization, session, endedKeyId }
+}
+
+function readState(value: unknown): StoredUserState {
+  if (value === undefined) return emptyState
+  const state = parseStoredUserState(value)
+  if (!state) throw new Error("Stored Linea user state is invalid")
+  return state
 }
 
 // Without IndexedDB or injected storage there is nowhere to keep one user's state apart, so refuse rather than share a slot between callers.
@@ -95,7 +117,7 @@ class UnavailableUserStateStore implements UserStateStore {
     throw new Error(noDurableStorage)
   }
 
-  async save(): Promise<void> {
+  async update(): Promise<StoredUserState> {
     throw new Error(noDurableStorage)
   }
 }
@@ -103,33 +125,47 @@ class UnavailableUserStateStore implements UserStateStore {
 class IndexedDbUserStateStore implements UserStateStore {
   constructor(private readonly key: string) {}
 
-  async load(): Promise<StoredUserState> {
-    const database = await this.open()
-    return new Promise((resolve, reject) => {
-      const transaction = database.transaction("state", "readonly")
-      const request = transaction.objectStore("state").get(this.key)
-      request.onerror = () => reject(databaseError(request.error))
-      request.onsuccess = () => {
-        const result: unknown = request.result
-        if (result === undefined) {
-          resolve({ authorization: undefined, session: undefined })
-          return
-        }
-        const state = parseStoredUserState(result)
-        if (state) resolve(state)
-        else reject(new Error("Stored Linea user state is invalid"))
-      }
-    })
+  load(): Promise<StoredUserState> {
+    return this.run("readonly", (state) => state)
   }
 
-  async save(state: StoredUserState): Promise<void> {
+  update(change: StateChange): Promise<StoredUserState> {
+    return this.run("readwrite", change)
+  }
+
+  // One transaction, so no other tab can write between the read and the write.
+  private async run(
+    mode: IDBTransactionMode,
+    change: StateChange
+  ): Promise<StoredUserState> {
     const database = await this.open()
-    await new Promise<void>((resolve, reject) => {
-      const transaction = database.transaction("state", "readwrite")
-      transaction.onerror = () => reject(databaseError(transaction.error))
-      transaction.oncomplete = () => resolve()
-      transaction.objectStore("state").put(state, this.key)
-    })
+    try {
+      return await new Promise((resolve, reject) => {
+        const transaction = database.transaction("state", mode)
+        const store = transaction.objectStore("state")
+        const request = store.get(this.key)
+        let next = emptyState
+        transaction.onerror = () => reject(databaseError(transaction.error))
+        transaction.onabort = () => reject(databaseError(transaction.error))
+        transaction.oncomplete = () => resolve(next)
+        request.onsuccess = () => {
+          try {
+            const state = readState(request.result)
+            next = change(state)
+            if (next !== state) store.put(next, this.key)
+          } catch (error) {
+            reject(
+              error instanceof Error
+                ? error
+                : new Error("The state was not changed", { cause: error })
+            )
+            transaction.abort()
+          }
+        }
+      })
+    } finally {
+      database.close()
+    }
   }
 
   private open(): Promise<IDBDatabase> {
@@ -157,22 +193,25 @@ class PlatformUserStateStore implements UserStateStore {
 
   async load(): Promise<StoredUserState> {
     const serialized = await this.storage.getItem(this.key)
-    if (serialized === null) {
-      return { authorization: undefined, session: undefined }
-    }
+    if (serialized === null) return emptyState
     let value: unknown
     try {
       value = JSON.parse(serialized)
     } catch (error) {
       throw new Error("Stored Linea user state is invalid", { cause: error })
     }
-    const state = parseStoredUserState(value)
-    if (!state) throw new Error("Stored Linea user state is invalid")
-    return state
+    return readState(value)
   }
 
-  async save(state: StoredUserState): Promise<void> {
-    if (!state.authorization && !state.session) {
+  async update(change: StateChange): Promise<StoredUserState> {
+    const state = await this.load()
+    const next = change(state)
+    if (next !== state) await this.save(next)
+    return next
+  }
+
+  private async save(state: StoredUserState): Promise<void> {
+    if (!state.authorization && !state.session && !state.endedKeyId) {
       await this.storage.removeItem(this.key)
       return
     }
@@ -181,6 +220,7 @@ class PlatformUserStateStore implements UserStateStore {
       JSON.stringify({
         authorization: state.authorization ?? null,
         session: state.session ?? null,
+        endedKeyId: state.endedKeyId,
       })
     )
   }
