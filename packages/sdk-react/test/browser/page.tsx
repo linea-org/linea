@@ -258,12 +258,10 @@ const TwoSteps: Scene = ({ request }) => {
   )
 }
 
-function FastButton({ onClick, ...props }: Readonly<ApprovalButtonProps>) {
+const FastPress: Scene = ({ request }) => {
+  const { onClick, ...props } = useCard(request).approveButtonProps
   return <button {...props} onPointerUp={onClick} style={size} id="approve" />
 }
-const FastPress: Scene = ({ request }) => (
-  <FastButton {...useCard(request).approveButtonProps} />
-)
 
 const Twice: Scene = ({ request }) => {
   const card = useCard(request)
