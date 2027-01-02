@@ -1,11 +1,10 @@
 import { existsSync, readFileSync, statSync, writeFileSync } from "node:fs"
 import { dirname } from "node:path"
-import { describe, expect, it } from "vitest"
+import { afterEach, describe, expect, it, vi } from "vitest"
 import type { DockerOptions } from "./docker.js"
 import { main } from "./main.js"
 import { readState, statePath, writeState } from "./state.js"
 import {
-  fakeApi,
   platformClone,
   temporaryDirectory,
   testContext,
@@ -25,6 +24,7 @@ function fakeDocker({
   fails = [] as string[],
   running = "",
   seeds = SEEDED,
+  keyStatus = "200",
 } = {}) {
   const calls: { args: string[]; options?: DockerOptions }[] = []
   const docker = (args: string[], options?: DockerOptions) => {
@@ -36,43 +36,57 @@ function fakeDocker({
     // No database volume unless a test says otherwise.
     if (line.startsWith("volume inspect")) return { status: 1, stdout: "" }
     if (line.includes(" ps ")) return { status: 0, stdout: running }
-    if (line.includes(" exec ")) return { status: 0, stdout: seeds }
+    if (line.includes("dev-seed")) return { status: 0, stdout: seeds }
+    if (line.includes(" exec -T web ")) return { status: 0, stdout: "web-1\n" }
+    if (line.includes(" exec -T api ")) return { status: 0, stdout: keyStatus }
     return { status: 0, stdout: "" }
   }
   const composed = () =>
     calls
       .filter(({ args }) => args[0] === "compose" && args[1] !== "version")
       .map(({ args }) => args.slice(5).join(" "))
-  /** Whether the API and the dashboard are paused, so that neither answers. */
-  const paused = () =>
-    composed().findLast((line) => line.includes("pause")) === "pause api web"
-  return { docker, calls, composed, paused }
+  return { docker, calls, composed }
 }
 
+type Server = (signal: AbortSignal) => Promise<Response>
+
+const refused = () => Promise.reject(new TypeError("fetch failed"))
+
+/** `servers` stand in for the stack's own at their address, such as "127.0.0.1:4100". */
 function setup(
   options: Parameters<typeof fakeDocker>[0] = {},
   {
-    answer = () => workflow(),
-    otherServer = "",
+    servers = {},
     ...overrides
   }: Parameters<typeof testContext>[0] & {
-    answer?: Parameters<typeof fakeApi>[0]
-    /** The address of a server that is not in the stack. */
-    otherServer?: string
+    servers?: Record<string, Server>
   } = {}
 ) {
   const docker = fakeDocker(options)
-  const api = fakeApi(answer)
+  const started = () => docker.composed().includes("up --detach --wait")
+  const own: Record<string, Server> = {
+    "127.0.0.1:4100": () => Promise.resolve(Response.json(workflow())),
+    "127.0.0.1:4101": () => Promise.resolve(new Response("web-1\n")),
+  }
   const test = testContext({
     docker: docker.docker,
-    fetch: (input, init) =>
-      docker.paused() && new globalThis.Request(input).url !== `${otherServer}/`
-        ? Promise.reject(new DOMException("timed out", "TimeoutError"))
-        : api.fetch(input, init),
+    listening: (port, host) =>
+      Promise.resolve(started() && `[${host}]:${port}` in servers),
+    fetch: (input, init) => {
+      const { host, signal } = requestOf(input, init)
+      return ({ ...own, ...servers }[host] ?? refused)(signal)
+    },
     ...overrides,
   })
   return { ...test, docker, platform: platformClone() }
 }
+
+function requestOf(...[input, init]: Parameters<typeof fetch>) {
+  const { url, signal } = new Request(input, init)
+  return { host: new URL(url).host, signal }
+}
+
+afterEach(() => vi.restoreAllMocks())
 
 describe("linea dev", () => {
   it("builds one image at a time, starts, seeds and saves the key", async () => {
@@ -81,18 +95,15 @@ describe("linea dev", () => {
     expect(await main(context, ["dev", "--platform", platform])).toBe(0)
 
     expect(docker.composed()).toEqual([
-      "unpause",
       "ps --services --status running",
       "build api",
       "build background-worker",
       "build execution-worker",
       "build web",
-      "unpause",
       "ps --services --status running",
       "up --detach --wait",
-      "pause api web",
-      "unpause api web",
       "exec -T api node dist/scripts/dev-seed.js --json",
+      "exec -T web sh -c tee dist/client/linea-dev.txt < /etc/hostname",
     ])
     const up = docker.calls.find(({ args }) => args.includes("up"))
     expect(up?.args.slice(0, 5)).toEqual([
@@ -134,26 +145,44 @@ describe("linea dev", () => {
     )
   })
 
-  it("seeds again when the saved key is refused", async () => {
-    let refusals = 0
-    const { context, docker, platform } = setup(
-      {},
-      {
-        answer: ({ url }) =>
-          url.pathname.startsWith("/v1/workflows/") && refusals-- > 0
-            ? undefined
-            : workflow(),
-      }
-    )
-    await main(context, ["dev", "--platform", platform])
-    docker.calls.length = 0
-    refusals = 1
+  it.each(["401", "404"])(
+    "seeds again when the API answers %s to the saved key",
+    async (keyStatus) => {
+      const { context, platform } = setup({ keyStatus })
+      saved(context.home, platform, SAVED_KEY)
+
+      expect(await main(context, ["dev", "--platform", platform])).toBe(0)
+
+      expect(readState(context.home)?.seeded?.apiKey).toBe("lin_seeded")
+    }
+  )
+
+  it.each([
+    [{ keyStatus: "500" }, "answered 500 to"],
+    [{ fails: ["node -e"] }, "answered nothing to"],
+  ])(
+    "keeps the saved key when the API can't tell whether it works",
+    async (options, message) => {
+      const { context, err, docker, platform } = setup(options)
+      saved(context.home, platform, SAVED_KEY)
+
+      expect(await main(context, ["dev", "--platform", platform])).toBe(2)
+
+      expect(err.join()).toContain(message)
+      expect(err.join()).not.toContain(SAVED_KEY.apiKey)
+      expect(docker.composed().join()).not.toContain("dev-seed")
+      expect(readState(context.home)?.seeded).toEqual(SAVED_KEY)
+    }
+  )
+
+  it("replaces a malformed saved key", async () => {
+    const { context, docker, platform } = setup()
+    saved(context.home, platform, { ...SAVED_KEY, apiKey: "lin_s\u00e4ved" })
 
     expect(await main(context, ["dev", "--platform", platform])).toBe(0)
 
-    expect(docker.composed()).toContain(
-      "exec -T api node dist/scripts/dev-seed.js --json"
-    )
+    expect(readState(context.home)?.seeded?.apiKey).toBe("lin_seeded")
+    expect(JSON.stringify(docker.calls)).not.toContain("lin_s\u00e4ved")
   })
 
   it("says the images are not published without --platform", async () => {
@@ -209,7 +238,7 @@ describe("linea dev", () => {
   it("names a busy port and records nothing", async () => {
     const { context, err, platform } = setup(
       {},
-      { portInUse: (port) => Promise.resolve(port === 4101) }
+      { listening: (port) => Promise.resolve(port === 4101) }
     )
 
     expect(await main(context, ["dev", "--platform", platform])).toBe(2)
@@ -221,7 +250,7 @@ describe("linea dev", () => {
     const { context, err, docker, platform } = setup(
       {},
       {
-        portInUse: () =>
+        listening: () =>
           Promise.resolve(docker.composed().includes("build web")),
       }
     )
@@ -231,52 +260,84 @@ describe("linea dev", () => {
     expect(docker.composed()).not.toContain("up --detach --wait")
   })
 
-  it.each([
-    "http://127.0.0.1:4100",
-    "http://[::1]:4100",
-    "http://127.0.0.1:4101",
-    "http://[::1]:4101",
-  ])(
-    "refuses another server on %s and leaves nothing that blocks a retry",
-    async (otherServer) => {
-      const { context, err, out, docker, platform } = setup({}, { otherServer })
+  const page = () => Promise.resolve(new Response("<html>A page</html>"))
+  const otherServers: Record<string, () => Server> = {
+    "answers 200 to everything": () => page,
+    "knows no key and no file": () => () =>
+      Promise.resolve(Response.json({ message: "No" }, { status: 401 })),
+    "answers only after a while": () => {
+      let calls = 0
+      return () => (++calls > 24 ? page() : refused())
+    },
+    "never answers": () => (signal) =>
+      new Promise((_resolve, reject) => {
+        signal.addEventListener("abort", () => reject(new Error("timed out")))
+      }),
+  }
+  const addresses = [
+    "127.0.0.1:4100",
+    "[::1]:4100",
+    "127.0.0.1:4101",
+    "[::1]:4101",
+  ]
+
+  it.each(
+    addresses.flatMap((address) =>
+      Object.keys(otherServers).map((kind) => ({ address, kind }))
+    )
+  )(
+    "refuses a server on $address that $kind, and keeps the saved key",
+    async ({ address, kind }) => {
+      const expired = new AbortController()
+      vi.spyOn(AbortSignal, "timeout").mockImplementation(() => {
+        setTimeout(() => expired.abort(), 20)
+        return expired.signal
+      })
+      const { context, err, out, docker, platform } = setup(
+        {},
+        { servers: { [address]: otherServers[kind]() } }
+      )
+      saved(context.home, platform, SAVED_KEY)
 
       expect(await main(context, ["dev", "--platform", platform])).toBe(2)
 
-      expect(err.join()).toContain(`Another server answers on ${otherServer},`)
+      expect(err.join()).toContain(`http://${address} does not answer as the`)
       expect(out).toEqual([])
-      expect(docker.composed().slice(-2)).toEqual(["unpause api web", "down"])
+      expect(docker.composed().at(-1)).toBe("down")
+      expect(docker.composed().join()).not.toContain("dev-seed")
+      expect(readState(context.home)?.seeded).toEqual(SAVED_KEY)
     }
   )
 
-  it("keeps the saved key when another server answers", async () => {
-    const { context, docker, platform } = setup(
+  it("saves no new key that another server refuses", async () => {
+    const { context, platform } = setup(
       {},
-      { otherServer: "http://127.0.0.1:4100" }
+      { servers: { "127.0.0.1:4100": page } }
     )
-    saved(context.home, platform, SAVED_KEY)
 
     expect(await main(context, ["dev", "--platform", platform])).toBe(2)
-
-    expect(readState(context.home)?.seeded).toEqual(SAVED_KEY)
-    expect(docker.composed().join()).not.toContain("dev-seed")
+    expect(readState(context.home)?.seeded).toBeUndefined()
   })
 
-  it("stops what it started when an address does not answer", async () => {
-    const { context, err, docker, platform } = setup(
+  it("waits for a port that opens after its container is healthy", async () => {
+    let calls = 0
+    const { context, platform } = setup(
       {},
-      { answer: () => undefined }
+      {
+        servers: {
+          "127.0.0.1:4101": () =>
+            ++calls > 5 ? Promise.resolve(new Response("web-1\n")) : refused(),
+        },
+      }
     )
 
-    expect(await main(context, ["dev", "--platform", platform])).toBe(2)
-    expect(err.join()).toContain("http://localhost:4100/v1/health did not")
-    expect(docker.composed().at(-1)).toBe("down")
+    expect(await main(context, ["dev", "--platform", platform])).toBe(0)
   })
 
   it("leaves a stack that ran before, and says how to stop it", async () => {
     const { context, err, docker, platform } = setup(
       { running: "postgres\n" },
-      { otherServer: "http://127.0.0.1:4101" }
+      { servers: { "127.0.0.1:4101": page } }
     )
 
     expect(await main(context, ["dev", "--platform", platform])).toBe(2)
@@ -284,20 +345,12 @@ describe("linea dev", () => {
     expect(err.join()).toContain('Run "linea dev stop"')
   })
 
-  it("names the state file when its key is malformed", async () => {
-    const { context, err, docker, platform } = setup()
-    saved(context.home, platform, { ...SAVED_KEY, apiKey: "nonsense" })
-
-    expect(await main(context, ["dev", "--platform", platform])).toBe(2)
-    expect(err.join()).toContain(`${statePath(context.home)} is damaged`)
-    expect(err.join()).not.toContain("nonsense")
-    expect(docker.composed()).toEqual([])
-  })
-
   it("does not count its own running services as busy ports", async () => {
     const { context, platform } = setup(
       { running: "api\nweb\n" },
-      { portInUse: () => Promise.resolve(true) }
+      {
+        listening: (_port, host) => Promise.resolve(host === "127.0.0.1"),
+      }
     )
 
     expect(await main(context, ["dev", "--platform", platform])).toBe(0)

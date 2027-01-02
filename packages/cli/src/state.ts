@@ -51,15 +51,14 @@ function isState(value: unknown): value is State {
       "dashboardSecret",
     ]) &&
     (seeded === undefined ||
-      (hasStrings(seeded, [
+      hasStrings(seeded, [
         "apiKey",
         "workflowId",
         "workflowSlug",
         "workspaceSlug",
         "email",
         "password",
-      ]) &&
-        (seeded as Seeded).apiKey.startsWith("lin_")))
+      ]))
   )
 }
 
@@ -78,7 +77,13 @@ export function readState(home: string): State | undefined {
   } catch {
     parsed = undefined
   }
-  if (isState(parsed)) return parsed
+  if (isState(parsed)) {
+    const { seeded } = parsed
+    // A damaged key can be replaced, unlike the secrets.
+    return seeded && !/^lin_[\w-]+$/.test(seeded.apiKey)
+      ? { ...parsed, seeded: undefined }
+      : parsed
+  }
   throw new CliError(
     `${path} is damaged. Restore it, stop the stack with "linea dev stop --platform <path>", or delete the local data with "linea dev reset --platform <path>".`
   )

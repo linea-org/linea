@@ -34,9 +34,7 @@ process.exitCode = await main(
     cwd: process.cwd(),
     fetch,
     docker: systemDocker,
-    // Both loopback addresses: a server on either one would answer for "localhost".
-    portInUse: async (port) =>
-      (await listening(port, "127.0.0.1")) || (await listening(port, "::1")),
+    listening,
     confirm: process.stdin.isTTY ? confirm : undefined,
     sleep: (ms, signal) => sleep(ms, undefined, { signal }),
     interrupt: () => {

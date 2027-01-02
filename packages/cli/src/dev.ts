@@ -1,7 +1,6 @@
 import { randomBytes } from "node:crypto"
 import { existsSync } from "node:fs"
 import { join, resolve } from "node:path"
-import { Linea, LineaApiError } from "@linealabs/sdk"
 import { CliError, type Context } from "./context.js"
 import { assertDocker, type DockerOptions } from "./docker.js"
 import {
@@ -20,6 +19,8 @@ const PORTS = [
   ["api", 4100],
   ["web", 4101],
 ] as const
+// A server on either one would answer for "localhost".
+const HOSTS = ["127.0.0.1", "::1"]
 // Built one at a time: four builds at once can run a small Docker VM out of memory.
 const BUILT = ["api", "background-worker", "execution-worker", "web"]
 
@@ -76,8 +77,6 @@ function composeOrFail(
 
 /** Returns the services of this stack that already run, which hold their ports themselves. */
 async function assertPortsFree(context: Context, state: State) {
-  // A start interrupted in assertPortsAreOurs leaves containers that Docker refuses to start.
-  compose(context, state, ["unpause"], { output: "hide" })
   const services = composeOrFail(
     context,
     state,
@@ -86,71 +85,100 @@ async function assertPortsFree(context: Context, state: State) {
   )
   const running = new Set(services.split("\n").filter(Boolean))
   for (const [service, port] of PORTS) {
-    if (!running.has(service) && (await context.portInUse(port))) {
-      throw new CliError(
-        `Port ${port} is already in use. Stop what is listening on it ("pnpm local stop" for a stack started that way) and try again.`
-      )
+    if (running.has(service)) continue
+    for (const host of HOSTS) {
+      if (await context.listening(port, host)) {
+        throw new CliError(
+          `Port ${port} is already in use. Stop what is listening on it ("pnpm local stop" for a stack started that way) and try again.`
+        )
+      }
     }
   }
   return running
 }
 
-async function answers(context: Context, url: string) {
-  try {
-    await context.fetch(url, { signal: AbortSignal.timeout(1000) })
-    return true
-  } catch {
-    return false
+/** Whether the server at `url` answers with `proof`, given a minute: a port can open after its container is healthy. */
+async function answersWith(
+  context: Context,
+  url: string,
+  proof: string,
+  headers: Record<string, string> = {}
+) {
+  const signal = AbortSignal.timeout(60_000)
+  for (let attempt = 0; attempt < 120 && !signal.aborted; attempt += 1) {
+    try {
+      const response = await context.fetch(url, { headers, signal })
+      return (await response.text()).includes(proof)
+    } catch {
+      await context.sleep(500)
+    }
   }
+  return false
 }
 
 // A Docker VM can start a container without its port when the host's is taken, and another Linea then answers there.
-async function assertPortsAreOurs(context: Context, state: State) {
-  const services = PORTS.map(([service]) => service)
-  const urls = PORTS.flatMap(([, port]) => [
-    `http://127.0.0.1:${port}`,
-    `http://[::1]:${port}`,
-  ])
-  // Paused, our own containers can't answer.
-  composeOrFail(context, state, ["pause", ...services])
-  const answered = await Promise.all(urls.map((url) => answers(context, url)))
-  composeOrFail(context, state, ["unpause", ...services])
-  const taken = urls.filter((_, index) => answered[index])
-  if (taken.length > 0) {
-    throw new CliError(
-      `Another server answers on ${taken.join(" and ")}, not the Linea just started. Stop it and try again.`
-    )
-  }
-}
-
-// Docker can report a container healthy a moment before its published port answers on the host.
-async function waitFor(context: Context, url: string) {
-  for (let attempt = 0; attempt < 60; attempt += 1) {
-    const response = await context.fetch(url).catch(() => undefined)
-    if (response?.ok) return
-    await context.sleep(500)
-  }
-  throw new CliError(`${url} did not answer.`)
-}
-
-async function keyStillWorks(context: Context, seeded: Seeded) {
-  const linea = new Linea({
-    apiKey: seeded.apiKey,
-    baseUrl: API_URL,
-    fetch: context.fetch,
-  })
-  try {
-    await linea.workflows.get(seeded.workflowId)
-    return true
-  } catch (error) {
-    if (
-      error instanceof LineaApiError &&
-      (error.status === 401 || error.status === 404)
-    ) {
-      return false
+async function assertPortsAreOurs(
+  context: Context,
+  state: State,
+  seeded: Seeded
+) {
+  // The dashboard serves the files of this folder, and no other container has this name.
+  const container = composeOrFail(
+    context,
+    state,
+    [
+      "exec",
+      "-T",
+      "web",
+      "sh",
+      "-c",
+      "tee dist/client/linea-dev.txt < /etc/hostname",
+    ],
+    { output: "capture" }
+  )
+  const proofs = {
+    api: [
+      `/v1/workflows/${seeded.workflowId}`,
+      `"id":"${seeded.workflowId}"`,
+      { authorization: `Bearer ${seeded.apiKey}` },
+    ],
+    web: ["/linea-dev.txt", container.trim()],
+  } as const
+  for (const host of HOSTS) {
+    for (const [service, port] of PORTS) {
+      // The stack publishes its ports on 127.0.0.1 only.
+      if (host === "::1" && !(await context.listening(port, host))) continue
+      const origin = `http://${host === "::1" ? "[::1]" : host}:${port}`
+      const [path, proof, headers] = proofs[service]
+      if (!(await answersWith(context, `${origin}${path}`, proof, headers))) {
+        throw new CliError(
+          `${origin} does not answer as the Linea just started. Stop any other server on port ${port} and try again.`
+        )
+      }
     }
-    throw error
   }
+}
+
+const KEY_STATUS = `fetch("http://127.0.0.1:3000/v1/workflows/" + process.argv[1], {
+  headers: { authorization: "Bearer " + process.argv[2] },
+}).then(({ status }) => console.log(status))`
+
+/** Asks inside the container, where no other server can answer. */
+function keyStillWorks(context: Context, state: State, seeded: Seeded) {
+  const { workflowId, apiKey } = seeded
+  // Not composeOrFail, whose message would repeat the key.
+  const { stdout } = compose(
+    context,
+    state,
+    ["exec", "-T", "api", "node", "-e", KEY_STATUS, workflowId, apiKey],
+    { output: "capture" }
+  )
+  const status = stdout.trim()
+  if (status === "200") return true
+  if (status === "401" || status === "404") return false
+  throw new CliError(
+    `The API answered ${status || "nothing"} to the saved key.`
+  )
 }
 
 type SeedOutput = {
@@ -184,8 +212,8 @@ function readSeed(output: string): Seeded {
 }
 
 // Seeding revokes the previous seed key, so a key that still works is kept.
-async function seed(context: Context, state: State): Promise<Seeded> {
-  if (state.seeded && (await keyStillWorks(context, state.seeded))) {
+function seed(context: Context, state: State): Seeded {
+  if (state.seeded && keyStillWorks(context, state, state.seeded)) {
     return state.seeded
   }
   const output = composeOrFail(
@@ -194,9 +222,7 @@ async function seed(context: Context, state: State): Promise<Seeded> {
     ["exec", "-T", "api", "node", "dist/scripts/dev-seed.js", "--json"],
     { output: "capture" }
   )
-  const seeded = readSeed(output)
-  writeState(context.home, { ...state, seeded })
-  return seeded
+  return readSeed(output)
 }
 
 async function start(context: Context, state: State) {
@@ -207,9 +233,9 @@ async function start(context: Context, state: State) {
       compose(context, state, ["logs", "--tail", "40"])
       throw new CliError("Linea did not start. The last log lines are above.")
     }
-    await assertPortsAreOurs(context, state)
-    await waitFor(context, `${API_URL}/v1/health`)
-    await waitFor(context, `${APP_URL}/healthz`)
+    const seeded = seed(context, state)
+    await assertPortsAreOurs(context, state, seeded)
+    return seeded
   } catch (error) {
     // A container that could not get its port never gets it later, so the next start needs new ones.
     if (running.size === 0) {
@@ -260,8 +286,8 @@ export async function up(context: Context, platformOption?: string) {
   writeState(context.home, state)
 
   for (const service of BUILT) composeOrFail(context, state, ["build", service])
-  await start(context, state)
-  const seeded = await seed(context, state)
+  const seeded = await start(context, state)
+  writeState(context.home, { ...state, seeded })
 
   context.out(`
 Linea is running.
