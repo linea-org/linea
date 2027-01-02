@@ -514,7 +514,6 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .shop .linea-icon-chevron,
   .shop .linea-approval-actions button {
     transition: none;
   }

@@ -553,7 +553,6 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .desk .linea-icon-chevron,
   .linea-queue-body .store-actions button {
     transition: none;
   }

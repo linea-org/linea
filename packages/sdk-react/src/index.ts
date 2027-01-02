@@ -25,6 +25,10 @@ export {
   type ApprovalRequestPresentation,
   type ApprovalRequestPresentationState,
 } from "./components/approval-request-card.js"
+export {
+  showHiddenCharacters,
+  type ApprovalDisplay,
+} from "./components/show-hidden-characters.js"
 export type {
   ApprovalDecidedBy,
   ApprovalDecision,

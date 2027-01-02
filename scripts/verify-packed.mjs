@@ -42,8 +42,18 @@ const packages = [
     name: "@linealabs/sdk-react",
     directory: "packages/sdk-react",
     entries: {
-      ".": ["LineaUserProvider", "useDecision", "ApprovalRequestCard"],
-      "./ui": ["ApprovalCard", "ApprovalQueue", "ConversationView"],
+      ".": [
+        "LineaUserProvider",
+        "useDecision",
+        "ApprovalRequestCard",
+        "showHiddenCharacters",
+      ],
+      "./ui": [
+        "ApprovalCard",
+        "ApprovalQueue",
+        "ConversationView",
+        "useApprovalCard",
+      ],
       "./copilotkit": ["CopilotKitApprovalAction", "CopilotKitApprovalCard"],
     },
   },

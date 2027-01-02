@@ -25,9 +25,8 @@ Open http://localhost:4112. Set `PORT` to use another port.
 | **Parts**    | `components` and `labels`, for the figure first and then the rest |
 | **Hooks**    | Only `useApprovalRequests`, `useDecision` and `useApprovalCard`   |
 
-`useApprovalCard` leaves the press guard to your markup. The Hooks look ignores
-pointer presses for one second after the request list changes. The SDK's cards
-also guard against the buttons moving.
+The Hooks look spreads `approveButtonProps` and `rejectButtonProps` on its buttons, so it ignores a press
+just after they appeared or moved, as the SDK's own cards do. It draws `display`, in which hidden characters show.
 
 In every look, the title of an open request stays in sight while the page scrolls
 (`demo-kit/src/theme.css`).

@@ -42,6 +42,26 @@ describe("ApprovalRequestCard", () => {
     }
   )
 
+  it("tells apart two labels that read the same, and shows the codes in an error", () => {
+    const request = approvalRequest("pending")
+    render(
+      <ApprovalRequestCard
+        request={{
+          ...request,
+          display: {
+            title: "Pay",
+            details: { "To\u200B": "Eve", "To[U+200B]": "Ann" },
+          },
+        }}
+        error={new Error("Not \u202Eecila")}
+      />
+    )
+    expect(
+      screen.getAllByRole("term").map(({ textContent }) => textContent)
+    ).toEqual(["To[U+200B]", "To[U+200B] (2)"])
+    expect(screen.getByRole("alert").textContent).toBe("Not [U+202E]ecila")
+  })
+
   it("shows hidden characters as codes and leaves ordinary text as written", () => {
     const request = approvalRequest("pending")
     const persian = "\u0645\u06cc\u200c\u0631\u0648\u0645"

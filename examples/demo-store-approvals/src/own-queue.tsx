@@ -9,26 +9,9 @@ import {
   useApprovalCard,
   type ApprovalCardStatus,
 } from "@linealabs/sdk-react/ui"
-import { visibleText } from "linea-demo-kit"
-import { useEffect, useRef, useState } from "react"
+import { useEffect, useRef } from "react"
 import { AgentFlag } from "./agents"
 import { FigureFirst } from "./figure-first"
-
-const settleMs = 1_000
-
-/**
- * The SDK's cards ignore a press until their buttons have been in one place for a second, as it may be meant for what was there before.
- * `useApprovalCard` leaves the press guard to the caller. This example waits when the
- * list changes. The SDK's cards also track button movement.
- */
-function useIsSettled(requestIds: string): boolean {
-  const [settledIds, setSettledIds] = useState<string>()
-  useEffect(() => {
-    const timer = setTimeout(() => setSettledIds(requestIds), settleMs)
-    return () => clearTimeout(timer)
-  }, [requestIds])
-  return settledIds === requestIds
-}
 
 /** Only the hooks: none of the SDK's markup or styles. */
 export function OwnQueue({
@@ -37,7 +20,6 @@ export function OwnQueue({
   const { requests, connection, error } = useApprovalRequests()
   const { decide } = useDecision()
   useEffect(() => onError(error), [error, onError])
-  const isSettled = useIsSettled(requests.map(({ id }) => id).join())
   const waiting = requests.filter(({ status }) => status === "pending")
   return (
     <section className="tickets" aria-label="Requests">
@@ -59,7 +41,6 @@ export function OwnQueue({
           key={request.id}
           request={request}
           connection={connection}
-          isSettled={isSettled}
           onDecide={(input) => decide(request.id, input)}
           onError={onError}
         />
@@ -71,8 +52,6 @@ export function OwnQueue({
 type TicketProps = {
   request: ApprovalRequest
   connection: ApprovalRequestsConnection
-  /** False while a mouse or touch press does not count yet. */
-  isSettled: boolean
   onDecide: (input: DecideApprovalRequest) => Promise<unknown>
   onError: (error: unknown) => void
 }
@@ -93,9 +72,8 @@ function outcome(status: ApprovalCardStatus, request: ApprovalRequest): string {
 
 function Ticket(props: Readonly<TicketProps>) {
   const card = useApprovalCard(props)
-  const { title, description, details } = card.request.display
+  const { title, description } = card.display
   const isOpen = card.status in openText
-  const name = visibleText(title)
   const result = useRef<HTMLOutputElement>(null)
   const hasFocus = useRef(false)
   useEffect(() => {
@@ -104,17 +82,17 @@ function Ticket(props: Readonly<TicketProps>) {
     hasFocus.current = false
   }, [isOpen])
   const answers = [
-    { text: "Yes", decision: "approved" },
-    { text: "No", decision: "rejected" },
+    { text: "Yes", props: card.approveButtonProps },
+    { text: "No", props: card.rejectButtonProps },
   ] as const
   return (
     <article className="ticket" data-status={card.status}>
-      <AgentFlag agent={details?.["Agent"] ?? ""} />
+      <AgentFlag agent={card.request.display.details?.["Agent"] ?? ""} />
       <h3 className="sticky-title" dir="auto">
-        {name}
+        {title}
       </h3>
-      {description ? <p dir="auto">{visibleText(description)}</p> : null}
-      <FigureFirst request={card.request} classNames={{}} />
+      {description ? <p dir="auto">{description}</p> : null}
+      <FigureFirst display={card.display} classNames={{}} />
       {isOpen ? (
         <div
           onFocus={() => {
@@ -124,18 +102,11 @@ function Ticket(props: Readonly<TicketProps>) {
             hasFocus.current = false
           }}
         >
-          {answers.map(({ text, decision }) => (
+          {answers.map(({ text, props: buttonProps }) => (
             <button
-              key={decision}
-              type="button"
-              aria-label={`${text}: ${name}`}
-              aria-disabled={!card.canDecide || !props.isSettled}
-              onClick={(event) => {
-                // A press by keyboard has no `detail`. It goes by focus, so it always counts.
-                if (props.isSettled || event.detail === 0) {
-                  void card.decide(decision)
-                }
-              }}
+              key={text}
+              {...buttonProps}
+              aria-label={`${text}: ${title}`}
             >
               {text}
             </button>

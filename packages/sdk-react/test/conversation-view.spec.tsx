@@ -88,6 +88,43 @@ function Switcher({
 }
 
 describe("ConversationView", () => {
+  it("shows hidden characters in its name as codes, and a message as it was written", async () => {
+    serveApi({ messages: [{ ...message, content: "a\u200Fb" }] })
+    server.use(
+      http.get(`${apiBaseUrl}/v1/user/conversations/${conversationId}`, () =>
+        HttpResponse.json({ ...conversation, title: "Pay \u202Eecila" })
+      )
+    )
+    renderWithLinea(
+      await authenticatedClient(),
+      <ConversationView conversationId={conversationId} />
+    )
+    expect(await screen.findByText("a\u200Fb")).toBeTruthy()
+    for (const element of document.querySelectorAll("[aria-label]")) {
+      expect(element.getAttribute("aria-label")).not.toContain("\u202E")
+    }
+    expect(
+      screen.getByRole("region", { name: "Pay [U+202E]ecila" })
+    ).toBeTruthy()
+  })
+
+  it("shows hidden characters as codes in what came of a request", async () => {
+    const request = approvalRequest("pending")
+    const display = { ...request.display, title: "Pay \u202Eecila" }
+    serveApi({ messages: [question], requests: [{ ...request, display }] })
+    renderWithLinea(
+      await authenticatedClient(),
+      <ConversationView conversationId={conversationId} />
+    )
+    fireEvent.click(await screen.findByRole("button", { name: "Approve" }))
+    await within(await screen.findByRole("log")).findByText(
+      "Pay [U+202E]ecila",
+      undefined,
+      { timeout: 5_000 }
+    )
+    expect(document.body.textContent).not.toContain("\u202E")
+  }, 12_000)
+
   it("holds the approval on the message box, then leaves its outcome with the message and gives the box focus", async () => {
     const api = serveApi({ messages: [question], execution })
     renderWithLinea(

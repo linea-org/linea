@@ -1,36 +1,35 @@
 import type { ApprovalCardPartProps } from "@linealabs/sdk-react/ui"
-import { visibleText } from "linea-demo-kit"
 
 // The detail to weigh, in the order to look for it.
 const figures = ["Amount", "Total", "Cost", "Recipients"]
 
-type Detail = [label: string, value: string]
+type Detail = ApprovalCardPartProps["display"]["details"][number]
 
 /** What a price was and would be, or else the one figure that matters most. */
 function findLarge(details: Detail[]): Detail[] {
-  const before = details.find(([label]) => label.startsWith("Current "))
-  const after = details.find(([label]) => label.startsWith("New "))
+  const before = details.find(({ key }) => key.startsWith("Current "))
+  const after = details.find(({ key }) => key.startsWith("New "))
   if (before && after) return [before, after]
   const figure = figures
-    .map((name) => details.find(([label]) => label === name))
+    .map((name) => details.find(({ key }) => key === name))
     .find(Boolean)
   return figure ? [figure] : []
 }
 
 /** The details with the figure to decide on first and large. Every detail is shown, whatever the agent sends. */
 export function FigureFirst({
-  request,
+  display,
   classNames,
-}: Readonly<Pick<ApprovalCardPartProps, "request" | "classNames">>) {
-  const details = Object.entries(request.display.details ?? {})
+}: Readonly<Pick<ApprovalCardPartProps, "display" | "classNames">>) {
+  const { details } = display
   if (details.length === 0) return null
   const large = findLarge(details)
   const rest = details.filter((detail) => !large.includes(detail))
   const rows = (shown: Detail[]) =>
-    shown.map(([label, value]) => (
-      <div key={label}>
-        <dt dir="auto">{visibleText(label)}</dt>
-        <dd dir="auto">{visibleText(value)}</dd>
+    shown.map(({ key, label, value }) => (
+      <div key={key}>
+        <dt dir="auto">{label}</dt>
+        <dd dir="auto">{value}</dd>
       </div>
     ))
   return (

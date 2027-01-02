@@ -18,14 +18,18 @@ import {
   OutcomeIcon,
   resolveLabels,
   TimeLeft,
-  toPartProps,
+  useCardParts,
   type ApprovalCardClassNames,
   type ApprovalCardComponents,
 } from "./approval-card.js"
 import type { ApprovalCardLabels } from "./approval-card-labels.js"
 import { className } from "./class-name.js"
 import { Icon } from "./icons.js"
-import { resolveStatus, useApprovalCard } from "./use-approval-card.js"
+import {
+  resolveStatus,
+  useApprovalAnswer,
+  type ApprovalAnswerState,
+} from "./use-approval-card.js"
 import { useApprovalFeed } from "./use-approval-feed.js"
 
 /** The queue's own words. The words of each request are the card's `labels`. */
@@ -82,6 +86,34 @@ type QueueItemProps = {
   approval: ApprovalQueueItemCustomization
 }
 
+function QueueItemBody({
+  card,
+  approval,
+}: Readonly<{
+  card: ApprovalAnswerState
+  approval: ApprovalQueueItemCustomization
+}>): ReactNode {
+  const part = useCardParts(card, approval)
+  const { description } = part.display
+  return (
+    <>
+      {description ? (
+        <p
+          className={className(
+            "linea-approval-description",
+            part.classNames.description
+          )}
+          dir="auto"
+        >
+          {description}
+        </p>
+      ) : null}
+      <ApprovalDetails {...part} components={approval.components} />
+      <ApprovalAnswer {...part} components={approval.components} />
+    </>
+  )
+}
+
 // Mounted while closed too, so a closed request keeps its comment and a failed answer.
 function QueueItem({
   request,
@@ -93,15 +125,12 @@ function QueueItem({
   classNames,
   approval,
 }: Readonly<QueueItemProps>): ReactNode {
-  const card = useApprovalCard({ request, connection, onDecide, onError })
+  const card = useApprovalAnswer({ request, connection, onDecide, onError })
   const bodyId = useId()
-  const part = toPartProps(card, approval)
-  const outcome = outcomeLabel(part, part.labels)
+  const labels = resolveLabels(approval.labels)
+  const outcome = outcomeLabel(card, labels)
   const failure =
-    card.intent === "rejected"
-      ? part.labels.rejectionFailed
-      : part.labels.approvalFailed
-  const { title, description } = request.display
+    card.intent === "rejected" ? labels.rejectionFailed : labels.approvalFailed
   return (
     <li
       className={className("linea-queue-item", classNames.item)}
@@ -118,36 +147,20 @@ function QueueItem({
         >
           <Icon name="chevron" />
           <span className="linea-queue-title" dir="auto">
-            {showHiddenCharacters(title)}
+            {showHiddenCharacters(request.display.title)}
           </span>{" "}
           <span className="linea-queue-state">
             {outcome ??
               (card.status === "failed" && !isOpen ? (
                 failure
               ) : (
-                <TimeLeft {...part} />
+                <TimeLeft {...card} labels={labels} />
               ))}
           </span>
         </button>
       </h3>
       <div id={bodyId} className="linea-queue-body" hidden={!isOpen}>
-        {isOpen ? (
-          <>
-            {description ? (
-              <p
-                className={className(
-                  "linea-approval-description",
-                  part.classNames.description
-                )}
-                dir="auto"
-              >
-                {showHiddenCharacters(description)}
-              </p>
-            ) : null}
-            <ApprovalDetails {...part} components={approval.components} />
-            <ApprovalAnswer {...part} components={approval.components} />
-          </>
-        ) : null}
+        {isOpen ? <QueueItemBody card={card} approval={approval} /> : null}
       </div>
     </li>
   )

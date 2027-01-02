@@ -12,7 +12,9 @@ import { renderToString } from "react-dom/server"
 import {
   ApprovalCard,
   useApprovalCard,
+  type ApprovalButtonProps,
   type ApprovalCardActionsProps,
+  type ApprovalCardPartProps,
   type ApprovalCardProps,
   type ApprovalCardState,
 } from "../src/ui.js"
@@ -24,6 +26,29 @@ const second = anotherRequest(
   "Delete old contacts",
   "30000000-0000-4000-8000-00000000000a"
 )
+
+const misleading = {
+  ...waiting,
+  display: {
+    title: "Pay \u202Eecila",
+    description: "To\u200Bday",
+    // The last label spells out the code of the first one's hidden character, and the one between has the next name to give it.
+    details: {
+      "T\u200Bo": "a\u200Bb",
+      "T[U+200B]o (2)": "c",
+      "T[U+200B]o": "d",
+    },
+  },
+}
+const readable = {
+  title: "Pay [U+202E]ecila",
+  description: "To[U+200B]day",
+  details: [
+    { key: "T\u200Bo", label: "T[U+200B]o", value: "a[U+200B]b" },
+    { key: "T[U+200B]o (2)", label: "T[U+200B]o (2)", value: "c" },
+    { key: "T[U+200B]o", label: "T[U+200B]o (3)", value: "d" },
+  ],
+}
 
 // An answer that stays on its way until the test settles it.
 function heldDecision() {
@@ -257,6 +282,26 @@ describe("ApprovalCard", () => {
     expect(text).toContain("200B")
   })
 
+  it("gives your own parts readable text, and the request as it was sent", () => {
+    const Own = ({ request, display }: ApprovalCardPartProps) => (
+      <p data-testid="own">
+        {JSON.stringify({ isSame: request === misleading, display })}
+      </p>
+    )
+    mountCard({
+      request: misleading,
+      components: { Header: Own, Details: Own, Deadline: Own, Actions: Own },
+    })
+    const drawn = screen.getAllByTestId("own")
+    expect(drawn).toHaveLength(4)
+    for (const { textContent } of drawn) {
+      expect(JSON.parse(textContent)).toEqual({
+        isSame: true,
+        display: readable,
+      })
+    }
+  })
+
   it("adds your class names to its own, and takes your words", () => {
     const { container } = mountCard({
       classNames: { root: "mine", approve: "go" },
@@ -289,14 +334,19 @@ describe("ApprovalCard", () => {
   })
 })
 
-describe("a press on an ApprovalCard", () => {
-  // Where the answer area is on the screen, and how far its page is scrolled.
-  let top = 0
+// Where the answer area is on the screen.
+let top = 0
+function fixPlace() {
   beforeEach(() => {
     top = 500
     vi.useFakeTimers()
+    // Two buttons side by side at the bottom.
     vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(
-      () => new DOMRect(0, top, 300, 88)
+      function (this: HTMLElement) {
+        if (this.tagName !== "BUTTON") return new DOMRect(0, top, 300, 88)
+        const isFirst = this.textContent.startsWith("Reject")
+        return new DOMRect(isFirst ? 0 : 150, top + 44, 150, 44)
+      }
     )
   })
   afterEach(() => {
@@ -304,10 +354,14 @@ describe("a press on an ApprovalCard", () => {
     vi.restoreAllMocks()
     document.documentElement.scrollTop = 0
   })
+}
+const wait = (ms: number) => act(() => vi.advanceTimersByTimeAsync(ms))
+const isReady = () =>
+  button("Approve").getAttribute("aria-disabled") === "false"
 
-  const wait = (ms: number) => act(() => vi.advanceTimersByTimeAsync(ms))
-  const isReady = () =>
-    button("Approve").getAttribute("aria-disabled") === "false"
+describe("a press on an ApprovalCard", () => {
+  fixPlace()
+
   function mount() {
     const onDecide = vi.fn(() => Promise.resolve())
     return { onDecide, ...mountCard({ onDecide }) }
@@ -463,5 +517,140 @@ describe("useApprovalCard", () => {
     act(() => card?.setComment("a and b"))
     await held.refuse()
     expect(screen.getByText("a and b")).toBeTruthy()
+  })
+
+  it("returns the request as it was sent, and readable text that stays the same object", () => {
+    const shown: ApprovalCardState[] = []
+    function Own() {
+      const card = useApprovalCard({
+        request: misleading,
+        onDecide: () => Promise.resolve(),
+      })
+      shown.push(card)
+      return <button onClick={() => card.setComment("a")}>Comment</button>
+    }
+    render(<Own />)
+    fireEvent.click(button("Comment"))
+    expect(shown[0]?.request).toBe(misleading)
+    expect(shown[0]?.display).toEqual(readable)
+    expect(new Set(shown.map(({ display }) => display)).size).toBe(1)
+  })
+})
+
+describe("a press on buttons of your own", () => {
+  fixPlace()
+
+  function mount() {
+    const onDecide = vi.fn(() => Promise.resolve())
+    function Own({ isOpen = true, request = waiting }) {
+      const card = useApprovalCard({ request, onDecide })
+      if (!isOpen) return null
+      return (
+        <>
+          <button onClick={() => void card.decide("approved")}>Shortcut</button>
+          <button {...card.approveButtonProps}>Approve</button>
+        </>
+      )
+    }
+    const view = render(<Own />)
+    return {
+      onDecide,
+      update: (props: Parameters<typeof Own>[0]) =>
+        view.rerender(<Own {...props} />),
+    }
+  }
+
+  it("counts once they have been in the same place for a second", async () => {
+    const { onDecide } = mount()
+    act(() => press(button("Approve")))
+    expect(isReady()).toBe(false)
+    await wait(1_300)
+    expect(isReady()).toBe(true)
+    top = 300
+    act(() => press(button("Approve")))
+    expect(onDecide).not.toHaveBeenCalled()
+    await wait(1_300)
+    await act(async () => press(button("Approve")))
+    expect(onDecide).toHaveBeenCalledOnce()
+  })
+
+  it("counts at once from the keyboard", async () => {
+    const { onDecide } = mount()
+    await act(async () => fireEvent.click(button("Approve")))
+    expect(onDecide).toHaveBeenCalledOnce()
+  })
+
+  it.each([
+    { what: "another request came", props: { request: second } },
+    { what: "they were taken away and came back", props: { isOpen: false } },
+  ])("does not count just after $what", async ({ props }) => {
+    const { onDecide, update } = mount()
+    await wait(1_300)
+    expect(isReady()).toBe(true)
+    update(props)
+    if ("isOpen" in props) {
+      await wait(1_300)
+      update({})
+    }
+    expect(isReady()).toBe(false)
+    act(() => press(button("Approve")))
+    expect(onDecide).not.toHaveBeenCalled()
+  })
+
+  it.each(["pointerDown", "pointerUp", "touchEnd"] as const)(
+    "does not count early when a component passes on %s",
+    async (type) => {
+      const onDecide = vi.fn(() => Promise.resolve())
+      function Fast({ onClick, ...props }: ApprovalButtonProps) {
+        const handlers: Record<string, unknown> = {
+          [`on${type[0]?.toUpperCase()}${type.slice(1)}`]: onClick,
+          onKeyDown: onClick,
+        }
+        return <button {...props} {...handlers} />
+      }
+      function Own() {
+        return (
+          <Fast
+            {...useApprovalCard({ request: waiting, onDecide })
+              .approveButtonProps}
+          />
+        )
+      }
+      render(<Own />)
+      act(() => void fireEvent[type](screen.getByRole("button")))
+      expect(onDecide).not.toHaveBeenCalled()
+      await act(async () => fireEvent.keyDown(screen.getByRole("button")))
+      expect(onDecide).toHaveBeenCalledOnce()
+    }
+  )
+
+  it("does not count on a button without the ref that took the place of one with it", async () => {
+    const onDecide = vi.fn(() => Promise.resolve())
+    const problem = vi.spyOn(console, "error").mockReturnValue()
+    function Own({ isBare = false }) {
+      const { approveButtonProps } = useApprovalCard({
+        request: waiting,
+        onDecide,
+      })
+      const { onClick } = approveButtonProps
+      return isBare ? (
+        <a onClick={onClick}>Approve</a>
+      ) : (
+        <button {...approveButtonProps}>Approve</button>
+      )
+    }
+    const view = render(<Own />)
+    view.rerender(<Own isBare />)
+    await wait(1_300)
+    act(() => press(screen.getByText("Approve")))
+    expect(onDecide).not.toHaveBeenCalled()
+    expect(problem).toHaveBeenCalledOnce()
+    problem.mockRestore()
+  })
+
+  it("counts at once when your own code calls decide, as before", async () => {
+    const { onDecide } = mount()
+    await act(async () => press(button("Shortcut")))
+    expect(onDecide).toHaveBeenCalledOnce()
   })
 })

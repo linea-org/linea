@@ -32,7 +32,7 @@ export type CopilotKitApprovalPresentation = ApprovalRequestPresentation & {
   reject: (comment?: string) => Promise<ApprovalDecision>
 }
 
-/** The {@link ApprovalRequestsOptions} and an optional `render` for the approval UI. */
+/** The {@link ApprovalRequestsOptions} and an optional `render` for the approval UI. `render` gets the request unchanged, so draw its text with `showHiddenCharacters`. */
 export type CopilotKitApprovalActionProps = ApprovalRequestsOptions & {
   render?: (presentation: CopilotKitApprovalPresentation) => ReactNode
 }

@@ -105,11 +105,11 @@
     width: 1rem;
     height: 1rem;
   }
-  .linea-icon-spinner {
-    animation: linea-spin 0.9s linear infinite;
-  }
+  /* Fixed to a corner, because text that keeps its place in a scrolling container can make the page around it longer. */
   .linea-visually-hidden {
-    position: absolute;
+    position: fixed;
+    top: 0;
+    left: 0;
     overflow: hidden;
     width: 1px;
     height: 1px;
@@ -335,7 +335,6 @@
   }
   .linea-queue-row .linea-icon {
     color: var(--_muted);
-    transition: rotate 150ms;
   }
   .linea-queue-row:dir(rtl) .linea-icon {
     rotate: 180deg;
@@ -520,9 +519,14 @@
       max(1.5rem, calc(50% - 20rem));
   }
   .linea-dock-approval {
+    position: relative;
     display: flex;
     flex-direction: column;
     min-height: 0;
+  }
+  /* It takes the focus, so it stays next to its card. */
+  .linea-dock-approval > .linea-visually-hidden {
+    position: absolute;
   }
   /* Room for the comment and the buttons, and some of the request. */
   .linea-dock-approval:has(.linea-approval-actions) {
@@ -720,14 +724,6 @@
     border-radius: 999px;
     background: var(--_text);
   }
-  .linea-run:is(
-      [data-status="loading"],
-      [data-status="queued"],
-      [data-status="running"]
-    )
-    i {
-    animation: linea-pulse 1.4s ease-in-out infinite;
-  }
   .linea-run:is([data-status="paused"], [data-status="cancelled"]) i {
     border: 2px solid var(--_text);
     background: none;
@@ -746,11 +742,21 @@
     background: var(--_negative);
   }
 
-  @media (prefers-reduced-motion: reduce) {
-    .linea *,
-    .linea *::before {
-      animation: none;
-      transition: none;
+  /* All motion goes in here, so that no rule has to win over another to stop it. */
+  @media (prefers-reduced-motion: no-preference) {
+    .linea-icon-spinner {
+      animation: linea-spin 0.9s linear infinite;
+    }
+    .linea-queue-row .linea-icon {
+      transition: rotate 150ms;
+    }
+    .linea-run:is(
+        [data-status="loading"],
+        [data-status="queued"],
+        [data-status="running"]
+      )
+      i {
+      animation: linea-pulse 1.4s ease-in-out infinite;
     }
   }
 }

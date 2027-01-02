@@ -1,0 +1,401 @@
+// The page the browser tests open. `cards.browser.ts` bundles it and calls `mount`.
+import { LineaUser, type ApprovalRequest } from "@linealabs/sdk/user"
+import { useState, type CSSProperties, type ReactNode, type Ref } from "react"
+import { createPortal } from "react-dom"
+import { createRoot } from "react-dom/client"
+import { LineaUserProvider } from "../../src/index.js"
+import {
+  ApprovalCard,
+  ApprovalQueue,
+  ConversationView,
+  RunStatus,
+  useApprovalCard,
+  type ApprovalButtonProps,
+  type ApprovalCardActionsProps,
+  type ApprovalCardState,
+} from "../../src/ui.js"
+
+type Ids = {
+  environmentId: string
+  conversationId: string
+  executionId: string
+  authorizationState: string
+}
+declare global {
+  interface Window {
+    mount: (scene: string, request: ApprovalRequest, ids: Ids) => Promise<void>
+    sent: string[]
+    headerRenders: number
+    failNext: boolean
+    change: () => void
+  }
+}
+window.sent = []
+window.headerRenders = 0
+window.failNext = false
+
+const size = { width: 200, height: 40 }
+
+function onDecide({ decision }: { decision: string }): Promise<void> {
+  window.sent.push(decision)
+  return window.failNext
+    ? Promise.reject(new Error("Offline"))
+    : Promise.resolve()
+}
+function useCard(request: ApprovalRequest): ApprovalCardState {
+  return useApprovalCard({ request, onDecide })
+}
+/** Something the test changes with `window.change()`. */
+function useChange(): boolean {
+  const [isChanged, setIsChanged] = useState(false)
+  window.change = () => setIsChanged(true)
+  return isChanged
+}
+
+type Scene = (props: { request: ApprovalRequest }) => ReactNode
+
+const Plain: Scene = ({ request }) => {
+  const card = useCard(request)
+  return <button {...card.approveButtonProps} style={size} id="approve" />
+}
+
+const Swap: Scene = ({ request }) => {
+  const card = useCard(request)
+  const flexDirection = useChange() ? "row-reverse" : "row"
+  return (
+    <div style={{ display: "flex", width: 400, flexDirection }}>
+      <button {...card.rejectButtonProps} style={size} id="reject" />
+      <button {...card.approveButtonProps} style={size} id="approve" />
+    </div>
+  )
+}
+
+// The same two elements stay, and only what they do changes.
+const SwapAnswers: Scene = ({ request }) => {
+  const { approveButtonProps, rejectButtonProps } = useCard(request)
+  const isSwapped = useChange()
+  return (
+    <>
+      <button
+        {...(isSwapped ? approveButtonProps : rejectButtonProps)}
+        style={size}
+        id="reject"
+      />
+      <button
+        {...(isSwapped ? rejectButtonProps : approveButtonProps)}
+        style={size}
+        id="approve"
+      />
+    </>
+  )
+}
+
+const LateSibling: Scene = ({ request }) => {
+  const card = useCard(request)
+  return (
+    <div style={{ height: 200, width: 400 }}>
+      {useChange() ? <div style={{ height: 60 }}>Loaded</div> : null}
+      <button {...card.approveButtonProps} style={size} id="approve" />
+    </div>
+  )
+}
+
+function SwappedActions({ decide, isReady }: ApprovalCardActionsProps) {
+  const flexDirection = useChange() ? "row-reverse" : "row"
+  return (
+    <div style={{ display: "flex", width: 400, flexDirection }}>
+      <button
+        style={size}
+        id="reject"
+        aria-disabled={!isReady}
+        onClick={() => void decide("rejected")}
+      />
+      <button
+        style={size}
+        id="approve"
+        aria-disabled={!isReady}
+        onClick={() => void decide("approved")}
+      />
+    </div>
+  )
+}
+
+const Submit: Scene = ({ request }) => {
+  const card = useCard(request)
+  return (
+    <form
+      onSubmit={(event) => {
+        event.preventDefault()
+        void card.decide("approved")
+      }}
+    >
+      <input
+        {...card.approveButtonProps}
+        type="submit"
+        onClick={undefined}
+        style={size}
+        id="approve"
+      />
+    </form>
+  )
+}
+
+const SubmitWithoutMark: Scene = ({ request }) => {
+  const card = useCard(request)
+  const { "data-linea-answer": _mark, ...props } = card.approveButtonProps
+  return (
+    <form
+      onSubmit={(event) => {
+        event.preventDefault()
+        void card.decide("approved")
+      }}
+    >
+      <button
+        {...props}
+        type="submit"
+        onClick={undefined}
+        style={size}
+        id="approve"
+      />
+    </form>
+  )
+}
+
+function SubmitActions({ decide, isReady }: ApprovalCardActionsProps) {
+  return (
+    <form
+      onSubmit={(event) => {
+        event.preventDefault()
+        void decide("approved")
+      }}
+    >
+      <input type="submit" aria-disabled={!isReady} style={size} id="approve" />
+    </form>
+  )
+}
+
+function Dialog({ children }: Readonly<{ children: ReactNode }>) {
+  return createPortal(
+    <div style={{ position: "fixed", inset: 0, background: "white" }}>
+      {children}
+    </div>,
+    document.body
+  )
+}
+
+const Confirm: Scene = ({ request }) => {
+  const card = useCard(request)
+  const [isOpen, setIsOpen] = useState(false)
+  return (
+    <>
+      <button style={size} id="ask" onClick={() => setIsOpen(true)} />
+      {isOpen ? (
+        <Dialog>
+          <button {...card.approveButtonProps} style={size} id="approve" />
+        </Dialog>
+      ) : null}
+    </>
+  )
+}
+
+function ConfirmActions({ decide }: ApprovalCardActionsProps) {
+  const [isOpen, setIsOpen] = useState(false)
+  return (
+    <>
+      <button style={size} id="ask" onClick={() => setIsOpen(true)} />
+      {isOpen ? (
+        <Dialog>
+          <button
+            style={{ width: "100%", height: "100%" }}
+            id="approve"
+            onClick={() => void decide("approved")}
+          />
+        </Dialog>
+      ) : null}
+    </>
+  )
+}
+
+function ButtonWithoutRef({
+  ref: _ref,
+  ...props
+}: ApprovalButtonProps & { ref?: Ref<HTMLElement> }) {
+  return <button {...props} style={size} id="approve" />
+}
+const NoRef: Scene = ({ request }) => {
+  const card = useCard(request)
+  return <ButtonWithoutRef {...card.approveButtonProps} />
+}
+
+/** A dialog that stays on the page while it does not show. */
+function shownBy(hidden: CSSProperties): Scene {
+  return function Hidden({ request }) {
+    const card = useCard(request)
+    return (
+      <div style={useChange() ? undefined : hidden}>
+        <button {...card.approveButtonProps} style={size} id="approve" />
+      </div>
+    )
+  }
+}
+
+// React keeps the element of Approve for Done.
+const Done: Scene = ({ request }) => {
+  const card = useCard(request)
+  const paddingTop = useChange() ? 100 : 0
+  return (
+    <div style={{ paddingTop }}>
+      {card.status === "approved" ? (
+        <button
+          style={size}
+          id="approve"
+          onClick={() => window.sent.push("done")}
+        >
+          Done
+        </button>
+      ) : (
+        <button {...card.approveButtonProps} style={size} id="approve" />
+      )}
+    </div>
+  )
+}
+
+const TwoSteps: Scene = ({ request }) => {
+  const card = useCard(request)
+  const [isAsked, setIsAsked] = useState(false)
+  return (
+    <>
+      <button
+        {...(isAsked
+          ? card.approveButtonProps
+          : { onClick: () => setIsAsked(true) })}
+        style={size}
+        id="approve"
+      >
+        {isAsked ? "Confirm" : "Ask"}
+      </button>
+      <button style={size} id="cancel" onClick={() => setIsAsked(false)} />
+    </>
+  )
+}
+
+const FastPress: Scene = ({ request }) => {
+  const { onClick, ...props } = useCard(request).approveButtonProps
+  return <button {...props} onPointerUp={onClick} style={size} id="approve" />
+}
+
+const Twice: Scene = ({ request }) => {
+  const card = useCard(request)
+  return (
+    <>
+      <button {...card.approveButtonProps} style={size} id="approve" />
+      {useChange() ? null : (
+        <button {...card.approveButtonProps} style={size} id="second" />
+      )}
+    </>
+  )
+}
+
+// The failure pushes Reject to where Approve was.
+const Stacked: Scene = ({ request }) => {
+  const card = useCard(request)
+  const block = { ...size, display: "block" }
+  return (
+    <>
+      {card.status === "failed" ? <div style={{ height: 40 }}>!</div> : null}
+      <button {...card.rejectButtonProps} style={block} id="reject" />
+      <button {...card.approveButtonProps} style={block} id="approve" />
+    </>
+  )
+}
+
+function Header() {
+  window.headerRenders += 1
+  return <h3>Header</h3>
+}
+
+function inPart(Actions: (props: ApprovalCardActionsProps) => ReactNode) {
+  const components = { Actions, Header }
+  const InPart: Scene = ({ request }) => (
+    <ApprovalCard
+      request={request}
+      onDecide={onDecide}
+      components={components}
+    />
+  )
+  return InPart
+}
+
+const Designed: Scene = ({ request }) => (
+  <ApprovalCard request={request} onDecide={onDecide} components={{ Header }} />
+)
+
+function Scroller({ children }: Readonly<{ children: ReactNode }>) {
+  return (
+    <div id="scroller" style={{ height: "100%", overflow: "auto" }}>
+      <div style={{ height: 3000 }} />
+      {children}
+    </div>
+  )
+}
+
+const scenes: Record<string, Scene> = {
+  Plain,
+  Swap,
+  SwapAnswers,
+  LateSibling,
+  Submit,
+  SubmitWithoutMark,
+  Confirm,
+  NoRef,
+  Invisible: shownBy({ visibility: "hidden" }),
+  Transparent: shownBy({ opacity: 0 }),
+  Done,
+  TwoSteps,
+  FastPress,
+  Twice,
+  Stacked,
+  Designed,
+  SwappedActions: inPart(SwappedActions),
+  SubmitActions: inPart(SubmitActions),
+  ConfirmActions: inPart(ConfirmActions),
+  CardInScroller: (props) => (
+    <Scroller>
+      <Designed {...props} />
+    </Scroller>
+  ),
+  QueueInScroller: () => (
+    <Scroller>
+      <ApprovalQueue />
+    </Scroller>
+  ),
+  Queue: () => <ApprovalQueue classNames={{ root: "spaced" }} />,
+}
+
+window.mount = async (name, request, ids) => {
+  const { environmentId, conversationId, executionId } = ids
+  const client = new LineaUser({ environmentId, baseUrl: location.origin })
+  await client.session.startAuthorization({
+    redirectUri: `${location.origin}/callback`,
+  })
+  await client.session.completeAuthorization({
+    code: "provider-authorization-code",
+    state: ids.authorizationState,
+  })
+  scenes["Run"] = () => <RunStatus executionId={executionId} />
+  scenes["ConversationInScroller"] = () => (
+    <Scroller>
+      <div style={{ height: 600 }}>
+        <ConversationView conversationId={conversationId} />
+      </div>
+    </Scroller>
+  )
+  const SceneView = scenes[name]
+  const root = document.getElementById("root")
+  if (!SceneView || !root) throw new Error(`There is no scene ${name}`)
+  createRoot(root).render(
+    <LineaUserProvider client={client}>
+      <SceneView request={request} />
+    </LineaUserProvider>
+  )
+}

@@ -2,7 +2,7 @@
 
 import { useState, type ReactNode } from "react"
 import type { ApprovalRequest } from "@linealabs/sdk/user"
-import { showHiddenCharacters } from "./show-hidden-characters.js"
+import { showHiddenCharacters, toDisplay } from "./show-hidden-characters.js"
 
 /** The display state of an Approval Request card. */
 export type ApprovalRequestPresentationState =
@@ -76,15 +76,15 @@ function resolveState(
 const failedDecision = { label: "Decision failed", tone: "negative" } as const
 
 function errorMessage(error: unknown): string | undefined {
-  if (error instanceof Error) return error.message
-  if (typeof error === "string") return error
+  if (error instanceof Error) return showHiddenCharacters(error.message)
+  if (typeof error === "string") return showHiddenCharacters(error)
   return undefined
 }
 
 /**
  * Shows one Approval Request with approve and reject controls; unstyled, so pass `render` to draw your own.
  * After a failed decision the default card says so and keeps its controls, so the user can try again.
- * The default card shows hidden and bidirectional characters as codes such as `[U+202E]`; `render` gets the request unchanged.
+ * The default card shows hidden and bidirectional characters as codes such as `[U+202E]`; `render` gets the request unchanged, so draw its text, and the message of `error`, with {@link showHiddenCharacters}.
  *
  * @example
  * const { decide } = useDecision()
@@ -143,6 +143,7 @@ export function ApprovalRequestCard({
       setIsSubmitting(false)
     }
   }
+  const display = toDisplay(request)
   return (
     <section
       aria-busy={state === "reconnecting" || isSubmitting}
@@ -153,19 +154,17 @@ export function ApprovalRequestCard({
     >
       <header>
         <h2 id={`${request.id}-title`} dir="auto">
-          {showHiddenCharacters(request.display.title)}
+          {display.title}
         </h2>
         <output>{metadata.label}</output>
       </header>
-      {request.display.description ? (
-        <p dir="auto">{showHiddenCharacters(request.display.description)}</p>
-      ) : null}
+      {display.description ? <p dir="auto">{display.description}</p> : null}
       {request.display.details ? (
         <dl>
-          {Object.entries(request.display.details).map(([label, value]) => (
-            <div key={label}>
-              <dt dir="auto">{showHiddenCharacters(label)}</dt>
-              <dd dir="auto">{showHiddenCharacters(value)}</dd>
+          {display.details.map(({ key, label, value }) => (
+            <div key={key}>
+              <dt dir="auto">{label}</dt>
+              <dd dir="auto">{value}</dd>
             </div>
           ))}
         </dl>
