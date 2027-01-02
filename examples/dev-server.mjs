@@ -13,12 +13,16 @@ const { build, context } = await import(pathToFileURL(esbuildPath).href)
 
 const [command, ...flags] = process.argv.slice(2)
 if (command !== "build" && command !== "start") {
-  console.error("Usage: node ../dev-server.mjs build|start [--demo] [--port=N]")
+  console.error(
+    "Usage: node ../dev-server.mjs build|start [--demo|--live] [--port=N]"
+  )
   process.exit(2)
 }
 
 // The demo-* examples answer the SDK in the page, so they need no Environment.
 const demo = flags.includes("--demo")
+// The same demos on a real Linea, as demo-kit/live/setup.mjs prepared it.
+const live = flags.includes("--live") ? readLiveConfig() : null
 const defaultPort =
   flags.find((flag) => flag.startsWith("--port="))?.slice("--port=".length) ??
   4100
@@ -31,7 +35,20 @@ const host = "127.0.0.1"
 // Must be `localhost`, not 127.0.0.1: it is the origin the Environment trusts and the identity provider redirects to.
 const origin = `http://localhost:${port}`
 
-if (command === "start" && !demo && !environmentId) {
+function readLiveConfig() {
+  const path = join(import.meta.dirname, "demo-kit", "live.local.json")
+  try {
+    return JSON.parse(readFileSync(path, "utf8"))
+  } catch {
+    // Never on demo data instead: whoever asked for live mode must know that it did not start.
+    console.error(
+      `Live mode needs a Linea, and ${path} does not describe one. Nothing was started.\nPrepare the local Linea with: pnpm --filter linea-demo-kit live:setup\nSee examples/demo-kit/README.md.`
+    )
+    process.exit(1)
+  }
+}
+
+if (command === "start" && !demo && !live && !environmentId) {
   console.error(
     [
       `${example} needs a Linea Environment before it can start. This value is not set:`,
@@ -108,6 +125,7 @@ const options = {
   define: {
     LINEA_ENVIRONMENT_ID: JSON.stringify(environmentId),
     LINEA_API_URL: JSON.stringify(apiUrl),
+    LINEA_LIVE: JSON.stringify(live),
   },
   entryNames: "main",
 }
@@ -129,6 +147,8 @@ if (command === "build") {
     `Serving ${example} at ${origin} (listening on ${server.hosts[0]}:${server.port})`
   )
   console.log(
-    demo ? "Using demo data: no Linea API is called" : `Calling ${apiUrl}`
+    demo
+      ? "Using demo data: no Linea API is called"
+      : `Calling ${live?.apiUrl ?? apiUrl}`
   )
 }

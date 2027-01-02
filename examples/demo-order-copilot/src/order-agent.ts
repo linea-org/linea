@@ -8,9 +8,14 @@ import {
 import { LINEA_APPROVAL_ACTION_NAME } from "@linealabs/sdk-react/copilotkit"
 import { wait } from "linea-demo-kit"
 import { map, Observable } from "rxjs"
-import { orders, startRefund, type Refund } from "./demo-data"
+import { orders } from "./demo-data"
+import type { Refund, RefundDesk } from "./refunds"
 
-type OnRefund = (refund: Refund) => void
+type Desk = {
+  refunds: RefundDesk
+  onRefund: (refund: Refund) => void
+  onFailure: (orderNumber: string, error: unknown) => void
+}
 
 async function* streamText(text: string): AsyncGenerator<BaseEvent> {
   const messageId = crypto.randomUUID()
@@ -60,7 +65,7 @@ async function* callTool(
 
 async function* answer(
   message: Message,
-  onRefund: OnRefund
+  { refunds, onRefund, onFailure }: Desk
 ): AsyncGenerator<BaseEvent> {
   const text = typeof message.content === "string" ? message.content : ""
   await wait(500)
@@ -68,13 +73,22 @@ async function* answer(
   const order = orders.find((candidate) => candidate.number === number)
   const pounds = Number(/£(\d+(?:\.\d{1,2})?)/.exec(text)?.[1])
   if (order && pounds) {
-    yield* streamText("This needs your approval before the money moves.")
-    const refund = startRefund(order, pounds)
+    let refund: Refund
+    try {
+      refund = await refunds.start(order, pounds)
+    } catch (error) {
+      onFailure(order.number, error)
+      yield* streamText("I could not ask for this refund. Please try again.")
+      return
+    }
+    yield* streamText(refunds.notice)
     onRefund(refund)
-    // The Linea adapter draws the Approval Request named in this tool call.
-    yield* callTool(LINEA_APPROVAL_ACTION_NAME, {
-      approvalRequestId: refund.approvalRequestId,
-    })
+    if (refund.approvalRequestId) {
+      // The Linea adapter draws the Approval Request named in this tool call.
+      yield* callTool(LINEA_APPROVAL_ACTION_NAME, {
+        approvalRequestId: refund.approvalRequestId,
+      })
+    }
     return
   }
   if (number) {
@@ -93,14 +107,14 @@ async function* answer(
 
 /** Stands in for your Copilot backend, with no model: fixed answers, streamed word by word. */
 export class OrderAgent extends AbstractAgent {
-  constructor(private readonly onRefund: OnRefund) {
+  constructor(private readonly desk: Desk) {
     super()
   }
 
-  // CopilotKit clones the agent for each thread, and the base class does not know about the callback.
+  // CopilotKit clones the agent for each thread, and the base class does not know about the desk.
   override clone(): OrderAgent {
     const copy = super.clone() as OrderAgent
-    Object.assign(copy, { onRefund: this.onRefund })
+    Object.assign(copy, { desk: this.desk })
     return copy
   }
 
@@ -129,7 +143,7 @@ export class OrderAgent extends AbstractAgent {
         } as BaseEvent)
         const last = messages.at(-1)
         if (last?.role === "user") {
-          for await (const event of answer(last, this.onRefund)) {
+          for await (const event of answer(last, this.desk)) {
             if (!isActive) return
             subscriber.next(event)
           }

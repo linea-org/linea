@@ -696,3 +696,18 @@
     transition: none;
   }
 }
+
+/* On a real Linea: who wrote an answer, and one that is no message */
+.by-ai {
+  margin-top: 0.125rem;
+  color: var(--demo-muted);
+  font-size: 0.75rem;
+  line-height: 1.25rem;
+}
+
+.fixed-answer {
+  align-self: flex-start;
+  margin: 0.75rem 0 0;
+  border-left: 2px solid var(--demo-line-strong);
+  padding-left: 0.75rem;
+}

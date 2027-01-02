@@ -120,7 +120,14 @@ body {
   cursor: pointer;
 }
 
-.demo-bar button:hover {
+.demo-bar a {
+  padding: 0 0.4375rem;
+  color: inherit;
+  line-height: 1.625rem;
+}
+
+.demo-bar button:hover,
+.demo-bar a:hover {
   color: var(--bar-strong);
 }
 
@@ -130,9 +137,19 @@ body {
   box-shadow: 0 0 0 1px var(--bar-line);
 }
 
-.demo-bar button:focus-visible {
+.demo-bar :is(a, button):focus-visible {
   outline: 2px solid var(--bar-strong);
   outline-offset: -1px;
+}
+
+.live-note {
+  flex: none;
+  margin: 0;
+  border-bottom: 1px solid var(--demo-line);
+  padding: 0.375rem 1.1875rem;
+  color: var(--demo-muted);
+  font-size: 0.75rem;
+  line-height: 1.5;
 }
 
 .demo-bar .demo-bar-toggle {
@@ -238,6 +255,11 @@ body {
   line-height: 2.125rem;
   letter-spacing: -0.01em;
   text-wrap: balance;
+}
+
+.sign-in output {
+  margin-bottom: 1rem;
+  color: var(--demo-negative);
 }
 
 .sign-in div {

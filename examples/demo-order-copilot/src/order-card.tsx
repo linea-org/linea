@@ -1,7 +1,8 @@
 import { money, ProductArt } from "linea-demo-kit"
 import { useState } from "react"
 import { useExecution } from "@linealabs/sdk-react"
-import type { Order, Refund } from "./demo-data"
+import type { Order } from "./demo-data"
+import type { Refund } from "./refunds"
 import "./order-card.css"
 
 export function OrderLoading() {

@@ -1,18 +1,5 @@
-import {
-  LineaUser,
-  LineaUserApiError,
-  LineaUserSessionError,
-} from "@linealabs/sdk/user"
-import { LineaUserProvider } from "@linealabs/sdk-react"
-import {
-  createContext,
-  useCallback,
-  useContext,
-  useEffect,
-  useLayoutEffect,
-  useState,
-  type ReactNode,
-} from "react"
+import { LineaUser } from "@linealabs/sdk/user"
+import { useCallback, useEffect, useState, type ReactNode } from "react"
 import {
   demoBaseUrl,
   demoEnvironmentId,
@@ -22,6 +9,7 @@ import {
   type DemoPerson,
 } from "./api"
 import { DemoBar } from "./demo-bar"
+import { SessionScreen, useDarkMode, type SessionState } from "./session-screen"
 
 const modes: { mode: DemoMode; label: string }[] = [
   { mode: "normal", label: "Normal" },
@@ -30,50 +18,6 @@ const modes: { mode: DemoMode; label: string }[] = [
   { mode: "offline", label: "Offline" },
   { mode: "error", label: "Error" },
 ]
-
-type SessionState =
-  "starting" | "signed-in" | "expired" | "signing-out" | "signed-out"
-
-const SessionEndContext = createContext<() => void>(() => undefined)
-const PersonContext = createContext<DemoPerson>(people[0])
-
-/** Who is signed in, for the page to greet. */
-export function usePerson(): DemoPerson {
-  return useContext(PersonContext)
-}
-
-function isSignedOut(error: unknown): boolean {
-  return (
-    error instanceof LineaUserSessionError ||
-    (error instanceof LineaUserApiError &&
-      (error.code === "session_revoked" || error.code === "session_expired"))
-  )
-}
-
-/** Pass it to `onError`: it shows the sign-in screen once the session has ended. */
-export function useSignInAgain(): (error: unknown) => void {
-  const onSessionEnd = useContext(SessionEndContext)
-  return useCallback(
-    (error) => {
-      if (isSignedOut(error)) onSessionEnd()
-    },
-    [onSessionEnd]
-  )
-}
-
-// The page's own class, which the SDK's stylesheet follows.
-function useDarkMode(): [boolean, (isDark: boolean) => void] {
-  const [isDark, setIsDark] = useState(() => {
-    const asked = new URLSearchParams(location.search).get("theme")
-    return asked
-      ? asked === "dark"
-      : matchMedia("(prefers-color-scheme: dark)").matches
-  })
-  useLayoutEffect(() => {
-    document.documentElement.classList.toggle("dark", isDark)
-  }, [isDark])
-  return [isDark, setIsDark]
-}
 
 // In your app, startAuthorization gives a URL to send the user to, and your callback page completes it.
 async function signIn(client: LineaUser): Promise<void> {
@@ -177,7 +121,6 @@ export function DemoApp({
       setSession((current) => (current === "signed-in" ? "expired" : current)),
     []
   )
-  const isAsking = session === "expired" || session === "signed-out"
 
   return (
     <div className="demo-frame">
@@ -233,38 +176,26 @@ export function DemoApp({
         </div>
         {controls}
       </DemoBar>
-      {session === "starting" ? null : (
-        // Hidden and not removed, so the same person finds their work again, and a leak to another would show.
-        <div className="demo-content" hidden={isAsking}>
-          <SessionEndContext.Provider value={onSessionEnd}>
-            <LineaUserProvider key={mountKey} client={client}>
-              <PersonContext value={person}>{children}</PersonContext>
-            </LineaUserProvider>
-          </SessionEndContext.Provider>
-        </div>
-      )}
-      {isAsking ? (
-        <main className="sign-in">
-          <h1>{brand}</h1>
-          <p>
-            {session === "expired"
-              ? "Your session has ended."
-              : "You are signed out."}
-          </p>
-          <div>
-            {people.map(({ id, name }) => (
-              <button
-                key={id}
-                className={id === personId ? "button button-primary" : "button"}
-                type="button"
-                onClick={() => void startSession({ id, name })}
-              >
-                Sign in as {name}
-              </button>
-            ))}
-          </div>
-        </main>
-      ) : null}
+      <SessionScreen
+        client={client}
+        session={session}
+        person={person}
+        mountKey={mountKey}
+        brand={brand}
+        onSessionEnd={onSessionEnd}
+        signIn={people.map(({ id, name }) => (
+          <button
+            key={id}
+            className={id === personId ? "button button-primary" : "button"}
+            type="button"
+            onClick={() => void startSession({ id, name })}
+          >
+            Sign in as {name}
+          </button>
+        ))}
+      >
+        {children}
+      </SessionScreen>
     </div>
   )
 }

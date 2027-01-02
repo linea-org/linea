@@ -13,7 +13,9 @@
 
 These three need no account, key or network. The SDK packages are real; the
 answers come from a small in-page API in [`demo-kit`](demo-kit), passed to
-`LineaUser` as its `fetch` option.
+`LineaUser` as its `fetch` option. They can also run on
+[a local Linea](demo-kit/README.md#run-the-demos-on-a-local-linea) with `start:live`.
+Each page says which one it uses, and never changes from one to the other.
 
 | Demo                                           | What it shows                                                                       | Opens at              |
 | ---------------------------------------------- | ----------------------------------------------------------------------------------- | --------------------- |
@@ -85,7 +87,7 @@ Without `LINEA_ENVIRONMENT_ID`, `start` exits with a message that lists what
 is missing and where to find it. `company-app` does the same for all of its
 values. `pnpm --filter <example> build` writes a static copy to `dist/`.
 
-These examples have no `--mock` mode. The End-User client talks to a real sign-in flow
+The examples in this table have no `--mock` mode. The End-User client talks to a real sign-in flow
 (OIDC redirect, DPoP proof keys, session exchange), so a stand-in would be a
 second implementation of the API to keep in sync, not a small helper. The demos
 above accept that for a few operations, to show the UI; they are not a test

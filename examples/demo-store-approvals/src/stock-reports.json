@@ -1,0 +1,14 @@
+[
+  {
+    "id": "oak-shelf",
+    "product": "Oak wall shelf",
+    "listed": 3,
+    "warehouse": 0
+  },
+  {
+    "id": "linen-cover",
+    "product": "Linen cushion cover",
+    "listed": 12,
+    "warehouse": 4
+  }
+]

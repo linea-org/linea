@@ -34,6 +34,14 @@ Open http://localhost:4113. Set `PORT` to use another port.
 The agent in `src/order-agent.ts` streams fixed answers and has no model. In your
 app, point CopilotKit's `runtimeUrl` at your Copilot runtime.
 
+## On a real Linea
+
+`pnpm --filter linea-demo-order-copilot start:live`, after the
+[setup](../demo-kit/README.md#run-the-demos-on-a-local-linea). A refund then starts a real
+run, and your team decides it in the Linea dashboard, not in the chat. The orders and the
+agent stay scripted, and no money moves. The API has no list of a person's runs, so this
+browser remembers which run belongs to which order.
+
 ## Fonts and pictures
 
 Chivo and Chivo Mono, under the SIL Open Font License, in `src/fonts` with their licenses. The products were drawn for the demos, in [`demo-kit`](../demo-kit).

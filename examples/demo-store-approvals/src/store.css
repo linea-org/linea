@@ -125,6 +125,50 @@
   background: var(--demo-surface);
 }
 
+.desk-body[data-live="true"] {
+  grid-template-columns: minmax(0, 46rem);
+}
+
+.stock-reports {
+  margin-bottom: 1.75rem;
+}
+
+.stock-reports h2,
+.stock-reports p {
+  margin: 0 0 0.5rem;
+}
+
+.stock-reports ul {
+  margin: 1rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.stock-reports li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  border-top: 1px solid var(--demo-line);
+  padding-block: 0.75rem;
+}
+
+.stock-reports li p {
+  margin: 0.25rem 0 0;
+  color: var(--demo-muted);
+}
+
+.stock-reports a {
+  color: inherit;
+}
+
+.report-over {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
 .agents h2 {
   margin: 0 0 0.5rem;
   font-size: 1rem;

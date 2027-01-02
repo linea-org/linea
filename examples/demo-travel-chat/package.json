@@ -6,6 +6,7 @@
   "scripts": {
     "build": "node ../dev-server.mjs build --demo",
     "start": "node ../dev-server.mjs start --demo --port=4111",
+    "start:live": "node ../dev-server.mjs start --live --port=4111",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
