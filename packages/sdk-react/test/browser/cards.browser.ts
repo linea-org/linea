@@ -260,7 +260,8 @@ describe.each([
           window.scrollY,
         ])
       expect(await measure()).toEqual([viewport.height, 0])
-      await reject.click()
+      // With the keyboard, because scrolling to the button has just moved it, and a mouse press would not count yet.
+      await reject.press("Enter")
       await page.getByText("Rejected by you").first().waitFor()
       expect(await measure()).toEqual([viewport.height, 0])
     }
