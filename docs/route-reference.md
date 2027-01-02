@@ -14648,6 +14648,7 @@ Body:
                   "evaluator",
                   "approval",
                   "memory",
+                  "knowledge",
                   "wait",
                   "datetime",
                   "filter",
