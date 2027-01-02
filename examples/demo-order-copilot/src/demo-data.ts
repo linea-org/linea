@@ -1,5 +1,7 @@
-import { DemoApi, wait } from "linea-demo-kit"
+import { DemoApi, money, wait } from "linea-demo-kit"
 import { z } from "zod"
+
+const art = z.enum(["vase", "shade", "gift", "lamp", "bulb"])
 
 /** What the agent's `show_order` tool answers with. */
 export const orderSchema = z.object({
@@ -13,6 +15,7 @@ export const orderSchema = z.object({
     z.object({
       id: z.string(),
       name: z.string(),
+      art,
       pounds: z.number(),
       isRefundable: z.boolean(),
     })
@@ -26,11 +29,11 @@ const step = (label: string, at: string, isProblem = false) => ({
   isProblem,
 })
 const line = (
-  id: string,
+  id: z.infer<typeof art>,
   name: string,
   pounds: number,
   isRefundable = true
-) => ({ id, name, pounds, isRefundable })
+) => ({ id, art: id, name, pounds, isRefundable })
 
 export const orders: Order[] = [
   {
@@ -69,6 +72,7 @@ export const api = new DemoApi()
 
 export type Refund = {
   orderNumber: string
+  pounds: number
   executionId: string
   approvalRequestId: string
 }
@@ -79,7 +83,7 @@ export function startRefund(order: Order, pounds: number): Refund {
   const { id, settled } = api.requestApproval(
     executionId,
     {
-      title: `Refund £${pounds}.00 to ${order.customer}`,
+      title: `Refund ${money(pounds)} to ${order.customer}`,
       details: { Order: order.number, Card: order.card },
     },
     { expiresInMinutes: 15 }
@@ -94,5 +98,10 @@ export function startRefund(order: Order, pounds: number): Refund {
       })
     }
   })
-  return { orderNumber: order.number, executionId, approvalRequestId: id }
+  return {
+    orderNumber: order.number,
+    pounds,
+    executionId,
+    approvalRequestId: id,
+  }
 }

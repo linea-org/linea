@@ -66,7 +66,7 @@ async function* answer(
   await wait(500)
   const number = /\b\d{4}\b/.exec(text)?.[0]
   const order = orders.find((candidate) => candidate.number === number)
-  const pounds = Number(/£(\d+)/.exec(text)?.[1])
+  const pounds = Number(/£(\d+(?:\.\d{1,2})?)/.exec(text)?.[1])
   if (order && pounds) {
     yield* streamText("This needs your approval before the money moves.")
     const refund = startRefund(order, pounds)

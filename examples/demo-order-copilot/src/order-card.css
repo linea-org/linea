@@ -1,44 +1,70 @@
+/* An order, drawn as a docket: printed in two typefaces and torn off at the bottom. */
 .order {
-  overflow: hidden;
   width: 100%;
-  max-width: 34rem;
   margin-block: 0.75rem;
-  border: 1px solid var(--demo-line-strong);
-  border-radius: var(--demo-radius);
+  padding-bottom: 0.5rem;
   color: var(--demo-text);
   background: var(--demo-surface);
-  font-size: 0.875rem;
+  font-size: 0.9375rem;
   line-height: 1.375rem;
+  mask: var(--torn);
 }
 
 .order-loading,
 .order-failed {
   display: block;
-  padding: 0.75rem 1rem;
-  color: var(--demo-muted);
+  padding: 1rem 1.25rem 1.5rem;
 }
 
 .order-failed {
   color: var(--demo-negative);
+  font-weight: 600;
 }
 
 .order header {
   display: flex;
-  align-items: baseline;
+  flex-wrap: wrap;
+  align-items: end;
   justify-content: space-between;
-  padding: 0.875rem 1rem;
+  gap: 0.5rem 1.5rem;
+  border-bottom: 2px solid var(--demo-text);
+  padding: 1.25rem 1.25rem 1rem;
+}
+
+.order h2,
+.order header p {
+  margin: 0;
 }
 
 .order h2 {
-  margin: 0;
-  font-size: 1rem;
+  font-size: 0.9375rem;
+  font-weight: 400;
+}
+
+.order h2 b {
+  display: block;
+  font-family: var(--demo-mono);
+  font-size: 2.75rem;
   font-weight: 600;
-  line-height: 1.5rem;
+  line-height: 2.75rem;
+  letter-spacing: -0.05em;
+}
+
+.order header p {
+  display: grid;
+  text-align: right;
 }
 
 .order header span,
-.order ol span {
+.order ol span,
+.order small {
   color: var(--demo-muted);
+}
+
+.order small {
+  display: block;
+  font-size: 0.8125rem;
+  line-height: 1.125rem;
 }
 
 .order ol,
@@ -52,57 +78,73 @@
   display: grid;
   grid-auto-columns: 1fr;
   grid-auto-flow: column;
-  padding: 0.25rem 1rem 1rem;
+  padding: 1.25rem;
 }
 
 .order ol li {
   position: relative;
   display: grid;
-  padding: 1.125rem 0.5rem 0 0;
-  font-size: 0.8125rem;
-  line-height: 1.125rem;
+  padding: 1.25rem 0.5rem 0 0;
+  font-size: 0.875rem;
+  line-height: 1.25rem;
 }
 
 .order ol li::before,
 .order ol li:not(:last-child)::after {
   content: "";
   position: absolute;
-  background: var(--demo-accent);
+  background: var(--demo-text);
 }
 
 .order ol li::before {
   top: 0;
-  width: 0.625rem;
-  height: 0.625rem;
-  border-radius: 999px;
+  width: 0.75rem;
+  height: 0.75rem;
 }
 
 .order ol li:not(:last-child)::after {
-  top: 0.25rem;
-  right: 0.25rem;
-  left: 0.875rem;
+  top: 0.3125rem;
+  right: 0;
+  left: 0.75rem;
   height: 2px;
 }
 
 .order ol li[data-problem="true"]::before {
   background: var(--demo-negative);
+  rotate: 45deg;
+}
+
+.order ol li[data-problem="true"] b {
+  color: var(--demo-negative);
 }
 
 .order ol b {
-  font-weight: 500;
+  font-weight: 700;
 }
 
-.order ul li {
-  border-top: 1px solid var(--demo-line);
+.order ul {
+  border-top: 1px dashed var(--demo-line-strong);
 }
 
 .order label {
   display: flex;
   align-items: center;
-  gap: 0.75rem;
-  min-height: 2.75rem;
-  padding: 0 1rem;
+  gap: 0.875rem;
+  min-height: 3.75rem;
+  border-bottom: 1px dashed var(--demo-line);
+  padding: 0.25rem 1.25rem;
   cursor: pointer;
+}
+
+.order label > span:nth-of-type(1) {
+  min-width: 0;
+  font-weight: 600;
+}
+
+.order label > span:last-child {
+  margin-left: auto;
+  font-family: var(--demo-mono);
+  font-variant-numeric: tabular-nums;
 }
 
 .order label:has(:disabled) {
@@ -114,27 +156,40 @@
   background: var(--demo-hover);
 }
 
-.order label span:last-child {
-  margin-left: auto;
-  font-variant-numeric: tabular-nums;
+.order .product-art {
+  width: 2.75rem;
+  height: 2.75rem;
+}
+
+.order label:has(:not(:checked)) .product-art {
+  opacity: 0.45;
 }
 
 .order input {
-  width: 1rem;
-  height: 1rem;
+  flex: none;
+  width: 1.25rem;
+  height: 1.25rem;
   margin: 0;
   accent-color: var(--demo-accent);
 }
 
 .order button {
-  width: 100%;
-  height: 2.75rem;
+  display: block;
+  width: calc(100% - 2.5rem);
+  min-height: 3rem;
+  margin: 1.25rem;
   border: 0;
   color: var(--demo-accent-text);
   background: var(--demo-accent);
   font: inherit;
-  font-weight: 600;
+  font-size: 1rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
   cursor: pointer;
+}
+
+.order button:not([aria-disabled="true"]):hover {
+  background: color-mix(in oklab, var(--demo-accent) 88%, var(--demo-text));
 }
 
 .order button[aria-disabled="true"] {
@@ -144,11 +199,6 @@
 }
 
 .order :is(button, input):focus-visible {
-  outline: 2px solid var(--demo-accent);
+  outline: 2px solid var(--demo-text);
   outline-offset: 2px;
-}
-
-.order button:focus-visible {
-  outline-color: var(--demo-accent-text);
-  outline-offset: -4px;
 }

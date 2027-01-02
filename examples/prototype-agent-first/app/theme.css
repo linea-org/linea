@@ -1,0 +1,520 @@
+@font-face {
+  font-family: Figtree;
+  src: url("./fonts/figtree.woff2") format("woff2");
+  font-display: swap;
+  font-weight: 300 900;
+}
+
+@font-face {
+  font-family: "Young Serif";
+  src: url("./fonts/young-serif.woff2") format("woff2");
+  font-display: swap;
+}
+
+/* Juniper's colours, once for light and once for dark. */
+:root {
+  --demo-ground: #f5e4dd;
+  --demo-surface: #fffaf7;
+  --demo-hover: #f9eee9;
+  --demo-text: #34161f;
+  --demo-muted: #76545c;
+  --demo-line: #ecd6ce;
+  --demo-line-strong: #b08b8b;
+  --demo-accent: #6d2342;
+  --demo-accent-text: #fffaf7;
+  --demo-positive: #3e6137;
+  --demo-negative: #a8271f;
+  --demo-font: Figtree, system-ui, sans-serif;
+  --demo-heading-font: "Young Serif", Georgia, serif;
+  --art-light: #f2c9a0;
+  --art-main: #c4716a;
+  --art-deep: #6d2342;
+}
+
+.dark {
+  --demo-ground: #1c0f14;
+  --demo-surface: #29181e;
+  --demo-hover: #38232a;
+  --demo-text: #fbece6;
+  --demo-muted: #c9aaac;
+  --demo-line: #432c33;
+  --demo-line-strong: #80606a;
+  --demo-accent: #f3b3b6;
+  --demo-accent-text: #34121f;
+  --demo-positive: #a9cf9b;
+  --demo-negative: #ff9d8f;
+  --art-deep: #b0607a;
+}
+
+/* The same colours for the SDK's components. */
+.shop {
+  --linea-surface: var(--demo-surface);
+  --linea-hover: var(--demo-hover);
+  --linea-text: var(--demo-text);
+  --linea-muted: var(--demo-muted);
+  --linea-line: var(--demo-line);
+  --linea-line-strong: var(--demo-line-strong);
+  --linea-accent: var(--demo-accent);
+  --linea-accent-text: var(--demo-accent-text);
+  --linea-positive: var(--demo-positive);
+  --linea-negative: var(--demo-negative);
+  --linea-radius: 1rem;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr) 21rem;
+  height: 100%;
+}
+
+/* Not the SDK's own parts, which sit in a CSS layer that any rule here would win from. */
+:where(.shop > header, .shop > aside, .order-card)
+  :where(h1, h2, h3, p, dl, dd, ul) {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* Header */
+.shop > header {
+  display: flex;
+  grid-column: 1 / -1;
+  align-items: center;
+  gap: 1.5rem;
+  min-height: 4rem;
+  padding: 0 1.5rem;
+}
+
+.shop h1 {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  color: var(--demo-accent);
+  font-family: var(--demo-heading-font);
+  font-size: 1.625rem;
+  font-weight: 400;
+  line-height: 2rem;
+}
+
+.shop h1 svg {
+  width: 2rem;
+  height: 2rem;
+  fill: var(--demo-accent);
+}
+
+.shop h1 path {
+  fill: none;
+  stroke: #7d9a6c;
+  stroke-width: 2.5;
+  stroke-linecap: round;
+}
+
+.shop > header p:last-child {
+  margin-left: auto;
+  color: var(--demo-muted);
+}
+
+/* What Linea draws, on a sheet of its own */
+.shop > main {
+  overflow: hidden;
+  min-height: 0;
+  border-radius: 0 1.5rem 0 0;
+  background: var(--demo-surface);
+}
+
+/* Orders */
+.shop > aside {
+  overflow-y: auto;
+  padding: 1rem 1.5rem 1.5rem;
+}
+
+.shop aside h2 {
+  font-family: var(--demo-heading-font);
+  font-size: 1.25rem;
+  font-weight: 400;
+  line-height: 1.75rem;
+}
+
+.shop aside li {
+  border-bottom: 1px solid
+    color-mix(in oklab, var(--demo-line-strong) 50%, transparent);
+  padding: 1rem 0;
+}
+
+.shop aside li:last-child {
+  border: 0;
+}
+
+.shop aside h3 {
+  font-size: 1rem;
+  font-weight: 700;
+  line-height: 1.5rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.shop aside h3 span,
+.order-card h3 span {
+  margin-left: 0.375rem;
+  font-weight: 400;
+}
+
+.shop aside p:not(:last-child) {
+  color: var(--demo-muted);
+}
+
+.shop aside em {
+  margin-left: 0.5rem;
+  color: var(--demo-positive);
+  font-style: normal;
+  font-weight: 600;
+}
+
+.order-items {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 0.25rem;
+}
+
+.order-items span {
+  flex-basis: 100%;
+}
+
+/* The chat */
+.shop .linea {
+  font-size: 1rem;
+  line-height: 1.5rem;
+}
+
+.shop .linea-chat > header {
+  height: 3.5rem;
+  border: 0;
+}
+
+.shop .linea-chat > header h2 {
+  font-size: 1rem;
+}
+
+.shop .linea-chat > header button {
+  height: 2.5rem;
+  margin-right: 1.5rem;
+  border: 1px solid var(--demo-line-strong);
+  border-radius: 2rem;
+  padding: 0 1.125rem;
+}
+
+.shop :is(.linea-conversation-turns, .linea-dock) {
+  padding-inline: max(1.5rem, calc(50% - 20rem));
+}
+
+.shop .linea-turn {
+  display: block;
+  padding: 1.5rem 0 0;
+}
+
+.shop .linea-turn + .linea-turn[data-role="user"] {
+  margin-top: 1.5rem;
+}
+
+.shop .linea-turn-author {
+  color: var(--demo-muted);
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.shop .linea-turn-body {
+  font-size: 1rem;
+}
+
+/* A message can hold an amount, so it is not in the heading font. */
+.shop .linea-turn[data-role="user"] .linea-turn-body > p {
+  font-size: 1.375rem;
+  font-weight: 600;
+  line-height: 1.875rem;
+}
+
+.shop .linea-suggestions h3 {
+  font-family: var(--demo-heading-font);
+  font-size: 2rem;
+  font-weight: 400;
+  line-height: 2.5rem;
+}
+
+.shop .linea-suggestions button {
+  min-height: 3.5rem;
+  padding-inline: 0.75rem;
+}
+
+.shop .linea-composer {
+  border-radius: 1.75rem;
+}
+
+.shop .linea-composer:has(.linea-composer-input:focus-visible) {
+  outline: 2px solid var(--demo-accent);
+  outline-offset: -1px;
+}
+
+.shop .linea-composer-input {
+  padding: 1rem 1.5rem;
+  outline: none;
+}
+
+.shop .linea-composer-send {
+  width: 2.75rem;
+  height: 2.75rem;
+  margin: auto 0.375rem 0.375rem;
+  border-radius: 50%;
+}
+
+.shop .linea-composer-send:focus-visible {
+  outline: 2px solid var(--demo-accent);
+  outline-offset: 2px;
+}
+
+.shop .linea-dock-approval {
+  /* Its comment and buttons have room around them. */
+  --request-min: 17rem;
+  padding-bottom: 0.75rem;
+}
+
+.shop .linea-dock-approval .linea-approval {
+  border: 2px solid var(--demo-accent);
+  border-radius: 1rem;
+}
+
+.shop .linea-dock-approval + .linea-composer {
+  border-radius: 1.75rem;
+}
+
+/* What `findOrder` returned */
+.order-card {
+  border-radius: 1rem;
+  padding: 1.25rem 1.5rem;
+  background: var(--demo-ground);
+}
+
+.order-card h3 {
+  font-size: 1.375rem;
+  font-weight: 700;
+  line-height: 1.75rem;
+}
+
+.order-card h3 span {
+  font-size: 1rem;
+}
+
+.order-card .order-items {
+  margin-top: 0.75rem;
+}
+
+.order-card .product-art {
+  width: 4.5rem;
+  height: 4.5rem;
+}
+
+.order-card dl {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 2.5rem;
+  margin-top: 1rem;
+}
+
+.order-card dt {
+  color: var(--demo-muted);
+  font-size: 0.875rem;
+}
+
+.order-card dt::first-letter {
+  text-transform: uppercase;
+}
+
+.order-card dd {
+  font-size: 1.25rem;
+  font-weight: 700;
+  line-height: 1.75rem;
+  font-variant-numeric: tabular-nums;
+}
+
+/* The team page */
+.shop .linea-approvals {
+  position: relative;
+  /* The title of an open request stays at the top. */
+  scroll-padding-top: 6.5rem;
+  --scroll-padding: 2.5rem;
+  padding-block: var(--scroll-padding);
+}
+
+.shop .linea-queue-heading {
+  border: 0;
+  padding-bottom: 1rem;
+  font-family: var(--demo-heading-font);
+  font-size: 2rem;
+  font-weight: 400;
+  line-height: 2.5rem;
+}
+
+/* The heading font has old figures, in which a 1 reads as an I. So no amount or count is set in it. */
+.shop .linea-queue-heading span {
+  color: var(--demo-accent);
+  font-family: var(--demo-font);
+  font-weight: 700;
+}
+
+.shop .linea-queue-item {
+  border: 1px solid var(--demo-line);
+  border-radius: 1rem;
+  padding: 0 1.25rem;
+}
+
+.shop .linea-queue-item + .linea-queue-item {
+  margin-top: 0.75rem;
+}
+
+.shop .linea-queue-item[data-open="true"] {
+  border: 2px solid var(--demo-accent);
+}
+
+.shop .linea-queue-row {
+  min-height: 4rem;
+}
+
+.shop .linea-queue-item[data-open="true"] .linea-queue-title {
+  font-size: 1.5rem;
+  font-weight: 700;
+  line-height: 2rem;
+}
+
+.shop .linea-queue-body {
+  padding-inline-start: 0;
+}
+
+/* The input, word for word as the tool gets it. */
+.shop .linea-approval-details :is(dt, dd) {
+  font-family: ui-monospace, monospace;
+  font-size: 0.9375rem;
+}
+
+.shop .linea-approval-comment {
+  height: 3rem;
+  margin-top: 0.5rem;
+  border: 1px solid var(--demo-line-strong);
+  border-radius: 0.75rem;
+  padding-inline: 1rem;
+}
+
+.shop .linea-approval-actions {
+  gap: 0.75rem;
+  overflow: visible;
+  max-width: none;
+  margin-top: 0.75rem;
+  border: 0;
+}
+
+.shop .linea-approval-actions button {
+  min-height: 3rem;
+  border: 1px solid var(--demo-line-strong);
+  border-radius: 2rem;
+  transition: scale 120ms ease-out;
+}
+
+.shop .linea-approval-actions .linea-approval-approve {
+  flex: 2;
+  border-color: transparent;
+}
+
+.shop .linea-approval-actions button:not([aria-disabled="true"]):active {
+  scale: 0.98;
+}
+
+.shop .linea-approval-actions button:focus-visible {
+  outline: 2px solid var(--demo-accent);
+  outline-offset: 2px;
+}
+
+/* In the chat the same card has edges, so its parts need room from them. */
+.shop
+  .linea-dock-approval
+  :is(.linea-approval-comment, .linea-approval-actions) {
+  width: auto;
+  margin-inline: 1rem;
+}
+
+.shop .linea-dock-approval .linea-approval-comment {
+  width: calc(100% - 2rem);
+}
+
+.shop .linea-dock-approval .linea-approval-actions {
+  margin-bottom: 1rem;
+}
+
+@media (max-width: 64rem) {
+  .shop {
+    grid-template-rows: auto auto minmax(0, 1fr);
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .shop > main {
+    grid-row: 3;
+    border-radius: 1.5rem 1.5rem 0 0;
+  }
+
+  /* The orders become one row above the sheet. */
+  .shop > aside {
+    grid-row: 2;
+    padding-block: 0 1rem;
+  }
+
+  .shop aside :is(h2, .order-items) {
+    display: none;
+  }
+
+  .shop aside ul {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 1.5rem;
+  }
+
+  .shop aside li {
+    border: 0;
+    padding: 0;
+  }
+}
+
+@media (max-width: 40rem), (max-height: 30rem) {
+  .shop .linea-queue-heading {
+    font-size: 1.625rem;
+    line-height: 2rem;
+  }
+
+  /* The chat and the requests name their order. */
+  .shop > aside {
+    display: none;
+  }
+
+  .shop > header {
+    gap: 1rem;
+    min-height: 3.25rem;
+    padding: 0 1rem;
+  }
+
+  .shop > header p:nth-child(2) {
+    display: none;
+  }
+
+  .shop > main {
+    border-radius: 1rem 1rem 0 0;
+  }
+
+  .shop .linea-chat > header button {
+    margin-right: 1rem;
+  }
+
+  .shop .linea-suggestions h3 {
+    font-size: 1.625rem;
+    line-height: 2rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .shop .linea-approval-actions button {
+    transition: none;
+  }
+}

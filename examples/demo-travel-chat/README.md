@@ -14,15 +14,20 @@ Open http://localhost:4111. Set `PORT` to use another port.
 
 ## What it uses
 
-- `ConversationView` from `@linealabs/sdk-react/ui`, with its own `Empty` part for
-  the starters
+- `ConversationView` from `@linealabs/sdk-react/ui`, with its own `Message` and
+  `Empty` parts
+- Its own `Details` part for the flight change (`src/flight-change.tsx`) and its own
+  `labels`: a traveller confirms a change of their own trip, and does not "approve" it
+- `--linea-*` values in `src/travel.css`, set once from the page's own colours
 - `useConversations` for the trips, and `useLineaUser` to create one
 
 ## Try
 
-- Approve or reject the flight change, then wait for the reply.
+- Confirm the flight change, or keep it as it is, then wait for the reply. The booking
+  next to the chat changes with it. Ask again, or in another trip, and it says that there
+  is no other flight.
 - **New trip**, then each starter. The airport transfer fails on purpose.
-- **Fail next answer**, then approve, then **Try again**.
+- **Fail next answer**, then confirm, then **Try again**.
 - As Nadia, type something, then **Switch to Sam**, or turn on **Slow** and **Sign
   out**: everything of hers is gone at once. **End session** and sign in as Nadia
   again: it is still there.
@@ -31,3 +36,8 @@ Open http://localhost:4111. Set `PORT` to use another port.
 
 The replies are a fixed script in `src/demo-data.ts`; there is no model. Linea has
 no event for a new Message, so a reply arrives whole, not word by word.
+
+## Fonts and pictures
+
+Overpass, under the SIL Open Font License, in `src/fonts` with its license. The pictures in `src/posters.tsx` were drawn for this demo.
+Nothing is loaded from another site.

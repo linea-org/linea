@@ -7,4 +7,8 @@ export {
   type DemoPerson,
   type DemoTurn,
 } from "./api"
-export { DemoApp, useSignInAgain } from "./demo-app"
+export { DemoApp, usePerson, useSignInAgain } from "./demo-app"
+export { DemoBar } from "./demo-bar"
+export { money } from "./format"
+export { useScrollNote } from "./scroll-note"
+export { ProductArt, type ProductArtName } from "./product-art"

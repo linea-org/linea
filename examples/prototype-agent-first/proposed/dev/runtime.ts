@@ -331,7 +331,7 @@ export class AgentRuntime {
       { expiresInMinutes }
     )
     step.status = "waiting"
-    step.approval = { by: approver }
+    step.approval = { by: approver, question }
     run.status = "needs_approval"
     run.approval = {
       approver,
