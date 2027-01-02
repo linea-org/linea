@@ -25,7 +25,9 @@ export type LiveConfig = {
 }
 
 // Set by dev-server.mjs: the choice is made when the app starts, and the page never changes it.
-declare const LINEA_LIVE: LiveConfig | null | undefined
+declare global {
+  var LINEA_LIVE: LiveConfig | null | undefined
+}
 
 /** Null on demo data, also for a build that does not set it. */
-export const live = typeof LINEA_LIVE === "undefined" ? null : LINEA_LIVE
+export const live = globalThis.LINEA_LIVE ?? null

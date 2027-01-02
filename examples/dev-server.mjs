@@ -125,7 +125,7 @@ const options = {
   define: {
     LINEA_ENVIRONMENT_ID: JSON.stringify(environmentId),
     LINEA_API_URL: JSON.stringify(apiUrl),
-    LINEA_LIVE: JSON.stringify(live),
+    "globalThis.LINEA_LIVE": JSON.stringify(live),
   },
   entryNames: "main",
 }

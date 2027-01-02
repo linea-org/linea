@@ -5,7 +5,7 @@ import type { LiveConfig } from "./live"
 import { SessionScreen, useDarkMode, type SessionState } from "./session-screen"
 
 /** Finishes a sign-in that the identity provider sent back here, or carries on a kept session. */
-async function openSession(client: LineaUser) {
+function openSession(client: LineaUser) {
   const callback = new URL(location.href)
   const code = callback.searchParams.get("code")
   const state = callback.searchParams.get("state")

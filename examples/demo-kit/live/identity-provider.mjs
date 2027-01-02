@@ -13,7 +13,10 @@ export const issuer = `http://localhost:${port}`
 export const clientId = "linea-demos"
 
 const people = { nadia: "Nadia", sam: "Sam" }
-const redirectUri = /^http:\/\/localhost:41[12]\d\/$/
+// The demos' own ports, and 4121 to 4123 to run live ones beside demo data.
+const redirectUris = [4111, 4112, 4113, 4121, 4122, 4123].map(
+  (port) => `http://localhost:${port}/`
+)
 const codeLifetimeMs = 60_000
 const { privateKey, publicKey } = generateKeyPairSync("ec", {
   namedCurve: "P-256",
@@ -42,7 +45,7 @@ function json(response, status, body) {
 }
 
 const escapeHtml = (text) =>
-  text.replace(/[&<>"']/g, (character) => `&#${character.charCodeAt(0)};`)
+  text.replace(/[&<>"']/g, (character) => `&#${character.codePointAt(0)};`)
 
 function signInPage(query) {
   const fields = [...query]
@@ -63,10 +66,10 @@ function signInPage(query) {
 }
 
 function authorize(query, response) {
-  const target = query.get("redirect_uri") ?? ""
+  const target = redirectUris.find((uri) => uri === query.get("redirect_uri"))
   if (
     query.get("client_id") !== clientId ||
-    !redirectUri.test(target) ||
+    !target ||
     query.get("code_challenge_method") !== "S256" ||
     !query.get("code_challenge")
   ) {

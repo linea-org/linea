@@ -99,11 +99,14 @@ async function main() {
     ...(stock && { stock }),
   }
   writeFileSync(configPath, `${JSON.stringify(config, null, 2)}\n`)
+  if (toPublish.length === 0) {
+    console.log("The Workflows have not changed since the last setup.")
+    return
+  }
   console.log(
-    toPublish.length > 0
-      ? `Saved as drafts. Publish each one and let users start it, in ${dashboardUrl}:\n${toPublish.map((name) => `  ${name}`).join("\n")}`
-      : "The Workflows have not changed since the last setup."
+    `Saved as drafts. Publish each one and let users start it, in ${dashboardUrl}:`
   )
+  for (const name of toPublish) console.log(`  ${name}`)
 }
 
 try {
