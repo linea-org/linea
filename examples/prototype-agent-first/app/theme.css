@@ -337,7 +337,7 @@
 .shop .linea-approvals {
   position: relative;
   /* The title of an open request stays at the top. */
-  scroll-padding-top: 5rem;
+  scroll-padding-top: 6.5rem;
   --scroll-padding: 2.5rem;
   padding-block: var(--scroll-padding);
 }

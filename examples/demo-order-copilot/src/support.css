@@ -306,7 +306,7 @@
   border: 1px solid var(--demo-line-strong);
 }
 
-.slip .linea-approval-body {
+.slip :is(.linea-approval-body, .linea-approval-header) {
   display: contents;
 }
 
@@ -316,7 +316,7 @@
 }
 
 .support-chat :has(> .cpk\:overflow-y-auto .slip) {
-  scroll-padding-block-start: 5rem;
+  scroll-padding-block-start: 6.5rem;
 }
 
 /* Keep focused decisions above the composer, which otherwise overlays the messages. */
@@ -336,10 +336,20 @@
 }
 
 .slip .linea-approval-title {
+  padding: 1rem 1rem 0.25rem;
   font-size: 1.5rem;
   font-weight: 800;
   line-height: 1.875rem;
   letter-spacing: -0.02em;
+}
+
+.slip .linea-approval-title:last-child {
+  padding-bottom: 0.875rem;
+}
+
+.slip .linea-approval-header .linea-approval-description {
+  margin: 0;
+  padding: 0 1rem 0.875rem;
 }
 
 .slip .linea-approval-details dd {
@@ -434,13 +444,15 @@
 
 /* Small enough for the whole request to fit on a phone. */
 @media (max-width: 40rem), (max-height: 40rem) {
-  .slip .linea-approval-header {
-    padding-block: 0.75rem 0.5rem;
-  }
-
   .slip .linea-approval-title {
+    padding-top: 0.75rem;
     font-size: 1.25rem;
     line-height: 1.5rem;
+  }
+
+  .slip .linea-approval-title:last-child,
+  .slip .linea-approval-header .linea-approval-description {
+    padding-bottom: 0.5rem;
   }
 
   .slip-actions {

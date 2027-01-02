@@ -22,6 +22,7 @@ import {
   type DemoPerson,
 } from "./api"
 import { DemoBar } from "./demo-bar"
+import { useScrollNote } from "./scroll-note"
 
 const modes: { mode: DemoMode; label: string }[] = [
   { mode: "normal", label: "Normal" },
@@ -115,6 +116,7 @@ export function DemoApp({
   controls,
   children,
 }: Readonly<DemoAppProps>): ReactNode {
+  useScrollNote()
   const [client] = useState(
     () =>
       new LineaUser({

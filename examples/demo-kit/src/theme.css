@@ -304,19 +304,24 @@ body {
   pointer-events: none;
 }
 
-/* On a screen this low, that is where most of it can be. */
-@media (max-height: 40rem) {
-  .linea-queue-item[data-open="true"] > h3::after,
-  .sticky-title::after {
-    content: "Scroll to see every detail";
-    display: block;
-    padding-bottom: 0.25rem;
-    color: var(--demo-muted);
-    font-size: 0.8125rem;
-    font-weight: 600;
-    line-height: 1.25rem;
-    letter-spacing: 0;
-  }
+/* `useScrollNote` sets this while something is under the title. It lies over the request, as the buttons may not move. */
+:is(
+    .linea-queue-item[data-open="true"] > h3,
+    .sticky-title
+  )[data-covers]::after {
+  content: "Scroll to see every detail";
+  position: absolute;
+  top: 100%;
+  right: 0;
+  left: 0;
+  border-bottom: 1px solid var(--demo-line-strong);
+  padding-inline: inherit;
+  color: var(--demo-muted);
+  background: var(--demo-surface);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  line-height: 1.4375rem;
+  letter-spacing: 0;
 }
 
 /* A drawn product. Set --art-* around it to draw it in a brand's own colours. */
