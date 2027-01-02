@@ -114,8 +114,6 @@
   gap: 1.5rem 3rem;
   min-height: 0;
   overflow-y: auto;
-  /* The title of an open request stays at the top. */
-  scroll-padding-top: 6.5rem;
   --scroll-padding: 2rem;
   padding: var(--scroll-padding) 1.5rem 3rem;
 }
@@ -416,6 +414,30 @@
   line-height: 1.5rem;
 }
 
+/* The SDK's own cards keep the title of a request in view and say when part of it is not. This look draws its own, so it does that itself. */
+.ticket .sticky-title {
+  position: sticky;
+  z-index: 1;
+  /* A box that scrolls counts from inside its padding. */
+  top: calc(-1 * var(--scroll-padding));
+  background: var(--demo-surface);
+}
+
+/* `useScrollNote` sets this while something is under the title. It lies over the request, as the buttons may not move. */
+.sticky-title[data-covers]::after {
+  content: "Scroll to see it all";
+  position: absolute;
+  top: 100%;
+  right: 0;
+  left: 0;
+  border-bottom: 1px solid var(--demo-line-strong);
+  color: var(--demo-muted);
+  background: var(--demo-surface);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  line-height: 1.4375rem;
+}
+
 .ticket > p {
   margin: 0.25rem 0 1rem;
   color: var(--demo-muted);
@@ -438,6 +460,8 @@
 
 .ticket button {
   flex: 1;
+  /* Below the title when the keyboard brings it into view. */
+  scroll-margin-top: 6.5rem;
   min-height: 2.75rem;
   border: 1px solid var(--demo-line-strong);
   border-radius: var(--demo-radius);

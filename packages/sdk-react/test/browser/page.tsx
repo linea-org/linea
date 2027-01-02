@@ -12,6 +12,7 @@ import {
   useApprovalCard,
   type ApprovalButtonProps,
   type ApprovalCardActionsProps,
+  type ApprovalCardPartProps,
   type ApprovalCardState,
 } from "../../src/ui.js"
 
@@ -339,6 +340,19 @@ function Scroller({ children }: Readonly<{ children: ReactNode }>) {
   )
 }
 
+function OwnHeader({ display }: Readonly<ApprovalCardPartProps>) {
+  return <h3 style={{ margin: 0, padding: 20 }}>{display.title}</h3>
+}
+
+function Page({ children }: Readonly<{ children: ReactNode }>) {
+  return (
+    // An app often hides what sticks out sideways, which also stops `position: sticky` in it.
+    <main style={{ overflowX: "hidden", padding: "300px 12px 1200px" }}>
+      {children}
+    </main>
+  )
+}
+
 const scenes: Record<string, Scene> = {
   Plain,
   Swap,
@@ -370,6 +384,34 @@ const scenes: Record<string, Scene> = {
     </Scroller>
   ),
   Queue: () => <ApprovalQueue classNames={{ root: "spaced" }} />,
+  // Above and below are other things on the page, so that the card scrolls past.
+  CardOnPage: ({ request }) => (
+    <Page>
+      <ApprovalCard request={request} onDecide={onDecide} />
+    </Page>
+  ),
+  OwnHeaderOnPage: ({ request }) => (
+    <Page>
+      <ApprovalCard
+        request={request}
+        onDecide={onDecide}
+        components={{ Header: OwnHeader }}
+      />
+    </Page>
+  ),
+  // What is around a dialog in the page does not cut it off.
+  CardInDialog: ({ request }) => (
+    <div style={{ overflow: "hidden", height: 100, marginTop: 200 }}>
+      <div style={{ position: "fixed", inset: 20, overflow: "auto" }}>
+        <ApprovalCard request={request} onDecide={onDecide} />
+      </div>
+    </div>
+  ),
+  QueueOnPage: () => (
+    <Page>
+      <ApprovalQueue />
+    </Page>
+  ),
 }
 
 window.mount = async (name, request, ids) => {
@@ -389,6 +431,15 @@ window.mount = async (name, request, ids) => {
         <ConversationView conversationId={conversationId} />
       </div>
     </Scroller>
+  )
+  scenes["Conversation"] = () => (
+    <ConversationView conversationId={conversationId} />
+  )
+  scenes["Translated"] = () => (
+    <ConversationView
+      conversationId={conversationId}
+      approval={{ labels: { scrollForMore: "Nach unten scrollen" } }}
+    />
   )
   const SceneView = scenes[name]
   const root = document.getElementById("root")

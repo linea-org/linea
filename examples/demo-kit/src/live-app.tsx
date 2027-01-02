@@ -2,7 +2,6 @@ import { LineaUser } from "@linealabs/sdk/user"
 import { useCallback, useEffect, useState, type ReactNode } from "react"
 import { DemoBar } from "./demo-bar"
 import type { LiveConfig } from "./live"
-import { useScrollNote } from "./scroll-note"
 import { SessionScreen, useDarkMode, type SessionState } from "./session-screen"
 
 /** Finishes a sign-in that the identity provider sent back here, or carries on a kept session. */
@@ -39,7 +38,6 @@ export function LiveApp({
   showTeamLink = true,
   children,
 }: Readonly<LiveAppProps>): ReactNode {
-  useScrollNote()
   const [client] = useState(
     () =>
       new LineaUser({

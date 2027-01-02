@@ -682,11 +682,6 @@
 }
 
 @media (max-height: 30rem) {
-  /* Room for a flight with its time and route, above the buttons. */
-  .travel .linea-dock-approval {
-    --request-min: 14.5rem;
-  }
-
   .ticket-actions {
     padding-block: 0.25rem 0.5rem;
   }

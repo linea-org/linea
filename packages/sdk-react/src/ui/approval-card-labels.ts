@@ -18,6 +18,8 @@ export type ApprovalCardLabels = {
   reconnecting: string
   askedAt: (time: string) => string
   timeLeft: (minutes: number) => string
+  /** Shown while part of a waiting request is out of view. */
+  scrollForMore: string
 }
 
 function timeLeft(minutes: number): string {
@@ -48,4 +50,5 @@ export const defaultApprovalCardLabels: ApprovalCardLabels = {
   reconnecting: "Reconnecting",
   askedAt: (time) => `Asked ${time}`,
   timeLeft,
+  scrollForMore: "Scroll to see it all",
 }

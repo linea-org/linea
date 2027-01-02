@@ -68,6 +68,8 @@ They show what the API has and no more. It lists pending requests only, so `Appr
 
 Nobody should approve a request they have not read, so a request never takes the place of another by itself. `ConversationView` keeps the one that was answered, cancelled or ran out of time on the message box, and **Show next** goes on. `ApprovalQueue` opens the first request once, and after that only what the user opens. A mouse or touch press counts once the buttons have been in the same place on the screen for a second. Until then, just after a card appears or moves, they look disabled and have `aria-disabled="true"`. A press on an overlay that covers them starts the second again, so that a double click which closes it does not reach them. An overlay that goes by itself does not, so leave it until the user closes it. Scrolling by the user does not count as moving. A card that never stops moving takes only keyboard presses. A press of the keyboard always counts, and so does one of a screen reader that sends it without a pointer; we have not tested screen readers on phones, which may send a touch. If you draw your own with `useApprovalCard`, take the same care.
 
+Nobody should approve what they cannot see either. While part of a waiting request is out of view, its title stays at the top, shortened if it is long, and a line says "Scroll to see it all". Change that text with the `scrollForMore` label. In `ConversationView` a request takes the room of the messages before it gets too small for its title, a detail and its buttons. Where even that does not fit, the whole card scrolls with its buttons. The title stays below the top of whatever scrolls around the card. If a fixed header of yours covers that, set `--linea-sticky-top` to the height of the header. This needs the stylesheet: if you draw your own, keep the title and the buttons in view together yourself.
+
 **In your tests**, a click on a card that has just appeared does nothing. Enter on the focused button always counts, so the simplest is `await approve.press("Enter")` in Playwright, and `fireEvent.click(approve)` or Enter in Testing Library.
 
 To click as a person does, wait until the button has `aria-disabled="false"`. Playwright's `click()` does that by itself, but not when it scrolls to the button first: scroll to it in a step before. With Testing Library's `user-event`:
@@ -116,6 +118,7 @@ Set any of these on `:root`, or on an element around one component. The styleshe
 | `--linea-accent`, `--linea-accent-text` | The approve and send buttons                        |
 | `--linea-positive`, `--linea-negative`  | Outcomes and failures                               |
 | `--linea-radius`                        | Corners                                             |
+| `--linea-sticky-top`                    | The height of a fixed header over the page          |
 
 Dark values apply inside `.dark` or `[data-theme="dark"]`. To follow the system instead, put `data-linea-theme="system"` on an element around the components. A value you set applies in both, so set it again in your dark rule if it should differ.
 
