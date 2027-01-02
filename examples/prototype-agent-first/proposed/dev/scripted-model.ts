@@ -72,7 +72,7 @@ function fill(
   const filled: Record<string, unknown> = {}
   for (const [name, type] of Object.entries(inputs)) {
     if (/amount|total|pounds/i.test(name)) filled[name] = amount
-    else if (/order|number|id$/i.test(name)) {
+    else if (/order|number|(?:id$)/i.test(name)) {
       filled[name] = type === "number" ? Number(order) : order
     }
   }
@@ -88,7 +88,7 @@ function readIntent(text: string): Intent | undefined {
   if (isNegated || (isRefund && isCancel)) return undefined
   if (isRefund) return "refund"
   if (isCancel) return "cancel"
-  return /\border\b|#\d|(?:^\s*\d{3,}\s*$)/i.test(text) ? "find" : undefined
+  return /\border\b|#\d|^\s*\d{3,}\s*$/i.test(text) ? "find" : undefined
 }
 
 // "Refund it" means the order that was mentioned last.
