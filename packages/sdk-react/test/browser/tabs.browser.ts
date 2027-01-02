@@ -289,19 +289,29 @@ describe("tabs of one app", () => {
     expect(await text(second)).not.toMatch(/Nadia|Approved|not sent/)
   })
 
-  it.each(["missing", "refused"])(
+  it.each([
+    ["missing", "delete window.BroadcastChannel"],
+    [
+      "refused",
+      `window.BroadcastChannel = function () {
+        throw new DOMException("Refused", "SecurityError")
+      }`,
+    ],
+  ])(
     "ends the other tab when messages between tabs are %s",
-    async (how) => {
+    async (_, content) => {
       const { first, second } = await openTabs(2, new Api(), (context) =>
-        context.addInitScript((isMissing) => {
-          function Refused() {
-            throw new DOMException("Refused", "SecurityError")
-          }
-          Object.assign(window, {
-            BroadcastChannel: isMissing ? undefined : Refused,
-          })
-        }, how === "missing")
+        context.addInitScript({ content })
       )
+      expect(
+        await second.evaluate(() => {
+          try {
+            return new BroadcastChannel("any").name
+          } catch {
+            return "no messages"
+          }
+        })
+      ).toBe("no messages")
       await signOut(first)
       await showsNothingOf([first, second], "Nadia")
     }
