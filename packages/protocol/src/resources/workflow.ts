@@ -14,6 +14,7 @@ export type WorkflowNodeType =
   | "evaluator"
   | "approval"
   | "memory"
+  | "knowledge"
   | "wait"
   | "datetime"
   | "filter"
@@ -172,6 +173,7 @@ export const workflowGraphSchema = z.object({
           "evaluator",
           "approval",
           "memory",
+          "knowledge",
           "wait",
           "datetime",
           "filter",

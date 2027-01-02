@@ -1,9 +1,16 @@
 import { z } from "zod"
 import { describe, expect, expectTypeOf, it } from "vitest"
 import openapi from "../../../docs/openapi.json"
-import { replaceWorkflowDraftOperation } from "../src/operations/workflows"
+import {
+  createWorkflowVersionOperation,
+  replaceWorkflowDraftOperation,
+} from "../src/operations/workflows"
 import { operationRegistry } from "../src/registry"
-import { workflowGraphSchema, type WorkflowGraph } from "../src/resources"
+import {
+  workflowGraphSchema,
+  workflowVersionSchema,
+  type WorkflowGraph,
+} from "../src/resources"
 
 type Documented = {
   operationId: string
@@ -94,6 +101,40 @@ describe("builder contract", () => {
     expect(
       body.safeParse({ graph: {}, expectedDraftUpdatedAt: "yesterday" }).success
     ).toBe(false)
+  })
+
+  it("takes a knowledge step in a new version, and reads types it does not know", () => {
+    const graph = (type: string) => ({
+      version: 1,
+      trigger: { type: "manual" },
+      entryNodeId: "find",
+      nodes: [
+        {
+          id: "find",
+          type,
+          config: { knowledgeBase: "help-center", question: "Refunds?" },
+        },
+      ],
+      edges: [],
+    })
+    const { body } = createWorkflowVersionOperation.request
+    expect(body.parse({ graph: graph("knowledge") })).toEqual({
+      graph: graph("knowledge"),
+    })
+    expect(body.safeParse({ graph: graph("later") }).success).toBe(false)
+
+    const answer = {
+      id: "version",
+      workflowId: "workflow",
+      version: 1,
+      graph: graph("later"),
+      contentHash: "hash",
+      workflowContractRevisionId: null,
+      message: null,
+      publishedAt: null,
+      createdAt: "2027-01-02T00:00:00.000Z",
+    }
+    expect(workflowVersionSchema.parse(answer)).toEqual(answer)
   })
 
   it("keeps the workflow graph schema in step with its type", () => {
