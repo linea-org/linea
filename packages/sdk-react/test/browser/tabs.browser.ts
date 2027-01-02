@@ -294,10 +294,8 @@ describe("tabs of one app", () => {
     async (how) => {
       const { first, second } = await openTabs(2, new Api(), (context) =>
         context.addInitScript((isMissing) => {
-          class Refused {
-            constructor() {
-              throw new DOMException("Refused", "SecurityError")
-            }
+          function Refused() {
+            throw new DOMException("Refused", "SecurityError")
           }
           Object.assign(window, {
             BroadcastChannel: isMissing ? undefined : Refused,

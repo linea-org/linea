@@ -19,7 +19,7 @@ export type StoredUserState = {
   authorization: AuthorizationState | undefined
   session: StoredUserSession | undefined
   /** The `proofKeyId` of a session that expired or was refused, so that other tabs can tell it from a sign-out. */
-  endedKeyId?: string | undefined
+  endedKeyId?: string
 }
 
 /** Returns the state to save, or the same object to save nothing. */
