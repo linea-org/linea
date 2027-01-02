@@ -1,12 +1,14 @@
 @font-face {
   font-family: Chivo;
   src: url("./fonts/chivo.woff2") format("woff2");
+  font-display: swap;
   font-weight: 100 900;
 }
 
 @font-face {
   font-family: "Chivo Mono";
   src: url("./fonts/chivo-mono.woff2") format("woff2");
+  font-display: swap;
   font-weight: 100 900;
 }
 

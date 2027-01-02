@@ -1,12 +1,14 @@
 @font-face {
   font-family: Figtree;
   src: url("./fonts/figtree.woff2") format("woff2");
+  font-display: swap;
   font-weight: 300 900;
 }
 
 @font-face {
   font-family: "Young Serif";
   src: url("./fonts/young-serif.woff2") format("woff2");
+  font-display: swap;
 }
 
 /* Juniper's colours, once for light and once for dark. */

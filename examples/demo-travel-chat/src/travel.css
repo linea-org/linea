@@ -1,6 +1,7 @@
 @font-face {
   font-family: Overpass;
   src: url("./fonts/overpass.woff2") format("woff2");
+  font-display: swap;
   font-weight: 100 900;
   /* Its letters sit high in a line, which shows in buttons. */
   ascent-override: 95%;
