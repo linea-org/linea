@@ -136,6 +136,10 @@ async function exchange(request, response) {
 
 export function serveIdentityProvider() {
   const server = createServer((request, response) => {
+    // `//` is a path that the parser refuses, and an error here would stop the server.
+    if (!URL.canParse(request.url ?? "/", issuer)) {
+      return json(response, 400, { error: "invalid_request" })
+    }
     const url = new URL(request.url ?? "/", issuer)
     switch (`${request.method} ${url.pathname}`) {
       case "GET /.well-known/openid-configuration":

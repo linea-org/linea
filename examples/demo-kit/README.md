@@ -88,7 +88,9 @@ pnpm --filter linea-demo-travel-chat start:live
 
 `live:sign-in` is a throwaway identity provider with two people, Nadia and Sam. It also runs
 a small container, so that Linea can reach it, and it needs the Docker context that runs
-your local Linea. Leave it running, and start it again after Linea restarts.
+your local Linea. Leave it running, and start it again after Linea restarts. It needs Docker
+Desktop, Colima or similar: with plain Docker Engine on Linux, a container cannot reach the
+provider on your machine, so signing in does not work.
 
 Ctrl-C stops each one, and `linea dev stop` stops Linea.
 
@@ -108,7 +110,7 @@ open real issues there.
    installation**. Enter the key nowhere else.
 4. On the new Connection, assign Nadia's Subject ID twice: as **Requester**, so that her
    reports may use it, and as **Reviewer**. Only an admin can do this, and without a reviewer
-   nobody can approve a report.
+   nobody can approve a report. Sam has neither role, so a report from Sam fails.
 5. Run the setup again. It finds the Connection itself:
 
    ```sh
@@ -116,6 +118,8 @@ open real issues there.
    LINEA_DEMO_STOCK_REPOSITORY=owner/name \
    pnpm --filter linea-demo-kit live:setup
    ```
+
+   Add `LINEA_DEMO_MODEL` again if you use AI answers.
 
 6. Publish and deploy **Demo: report a stock discrepancy**, and let users start it, as in
    step 3 above. Then start the store demo again.

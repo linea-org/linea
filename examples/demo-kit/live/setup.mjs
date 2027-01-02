@@ -2,7 +2,6 @@
 import { writeFileSync } from "node:fs"
 import { join } from "node:path"
 import { isDeepStrictEqual } from "node:util"
-import stockReports from "../../demo-store-approvals/src/stock-reports.json" with { type: "json" }
 import {
   apiUrl,
   connect,
@@ -35,16 +34,7 @@ async function readStock(environmentId) {
   }
   const { id: connectionId } = await findGitHubConnection(environmentId)
   const [, owner, repository] = match
-  const reports = stockReports.map((report) => ({
-    ...report,
-    input: {
-      owner,
-      repository,
-      title: `Stock discrepancy: ${report.product}`,
-      body: `Harbour Goods demo · Sample stock\n\nListed: ${report.listed}\nIn warehouse: ${report.warehouse}`,
-    },
-  }))
-  return { connectionId, repository: target, reports }
+  return { connectionId, owner, repository }
 }
 
 /** True when the draft is new or changed, and so has to be published by hand. */
@@ -95,12 +85,13 @@ async function main() {
     dashboardUrl,
     environmentId,
     workflowIds,
-    model,
     ...(stock && { stock }),
   }
   writeFileSync(configPath, `${JSON.stringify(config, null, 2)}\n`)
   if (toPublish.length === 0) {
-    console.log("The Workflows have not changed since the last setup.")
+    console.log(
+      "The drafts have not changed since the last setup. If you have not published and deployed them yet, do that now."
+    )
     return
   }
   console.log(

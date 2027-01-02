@@ -48,6 +48,7 @@ export function LiveApp({
   const [session, setSession] = useState<SessionState>("starting")
   const [subjectId, setSubjectId] = useState("")
   const [failure, setFailure] = useState<string>()
+  const [isOpening, setIsOpening] = useState(false)
   const [isDark, setIsDark] = useDarkMode()
 
   useEffect(() => {
@@ -66,6 +67,8 @@ export function LiveApp({
   }, [client])
 
   async function signIn(): Promise<void> {
+    if (isOpening) return
+    setIsOpening(true)
     setFailure(undefined)
     try {
       const { authorizationUrl } = await client.session.startAuthorization({
@@ -74,6 +77,8 @@ export function LiveApp({
       location.assign(authorizationUrl)
     } catch {
       setFailure("Linea or the identity provider did not answer. Try again.")
+    } finally {
+      setIsOpening(false)
     }
   }
 
@@ -129,9 +134,10 @@ export function LiveApp({
           <button
             className="button button-primary"
             type="button"
+            aria-disabled={isOpening}
             onClick={() => void signIn()}
           >
-            Sign in
+            {isOpening ? "Opening sign-in" : "Sign in"}
           </button>
         }
       >

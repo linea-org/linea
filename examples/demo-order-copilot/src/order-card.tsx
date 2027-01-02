@@ -1,25 +1,29 @@
 import { money, ProductArt } from "linea-demo-kit"
 import { useState } from "react"
-import { useExecution } from "@linealabs/sdk-react"
 import type { Order } from "./demo-data"
-import type { Refund } from "./refunds"
+import type { Refund, RefundState } from "./refunds"
 import "./order-card.css"
 
 export function OrderLoading() {
   return <output className="order order-loading">Looking up the order</output>
 }
 
+/** A refund that was asked for. It has no state until its run starts. */
+export type AskedRefund = Partial<Pick<Refund, "pounds">> & {
+  state?: RefundState
+}
+
 type OrderCardProps = {
   order: Order
   /** What was asked for this order, unless it was turned down. */
-  refund: Refund | "asked" | undefined
+  refund: AskedRefund | undefined
   onRefund: (pounds: number) => void
 }
 
-/** The button follows the run, so it says what came of the request. */
-function RefundText({ refund }: Readonly<{ refund: Refund }>) {
-  const { execution } = useExecution(refund.executionId)
-  return execution?.status === "succeeded"
+/** The button says what came of the request. */
+function refundLabel(refund: AskedRefund | undefined): string | undefined {
+  if (!refund) return undefined
+  return refund.state === "refunded" && refund.pounds !== undefined
     ? `${money(refund.pounds)} refunded`
     : "Refund requested"
 }
@@ -89,9 +93,7 @@ export function OrderCard({
           if (pounds > 0 && !isRefunding) onRefund(pounds)
         }}
       >
-        {refund === undefined ? `Refund ${money(pounds)}` : null}
-        {refund === "asked" ? "Refund requested" : null}
-        {typeof refund === "object" ? <RefundText refund={refund} /> : null}
+        {refundLabel(refund) ?? `Refund ${money(pounds)}`}
       </button>
     </section>
   )

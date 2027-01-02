@@ -1,11 +1,17 @@
 import { useExecution, useLineaUser } from "@linealabs/sdk-react"
-import {
-  usePerson,
-  useSignInAgain,
-  type StockConnection,
-  type StockReport,
-} from "linea-demo-kit"
+import { usePerson, useSignInAgain, type StockConnection } from "linea-demo-kit"
 import { useEffect, useState } from "react"
+
+// Made up.
+const reports = [
+  { id: "oak-shelf", product: "Oak wall shelf", listed: 3, warehouse: 0 },
+  {
+    id: "linen-cover",
+    product: "Linen cushion cover",
+    listed: 12,
+    warehouse: 4,
+  },
+]
 
 type StockResult = { status?: string; htmlUrl?: string }
 
@@ -30,7 +36,10 @@ function IssueStatus({
     </div>
   )
   if (execution?.status === "cancelled") return over("Report cancelled")
-  if (execution?.status === "failed") return over("Report failed")
+  if (execution?.status === "failed") {
+    const reason = execution.error?.message
+    return over(reason ? `Report failed: ${reason}` : "Report failed")
+  }
   if (execution?.status !== "succeeded") return <output>Checking report</output>
 
   const result = execution.output as StockResult | null
@@ -50,13 +59,11 @@ function IssueStatus({
 
 function ReportRow({
   report,
-  connectionId,
-  repository,
+  stock: { connectionId, owner, repository },
   workflowId,
 }: Readonly<{
-  report: StockReport
-  connectionId: string
-  repository: string
+  report: (typeof reports)[number]
+  stock: StockConnection
   workflowId: string
 }>) {
   const client = useLineaUser()
@@ -80,7 +87,15 @@ function ReportRow({
     try {
       const { id } = await client.executions.start({
         workflowId,
-        input: { connectionId, input: report.input },
+        input: {
+          connectionId,
+          input: {
+            owner,
+            repository,
+            title: `Stock discrepancy: ${report.product}`,
+            body: `Harbour Goods demo · Sample stock\n\nListed: ${report.listed}\nIn warehouse: ${report.warehouse}`,
+          },
+        },
       })
       setExecutionId(id)
       localStorage.setItem(key, id)
@@ -101,7 +116,11 @@ function ReportRow({
         </p>
       </div>
       {executionId ? (
-        <IssueStatus id={executionId} repository={repository} onReset={reset} />
+        <IssueStatus
+          id={executionId}
+          repository={`${owner}/${repository}`}
+          onReset={reset}
+        />
       ) : (
         <div>
           <button
@@ -129,13 +148,14 @@ export function StockReports({
   return (
     <section className="stock-reports" aria-labelledby="stock-heading">
       <h2 id="stock-heading">Stock reports</h2>
-      <p>Approved reports open an issue in {stock.repository}.</p>
+      <p>
+        Approved reports open an issue in {stock.owner}/{stock.repository}.
+      </p>
       <ul>
-        {stock.reports.map((report) => (
+        {reports.map((report) => (
           <ReportRow
             key={`${person.id}/${report.id}`}
-            connectionId={stock.connectionId}
-            repository={stock.repository}
+            stock={stock}
             report={report}
             workflowId={workflowId}
           />

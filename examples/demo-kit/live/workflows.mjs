@@ -76,14 +76,14 @@ function travel(model) {
   })
   const kept = answer("kept", {
     fixed:
-      "The travel team did not approve the change. You still fly on Thursday at 09:40.",
-    task: "The travel team did not approve the flight change, and gave no reason. Tell the traveller that they still fly on Thursday at 09:40. Add nothing else.",
+      "The travel team did not approve the change. Your booking stays as it was.",
+    task: "The travel team did not approve the flight change, and gave no reason. Tell the traveller that their booking stays as it was. Name no day or time, and add nothing else.",
   })
   const other = answer("other", {
     fixed:
       "Your fare includes one cabin bag up to 8 kg and one checked bag up to 23 kg. To change your flight, send: Move my flight to Friday. I cannot book anything else.",
     task: `Answer only from these facts. When they do not hold the answer, say that you do not know. Never invent a price, a time, a booking or a place.
-You cannot book, change or cancel anything, and you must not say that you did or will. To change the flight, the traveller sends exactly: Move my flight to Friday
+You cannot book, arrange, change or cancel anything, and you must not say that you did or will, or that someone else can. There is no transfer, upgrade or customer service to send the traveller to, so never mention one: say only that you cannot help with that here. To change the flight, the traveller sends exactly: Move my flight to Friday
 ${travelFacts}`,
   })
   return {
@@ -101,7 +101,7 @@ ${travelFacts}`,
         }),
         node("ask", "approval", {
           message:
-            "Move the outbound flight to Lisbon from Thu 09:40 to Fri 11:15, for £42.00 more",
+            "Move the outbound flight to Lisbon to Fri 11:15, for £42.00 more",
           timeoutMinutes: "60",
           timeoutAction: "auto_reject",
         }),

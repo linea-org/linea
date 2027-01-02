@@ -12,7 +12,7 @@ const root = document.getElementById("root")
 if (!root) throw new Error("The React root element is missing")
 createRoot(root).render(
   live ? (
-    <LiveApp config={live} brand={<Brand />} note={liveNote(live)}>
+    <LiveApp config={live} brand={<Brand />} note={liveNote}>
       <TravelAssistant service={liveTravel(live)} />
     </LiveApp>
   ) : (

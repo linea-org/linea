@@ -1,7 +1,7 @@
 import type { Execution, Message } from "@linealabs/sdk/user"
-import { useExecution } from "@linealabs/sdk-react"
+import { useLineaUser } from "@linealabs/sdk-react"
 import type { LiveConfig } from "linea-demo-kit"
-import { useEffect } from "react"
+import { useEffect, useState } from "react"
 import { Bubble, type TravelService } from "./travel-assistant"
 import { lisbonTrip, moveFlight, setSampleTrip } from "./trips"
 
@@ -13,12 +13,43 @@ function resultOf(execution: Execution | undefined): Result {
   return (execution.output as { variables?: Result } | null)?.variables ?? {}
 }
 
+const finished = new Set(["succeeded", "failed", "cancelled"])
+
+/**
+ * Reads the run until it ends. ConversationView already follows it with `useExecution`, and a second one here would
+ * hold another of the three event streams that a person may have.
+ */
+function useResult(executionId: string): Result {
+  const client = useLineaUser()
+  const [execution, setExecution] = useState<Execution>()
+  useEffect(() => {
+    let timeout: ReturnType<typeof setTimeout> | undefined
+    let isActive = true
+    async function read() {
+      const latest = await client.executions.get(executionId).then(
+        ({ current }) => current,
+        // ConversationView reports it, and the next read may work.
+        () => undefined
+      )
+      if (!isActive) return
+      if (latest && finished.has(latest.status)) setExecution(latest)
+      else timeout = setTimeout(() => void read(), 2_000)
+    }
+    void read()
+    return () => {
+      isActive = false
+      clearTimeout(timeout)
+    }
+  }, [client, executionId])
+  return resultOf(execution)
+}
+
 /** Moves the flight on the page once the run says so, and shows a fixed answer, which Linea does not save as a message. */
 function RunResult({
   executionId,
   conversationId,
 }: Readonly<{ executionId: string; conversationId: string }>) {
-  const { moved, reply } = resultOf(useExecution(executionId).execution)
+  const { moved, reply } = useResult(executionId)
   useEffect(() => {
     if (moved) moveFlight(conversationId)
   }, [moved, conversationId])
@@ -61,9 +92,5 @@ export function liveTravel({ workflowIds }: LiveConfig): TravelService {
   }
 }
 
-export function liveNote({ model }: LiveConfig): string {
-  const answers = model
-    ? `The answers are written by AI (${model}) and can be wrong.`
-    : "The answers are fixed texts."
-  return `Trips, messages and runs are real. ${answers} Your team decides flight changes in Linea: an end user can decide only actions in a connected account. The booking is made up, and nothing is booked.`
-}
+export const liveNote =
+  "Trips, messages and runs are real. An answer marked Written by AI comes from a model and can be wrong, and the others are fixed texts. Your team decides flight changes in Linea: an end user can decide only actions in a connected account. The booking is made up, and nothing is booked."

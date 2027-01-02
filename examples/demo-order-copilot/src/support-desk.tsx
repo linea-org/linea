@@ -21,7 +21,7 @@ import { useCallback, useEffect, useState } from "react"
 import { Brand } from "./brand"
 import { orders, orderSchema, type Order } from "./demo-data"
 import { OrderAgent } from "./order-agent"
-import { OrderCard, OrderLoading } from "./order-card"
+import { OrderCard, OrderLoading, type AskedRefund } from "./order-card"
 import {
   refundState,
   type Refund,
@@ -82,9 +82,11 @@ function Desk({ refundsFor }: Readonly<SupportDeskProps>) {
       desk.earlier().map((refund) => [refund.orderNumber, refund])
     )
   )
-  const [refused, setRefused] = useState<ReadonlySet<string>>(new Set())
+  const [states, setStates] = useState<Readonly<Record<string, RefundState>>>(
+    {}
+  )
   const onError = useSignInAgain()
-  const { requests, error, connection } = useApprovalRequests()
+  const { error, connection } = useApprovalRequests()
   useEffect(() => onError(error), [error, onError])
   // A stand-in for this demo only: in your app, point `runtimeUrl` at your Copilot runtime instead.
   const [agents] = useState(() => ({
@@ -99,22 +101,22 @@ function Desk({ refundsFor }: Readonly<SupportDeskProps>) {
     }),
   }))
 
-  function decisionOn(refund: Refund) {
-    return requests.find(({ id }) => id === refund.approvalRequestId)?.decision
-  }
-  function refundOf(orderNumber: string): Refund | "asked" | undefined {
+  function refundOf(orderNumber: string): AskedRefund | undefined {
     const refund = refunds[orderNumber]
-    if (!refund || refund === "asked") return refund
-    return decisionOn(refund)?.outcome === "rejected" ||
-      refused.has(refund.executionId)
-      ? undefined
-      : refund
+    if (!refund) return undefined
+    if (refund === "asked") return {}
+    const state = states[refund.executionId]
+    return state === "refused" ? undefined : { pounds: refund.pounds, state }
   }
 
-  const onRefused = useCallback(
-    (executionId: string) =>
-      setRefused((current) => new Set(current).add(executionId)),
-    []
+  const onState = useCallback(
+    (refund: Refund, state: RefundState) => {
+      setStates((current) => ({ ...current, [refund.executionId]: state }))
+      if (state !== "missing") return
+      desk.forget(refund)
+      setRefunds((current) => ({ ...current, [refund.orderNumber]: undefined }))
+    },
+    [desk]
   )
 
   return (
@@ -144,9 +146,8 @@ function Desk({ refundsFor }: Readonly<SupportDeskProps>) {
                     <RefundStatus
                       key={refund.executionId}
                       refund={refund}
-                      isDecided={Boolean(decisionOn(refund))}
                       waitingLabel={desk.waitingLabel}
-                      onRefused={onRefused}
+                      onState={onState}
                     />
                   ) : (
                     <OrderProgress order={order} />
@@ -184,21 +185,19 @@ function OrderProgress({ order }: Readonly<{ order: Order }>) {
 /** The page follows the same run as the chat, so an answer there shows here. */
 function RefundStatus({
   refund,
-  isDecided,
   waitingLabel,
-  onRefused,
+  onState,
 }: Readonly<{
   refund: Refund
-  isDecided: boolean
   waitingLabel: string
-  onRefused: (executionId: string) => void
+  onState: (refund: Refund, state: RefundState) => void
 }>) {
   const { execution, error } = useExecution(refund.executionId)
-  const state = refundState(execution, error, isDecided)
-  useEffect(() => {
-    if (state === "refused") onRefused(refund.executionId)
-  }, [state, refund.executionId, onRefused])
+  const state = refundState(execution, error)
+  useEffect(() => onState(refund, state), [state, refund, onState])
   const label = {
+    checking: "Checking",
+    missing: "Checking",
     waiting: waitingLabel,
     working: "Working",
     refunded: `${money(refund.pounds)} refunded`,
@@ -214,7 +213,7 @@ const tones: Partial<Record<RefundState, string>> = {
 }
 
 type SupportChatProps = {
-  refundOf: (orderNumber: string) => Refund | "asked" | undefined
+  refundOf: (orderNumber: string) => AskedRefund | undefined
   onAskRefund: (orderNumber: string) => void
 }
 

@@ -105,5 +105,6 @@ export const demoRefunds: RefundDesk = {
   notice: "This needs your approval before the money moves.",
   waitingLabel: "Needs approval",
   earlier: () => [],
+  forget: () => undefined,
   start: (order, pounds) => Promise.resolve(startRefund(order, pounds)),
 }
