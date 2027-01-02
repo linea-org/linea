@@ -10,12 +10,12 @@
     "test": "node --test --test-force-exit test/chat.test.mjs"
   },
   "dependencies": {
-    "@copilotkit/react-core": "^1.93.1",
+    "@copilotkit/react-core": "^1.93.2",
     "@linealabs/sdk": "workspace:*",
     "@linealabs/sdk-react": "workspace:*",
     "react": "^19.2.6",
     "react-dom": "^19.2.6",
-    "rxjs": "7.8.1",
+    "rxjs": "7.8.2",
     "zod": "4.6.7"
   },
   "devDependencies": {
