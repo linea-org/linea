@@ -52,6 +52,7 @@ function isNoSession(cause: unknown): boolean {
 /**
  * Keeps a live, ordered list of the end user's Approval Requests from the event stream, with a 15-second poll as a backstop.
  * When the stream fails or the session has none to spare, the poll keeps the list current and each successful one tries the stream again.
+ * `connection` stays `loading` or `error` until a list has arrived, so an empty list with one of those does not mean that nothing is pending.
  * Signing out or signing in as a different user empties it; an expired session does not.
  *
  * @example
@@ -88,6 +89,8 @@ export function useApprovalRequests(
   // Lets a stream that stopped try again once a read has worked.
   const resumeStream = useRef<() => void>(() => undefined)
   const requestsRef = useRef<ApprovalRequest[]>([])
+  // Until a list has arrived, an empty one does not mean that nothing is pending.
+  const hasLoaded = useRef(false)
   const [requests, setRequests] = useState<ApprovalRequest[]>([])
   const [connection, setConnection] =
     useState<ApprovalRequestsConnection>("loading")
@@ -144,6 +147,7 @@ export function useApprovalRequests(
         (request) => request.status !== "pending"
       )
       if (generation.current !== currentGeneration) return
+      hasLoaded.current = true
       replaceRequests(
         mergeRequests(historical, [
           ...pending,
@@ -182,6 +186,7 @@ export function useApprovalRequests(
     const controller = new AbortController()
     let active = true
     generation.current += 1
+    hasLoaded.current = false
     replaceRequests([])
     setConnection("loading")
     setError(undefined)
@@ -210,7 +215,7 @@ export function useApprovalRequests(
       })) {
         if (!active) return
         if (update.kind === "reconnecting") {
-          setConnection("reconnecting")
+          if (hasLoaded.current) setConnection("reconnecting")
         } else if (update.kind === "connected") {
           polling = false
           await refresh()

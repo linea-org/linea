@@ -12,7 +12,10 @@ import { pollIntervalMs } from "./follow-timing.js"
 import { isStreamLimit } from "./stream-limit.js"
 import { useUserChanges } from "./use-user-changes.js"
 
-/** What {@link useExecution} returns; `execution` is undefined until loaded. */
+/**
+ * What {@link useExecution} returns; `execution` is undefined until loaded.
+ * `error` stays until a read works, so a run that does not exist has a `LineaUserApiError` with `status` 404 and is not loading.
+ */
 export type ExecutionState = {
   execution: Execution | undefined
   isLoading: boolean
@@ -39,6 +42,14 @@ function isSessionEnd(cause: unknown): boolean {
   return (
     cause instanceof LineaUserSessionError ||
     (cause instanceof LineaUserApiError && cause.status === 401)
+  )
+}
+
+function isSameRefusal(known: unknown, cause: unknown): boolean {
+  return (
+    known instanceof LineaUserApiError &&
+    cause instanceof LineaUserApiError &&
+    known.code === cause.code
   )
 }
 
@@ -77,6 +88,7 @@ export function useExecution(executionId: string): ExecutionState {
   const user = useUserChanges(client)
   const generation = useRef(0)
   const following = useRef<AbortController>(undefined)
+  const hasLoaded = useRef(false)
   const [execution, setExecution] = useState<Execution>()
   const [isLoading, setIsLoading] = useState(true)
   const [error, setError] = useState<unknown>()
@@ -93,13 +105,16 @@ export function useExecution(executionId: string): ExecutionState {
   const load = useCallback(
     async (showLoading: boolean, reportFailure = true): Promise<LoadResult> => {
       const currentGeneration = ++generation.current
-      if (showLoading) setIsLoading(true)
-      if (reportFailure) setError(undefined)
+      if (showLoading) {
+        setIsLoading(true)
+        setError(undefined)
+      }
       try {
         const handle = await client.executions.get(executionId)
         if (generation.current !== currentGeneration) {
           return { outcome: "superseded" }
         }
+        hasLoaded.current = true
         setExecution(handle.current)
         setError(undefined)
         return { outcome: "loaded", execution: handle.current }
@@ -107,7 +122,13 @@ export function useExecution(executionId: string): ExecutionState {
         if (generation.current !== currentGeneration) {
           return { outcome: "superseded" }
         }
-        if (reportFailure) setError(cause)
+        // With no run to show, the app must hear why, whichever read it was.
+        if (reportFailure || !hasLoaded.current) {
+          setError((known: unknown) => {
+            if (known === undefined) return cause
+            return !reportFailure || isSameRefusal(known, cause) ? known : cause
+          })
+        }
         return { outcome: "failed" }
       } finally {
         if (generation.current === currentGeneration) setIsLoading(false)
@@ -121,6 +142,7 @@ export function useExecution(executionId: string): ExecutionState {
   useEffect(() => {
     const controller = new AbortController()
     following.current = controller
+    hasLoaded.current = false
     let active = true
     let hasStream = true
     let hasSession = true

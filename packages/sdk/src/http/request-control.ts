@@ -34,7 +34,7 @@ export type RequestControl = {
 
 const unlimited: RequestControl = { signal: undefined, timedOut: false }
 
-function timeoutReason(timeoutMs: number): Error {
+export function timeoutReason(timeoutMs: number): Error {
   // DOMException is missing from some React Native runtimes, so a plain Error carries the name.
   const reason = new Error(`The request exceeded its ${timeoutMs} ms deadline`)
   reason.name = "TimeoutError"

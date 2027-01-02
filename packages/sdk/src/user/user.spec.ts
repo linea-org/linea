@@ -683,12 +683,10 @@ describe("browser end-user client", () => {
   })
   it("says the session expired when it ends while a request is being signed", async () => {
     const platform = await reactNativePlatform()
-    const { client } = await authenticatedClient((path) => {
-      if (path === "/v1/user-sessions/current/refresh") {
-        return apiError("session_refresh_limit_reached", 401)
-      }
-      return conversationPage()
-    }, platform)
+    const { client } = await authenticatedClient(
+      () => apiError("session_expired", 401),
+      platform
+    )
     const signing = deferred<void>()
     const reachedSigning = deferred<void>()
     const { proofKeys } = platform
@@ -706,7 +704,7 @@ describe("browser end-user client", () => {
       code: "session_expired",
     })
     await reachedSigning.promise
-    await expect(client.session.refresh()).rejects.toMatchObject({
+    await expect(client.conversations.list()).rejects.toMatchObject({
       code: "session_expired",
     })
     signing.resolve()
@@ -2205,7 +2203,11 @@ describe("end-user session refresh", () => {
     )
     const late = client.conversations.list()
     await lateSent.promise
-    await client.session.refresh()
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] })
+    const refreshing = client.session.refresh()
+    // A refresh waits this long for a call that gets no answer.
+    await vi.advanceTimersByTimeAsync(5_000)
+    await refreshing
     lateResponse.resolve(apiError("session_expired", 401))
     await expect(late).rejects.toMatchObject({ code: "session_expired" })
     await expect(client.session.get()).resolves.toMatchObject({
