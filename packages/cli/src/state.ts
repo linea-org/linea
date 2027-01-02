@@ -51,14 +51,15 @@ function isState(value: unknown): value is State {
       "dashboardSecret",
     ]) &&
     (seeded === undefined ||
-      hasStrings(seeded, [
+      (hasStrings(seeded, [
         "apiKey",
         "workflowId",
         "workflowSlug",
         "workspaceSlug",
         "email",
         "password",
-      ]))
+      ]) &&
+        (seeded as Seeded).apiKey.startsWith("lin_")))
   )
 }
 

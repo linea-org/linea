@@ -16,6 +16,10 @@ export const API_URL = "http://localhost:4100"
 export const APP_URL = "http://localhost:4101"
 // Its own project, so this data and its secrets never mix with a `pnpm local` stack's.
 const PROJECT = "linea-dev"
+const PORTS = [
+  ["api", 4100],
+  ["web", 4101],
+] as const
 // Built one at a time: four builds at once can run a small Docker VM out of memory.
 const BUILT = ["api", "background-worker", "execution-worker", "web"]
 
@@ -70,23 +74,52 @@ function composeOrFail(
   return stdout
 }
 
+/** Returns the services of this stack that already run, which hold their ports themselves. */
 async function assertPortsFree(context: Context, state: State) {
+  // A start interrupted in assertPortsAreOurs leaves containers that Docker refuses to start.
+  compose(context, state, ["unpause"], { output: "hide" })
   const services = composeOrFail(
     context,
     state,
     ["ps", "--services", "--status", "running"],
     { output: "capture" }
   )
-  const running = new Set(services.split("\n"))
-  for (const [service, port] of [
-    ["api", 4100],
-    ["web", 4101],
-  ] as const) {
+  const running = new Set(services.split("\n").filter(Boolean))
+  for (const [service, port] of PORTS) {
     if (!running.has(service) && (await context.portInUse(port))) {
       throw new CliError(
         `Port ${port} is already in use. Stop what is listening on it ("pnpm local stop" for a stack started that way) and try again.`
       )
     }
+  }
+  return running
+}
+
+async function answers(context: Context, url: string) {
+  try {
+    await context.fetch(url, { signal: AbortSignal.timeout(1000) })
+    return true
+  } catch {
+    return false
+  }
+}
+
+// A Docker VM can start a container without its port when the host's is taken, and another Linea then answers there.
+async function assertPortsAreOurs(context: Context, state: State) {
+  const services = PORTS.map(([service]) => service)
+  const urls = PORTS.flatMap(([, port]) => [
+    `http://127.0.0.1:${port}`,
+    `http://[::1]:${port}`,
+  ])
+  // Paused, our own containers can't answer.
+  composeOrFail(context, state, ["pause", ...services])
+  const answered = await Promise.all(urls.map((url) => answers(context, url)))
+  composeOrFail(context, state, ["unpause", ...services])
+  const taken = urls.filter((_, index) => answered[index])
+  if (taken.length > 0) {
+    throw new CliError(
+      `Another server answers on ${taken.join(" and ")}, not the Linea just started. Stop it and try again.`
+    )
   }
 }
 
@@ -163,13 +196,31 @@ async function seed(context: Context, state: State): Promise<Seeded> {
   )
   const seeded = readSeed(output)
   writeState(context.home, { ...state, seeded })
-  // A Docker VM can start the container without its port when the host's is taken.
-  if (!(await keyStillWorks(context, seeded))) {
-    throw new CliError(
-      `Another Linea answers on ${API_URL}, not the one just started. Stop it and try again.`
-    )
-  }
   return seeded
+}
+
+async function start(context: Context, state: State) {
+  // The build takes minutes, long enough for another program to take a port.
+  const running = await assertPortsFree(context, state)
+  try {
+    if (compose(context, state, ["up", "--detach", "--wait"]).status !== 0) {
+      compose(context, state, ["logs", "--tail", "40"])
+      throw new CliError("Linea did not start. The last log lines are above.")
+    }
+    await assertPortsAreOurs(context, state)
+    await waitFor(context, `${API_URL}/v1/health`)
+    await waitFor(context, `${APP_URL}/healthz`)
+  } catch (error) {
+    // A container that could not get its port never gets it later, so the next start needs new ones.
+    if (running.size === 0) {
+      compose(context, state, ["down"])
+    } else {
+      context.err(
+        'Parts of this Linea ran before, so it was not stopped. Run "linea dev stop" before you try again; it keeps the data.'
+      )
+    }
+    throw error
+  }
 }
 
 const newSecret = () => randomBytes(32).toString("base64")
@@ -209,14 +260,7 @@ export async function up(context: Context, platformOption?: string) {
   writeState(context.home, state)
 
   for (const service of BUILT) composeOrFail(context, state, ["build", service])
-  // The build takes minutes, long enough for another program to take a port.
-  await assertPortsFree(context, state)
-  if (compose(context, state, ["up", "--detach", "--wait"]).status !== 0) {
-    compose(context, state, ["logs", "--tail", "40"])
-    throw new CliError("Linea did not start. The last log lines are above.")
-  }
-  await waitFor(context, `${API_URL}/v1/health`)
-  await waitFor(context, `${APP_URL}/healthz`)
+  await start(context, state)
   const seeded = await seed(context, state)
 
   context.out(`

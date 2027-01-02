@@ -43,23 +43,35 @@ function fakeDocker({
     calls
       .filter(({ args }) => args[0] === "compose" && args[1] !== "version")
       .map(({ args }) => args.slice(5).join(" "))
-  return { docker, calls, composed }
+  /** Whether the API and the dashboard are paused, so that neither answers. */
+  const paused = () =>
+    composed().findLast((line) => line.includes("pause")) === "pause api web"
+  return { docker, calls, composed, paused }
 }
-
-const healthy = () => fakeApi(({ url }) => (url.port ? workflow() : undefined))
 
 function setup(
   options: Parameters<typeof fakeDocker>[0] = {},
-  overrides: Parameters<typeof testContext>[0] = {}
+  {
+    answer = () => workflow(),
+    otherServer = "",
+    ...overrides
+  }: Parameters<typeof testContext>[0] & {
+    answer?: Parameters<typeof fakeApi>[0]
+    /** The address of a server that is not in the stack. */
+    otherServer?: string
+  } = {}
 ) {
   const docker = fakeDocker(options)
-  const api = healthy()
+  const api = fakeApi(answer)
   const test = testContext({
     docker: docker.docker,
-    fetch: api.fetch,
+    fetch: (input, init) =>
+      docker.paused() && new globalThis.Request(input).url !== `${otherServer}/`
+        ? Promise.reject(new DOMException("timed out", "TimeoutError"))
+        : api.fetch(input, init),
     ...overrides,
   })
-  return { ...test, docker, api, platform: platformClone() }
+  return { ...test, docker, platform: platformClone() }
 }
 
 describe("linea dev", () => {
@@ -69,13 +81,17 @@ describe("linea dev", () => {
     expect(await main(context, ["dev", "--platform", platform])).toBe(0)
 
     expect(docker.composed()).toEqual([
+      "unpause",
       "ps --services --status running",
       "build api",
       "build background-worker",
       "build execution-worker",
       "build web",
+      "unpause",
       "ps --services --status running",
       "up --detach --wait",
+      "pause api web",
+      "unpause api web",
       "exec -T api node dist/scripts/dev-seed.js --json",
     ])
     const up = docker.calls.find(({ args }) => args.includes("up"))
@@ -120,12 +136,15 @@ describe("linea dev", () => {
 
   it("seeds again when the saved key is refused", async () => {
     let refusals = 0
-    const api = fakeApi(({ url }) =>
-      url.pathname.startsWith("/v1/workflows/") && refusals-- > 0
-        ? undefined
-        : workflow()
+    const { context, docker, platform } = setup(
+      {},
+      {
+        answer: ({ url }) =>
+          url.pathname.startsWith("/v1/workflows/") && refusals-- > 0
+            ? undefined
+            : workflow(),
+      }
     )
-    const { context, docker, platform } = setup({}, { fetch: api.fetch })
     await main(context, ["dev", "--platform", platform])
     docker.calls.length = 0
     refusals = 1
@@ -184,7 +203,7 @@ describe("linea dev", () => {
     })
 
     expect(await main(context, ["dev", "--platform", platform])).toBe(2)
-    expect(docker.composed().at(-1)).toBe("logs --tail 40")
+    expect(docker.composed().slice(-2)).toEqual(["logs --tail 40", "down"])
   })
 
   it("names a busy port and records nothing", async () => {
@@ -212,15 +231,67 @@ describe("linea dev", () => {
     expect(docker.composed()).not.toContain("up --detach --wait")
   })
 
-  it("does not take another Linea's answer for its own", async () => {
-    const other = fakeApi(({ url }) =>
-      url.pathname.startsWith("/v1/workflows/") ? undefined : workflow()
+  it.each([
+    "http://127.0.0.1:4100",
+    "http://[::1]:4100",
+    "http://127.0.0.1:4101",
+    "http://[::1]:4101",
+  ])(
+    "refuses another server on %s and leaves nothing that blocks a retry",
+    async (otherServer) => {
+      const { context, err, out, docker, platform } = setup({}, { otherServer })
+
+      expect(await main(context, ["dev", "--platform", platform])).toBe(2)
+
+      expect(err.join()).toContain(`Another server answers on ${otherServer},`)
+      expect(out).toEqual([])
+      expect(docker.composed().slice(-2)).toEqual(["unpause api web", "down"])
+    }
+  )
+
+  it("keeps the saved key when another server answers", async () => {
+    const { context, docker, platform } = setup(
+      {},
+      { otherServer: "http://127.0.0.1:4100" }
     )
-    const { context, err, out, platform } = setup({}, { fetch: other.fetch })
+    saved(context.home, platform, SAVED_KEY)
 
     expect(await main(context, ["dev", "--platform", platform])).toBe(2)
-    expect(err.join()).toContain("Another Linea answers on")
-    expect(out.join()).not.toContain("Linea is running")
+
+    expect(readState(context.home)?.seeded).toEqual(SAVED_KEY)
+    expect(docker.composed().join()).not.toContain("dev-seed")
+  })
+
+  it("stops what it started when an address does not answer", async () => {
+    const { context, err, docker, platform } = setup(
+      {},
+      { answer: () => undefined }
+    )
+
+    expect(await main(context, ["dev", "--platform", platform])).toBe(2)
+    expect(err.join()).toContain("http://localhost:4100/v1/health did not")
+    expect(docker.composed().at(-1)).toBe("down")
+  })
+
+  it("leaves a stack that ran before, and says how to stop it", async () => {
+    const { context, err, docker, platform } = setup(
+      { running: "postgres\n" },
+      { otherServer: "http://127.0.0.1:4101" }
+    )
+
+    expect(await main(context, ["dev", "--platform", platform])).toBe(2)
+    expect(docker.composed()).not.toContain("down")
+    expect(err.join()).toContain('Run "linea dev stop"')
+  })
+
+  it("names the state file when its key is malformed", async () => {
+    const { context, err, docker, platform } = setup()
+    saved(context.home, platform, { ...SAVED_KEY, apiKey: "nonsense" })
+
+    expect(await main(context, ["dev", "--platform", platform])).toBe(2)
+    expect(err.join()).toContain(`${statePath(context.home)} is damaged`)
+    expect(err.join()).not.toContain("nonsense")
+    expect(docker.composed()).toEqual([])
   })
 
   it("does not count its own running services as busy ports", async () => {
@@ -242,9 +313,19 @@ describe("linea dev", () => {
   })
 })
 
-function saved(home: string, platform: string) {
+const SAVED_KEY = {
+  apiKey: "lin_saved",
+  workflowId: WORKFLOW_ID,
+  workflowSlug: "hello-world",
+  workspaceSlug: "dev",
+  email: "dev@example.com",
+  password: "password",
+}
+
+function saved(home: string, platform: string, seeded?: typeof SAVED_KEY) {
   writeState(home, {
     platform,
+    seeded,
     secrets: {
       encryptionKey: "a",
       connectionKey: "b",
