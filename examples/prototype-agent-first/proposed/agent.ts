@@ -29,7 +29,8 @@ type ToolBase<Input extends z.ZodType> = {
   /**
    * Your code. Return `{ error: "..." }` when you know that nothing happened, and the agent passes it on.
    * `error: null` is no error. When a tool that is not `readOnly` throws, or returns any other `error`,
-   * its outcome is unknown: the same call is not made again.
+   * an `Error` or a fetch `Response`, its outcome is unknown: the same call is not made again.
+   * So read a `Response` yourself, and check its status.
    */
   run: (input: z.output<Input>, context: ToolContext) => unknown
 }

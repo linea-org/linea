@@ -60,7 +60,7 @@ Every tool asks before it runs, unless you say that it only reads:
 way they see the description and the exact input, under the names your tool gets. A text
 that could be misread, such as `"true"`, is in quotes. A tool that asks can only
 take plain JSON: with a `Map`, a `Date` or `Infinity` in its input, the run fails and
-nobody is asked.
+nobody is asked. The number 4821 and the text "4821" still look the same to the approver.
 
 The server enforces this. A request to the team does not exist for the person chatting:
 reading or answering it directly gives 404.
@@ -74,8 +74,14 @@ reading or answering it directly gives 404.
   answer in 30 seconds, or its result is lost, the outcome is **unknown, check before
   retrying**. The same tool is then not run again with the same input, until you press
   **Reset** or restart.
+- Returning an `Error` or a fetch `Response` itself is unknown too, so check the response
+  in your tool and return what it says.
 - While a tool runs, the same call waits, even when it is approved. It runs only if the
-  first one's outcome becomes known. **Reset** waits for a running tool too.
+  first one's outcome becomes known.
+- Two agents that each have a tool of the same name share these rules, so an unknown
+  outcome in one also holds back the same call in the other.
+- **Reset** waits up to 30 seconds for a running tool, and a tool that goes on for longer
+  can still make its change after the reset.
 - Pass `callId` on as your payment provider's idempotency key.
 
 `pnpm test` in this directory checks these rules.

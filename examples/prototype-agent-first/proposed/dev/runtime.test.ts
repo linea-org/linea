@@ -319,6 +319,54 @@ suite("agent runtime", { concurrency: true }, () => {
     }
   })
 
+  test("a result that JSON would empty is unknown, and not done", async () => {
+    const results = [
+      new Error("card declined"),
+      Object.assign(new Error("card declined"), { code: "declined" }),
+      new Response("Server error", { status: 500 }),
+      new Map([["id", "re_1"]]),
+    ]
+    for (const result of results) {
+      const { runtime, calls } = setUp({ refund: () => result })
+      const run = start(runtime, "Refund order 4821")
+      await until(run, "needs_approval")
+      await decide(runtime.teamApi, sam, "approved")
+      await until(run, "unknown")
+      assert.equal(calls.length, 1)
+    }
+  })
+
+  test("an instance that JSON can hold, or a Response next to the data, is done", async () => {
+    class Refund {
+      id = "re_1"
+      at = new Date(0)
+      response = new Response("{}")
+    }
+    const { runtime } = setUp({ refund: () => new Refund() })
+    const run = start(runtime, "Refund order 4821")
+    await until(run, "needs_approval")
+    await decide(runtime.teamApi, sam, "approved")
+    await until(run, "done")
+    assert.deepEqual(run.steps.at(-1)?.result, {
+      id: "re_1",
+      at: "1970-01-01T00:00:00.000Z",
+      response: {},
+    })
+  })
+
+  test("a tool that changes its input does not change what the run reports", async () => {
+    const { runtime } = setUp({
+      refund: (input) => {
+        input.amount = 1
+      },
+    })
+    const run = start(runtime, "Refund £20 of order 4821")
+    await until(run, "needs_approval")
+    await decide(runtime.teamApi, sam, "approved")
+    await until(run, "done")
+    assert.deepEqual(run.steps.at(-1)?.input, { order: "4821", amount: 20 })
+  })
+
   test("does not run when nobody answers in time, or the request is cancelled", async () => {
     const late = setUp({ approvalMinutes: 0.002 })
     const run = start(late.runtime, "Refund order 4821")
@@ -524,6 +572,7 @@ suite("agent runtime", { concurrency: true }, () => {
       ["Refund half of order 4821", /How much should I refund/],
       ["Refund 20 pounds of order 4821", /How much should I refund/],
       ["Refund twenty pounds of order 4821", /How much should I refund/],
+      ["Refund twenty of order 4821", /Write it like "Refund £20"/],
       ["Refund $20 of order 4821", /How much should I refund/],
       ["Refund £20 or £30 of order 4821", /How much should I refund/],
       ["Why was my refund for order 4821 late?", /Here is order 4821/],

@@ -27,17 +27,23 @@ function orderNumbers(text: string): string[] {
   return [...new Set(withoutMoney(text).match(orderPattern))]
 }
 
-// "20 pounds", "$20", "half" or two amounts: something was said about the amount that it cannot follow.
+const amountWords =
+  "half part some partial partially percent pound pounds quid pence gbp dollar dollars euro euros " +
+  "two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen " +
+  "eighteen nineteen twenty thirty forty fifty sixty seventy eighty ninety hundred"
+const amountWordPattern = new RegExp(
+  String.raw`\b(${amountWords.replaceAll(" ", "|")})\b`,
+  "i"
+)
+
+// "20 pounds", "twenty", "$20", "half" or two amounts: something was said about the amount that it cannot follow.
 function isAmountUnclear(text: string): boolean {
   const rest = withoutMoney(text).replaceAll(orderPattern, " ")
   const amounts = text.match(new RegExp(moneyPattern, "g")) ?? []
   return (
     amounts.length > 1 ||
     /[\d%£$€]/.test(rest) ||
-    (amounts.length === 0 &&
-      /\b(half|part|some|partial\w*|percent|pounds?|quid|pence|gbp|dollars?|euros?)\b/i.test(
-        rest
-      ))
+    (amounts.length === 0 && amountWordPattern.test(rest))
   )
 }
 
@@ -137,7 +143,7 @@ function startRefund(
   }
   const asked = moneyPattern.exec(text)?.[1]
   if (isAmountUnclear(text) || (!asked && Number.isNaN(left))) {
-    return { reply: "How much should I refund? Write it like £20." }
+    return { reply: 'How much should I refund? Write it like "Refund £20".' }
   }
   const amount = asked
     ? Number(asked.replaceAll(",", ""))

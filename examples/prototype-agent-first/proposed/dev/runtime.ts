@@ -42,6 +42,13 @@ function isObject(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value)
 }
 
+function isPlainObject(value: unknown): value is Record<string, unknown> {
+  return (
+    isObject(value) &&
+    [Object.prototype, null].includes(Object.getPrototypeOf(value))
+  )
+}
+
 // Whether JSON can carry a value whole. It would quietly change a Map, a Date or Infinity.
 function isPlainJson(value: unknown): boolean {
   if (typeof value === "number") return Number.isFinite(value)
@@ -50,10 +57,16 @@ function isPlainJson(value: unknown): boolean {
     return value === null || ["string", "boolean"].includes(typeof value)
   }
   return (
-    [Object.prototype, null].includes(Object.getPrototypeOf(value)) &&
+    isPlainObject(value) &&
     // JSON leaves out a value that is undefined, and so the tool does not get it either.
     Object.values(value).every((one) => one === undefined || isPlainJson(one))
   )
+}
+
+// An Error says that something went wrong, and a fetch Response or a Map becomes `{}` in JSON, whatever it held.
+function isUnreadable(result: unknown, sent: string): boolean {
+  if (result instanceof Error) return true
+  return sent === "{}" && !isPlainObject(result)
 }
 
 // A text that would read as another value, such as "true", or whose spaces a page would not show.
@@ -359,6 +372,11 @@ export class AgentRuntime {
       if (isLost) throw new Error("The result was lost")
       // What the API would carry: plain JSON, or nothing.
       const sent = JSON.stringify(result ?? null)
+      if (isUnreadable(result, sent)) {
+        throw new Error(
+          `${step.tool} returned an Error, a Response or something else that JSON cannot hold`
+        )
+      }
       const received = JSON.parse(sent) as unknown
       // Many clients answer `error: null` when all went well. Only a text says that nothing happened.
       const error = isObject(received) ? (received.error ?? null) : null
