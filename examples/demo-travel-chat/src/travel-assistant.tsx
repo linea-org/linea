@@ -4,7 +4,7 @@ import {
   type ConversationViewComponents,
 } from "@linealabs/sdk-react/ui"
 import { usePerson, useSignInAgain } from "linea-demo-kit"
-import { useEffect, useState } from "react"
+import { useEffect, useRef, useState } from "react"
 import { Brand } from "./brand"
 import { FlightChange } from "./flight-change"
 import { Poster } from "./posters"
@@ -120,18 +120,24 @@ export function TravelAssistant() {
   const person = usePerson()
   const { conversations, isLoading, error, refresh } = useConversations()
   const [chosenId, setChosenId] = useState<string>()
+  const isStarting = useRef(false)
   const onError = useSignInAgain()
   useEffect(() => onError(error), [error, onError])
   const selected =
     conversations.find(({ id }) => id === chosenId) ?? conversations[0]
 
   async function startTrip() {
+    // The second press of a double click is not another trip.
+    if (isStarting.current) return
+    isStarting.current = true
     try {
       const { id } = await client.conversations.create({ workflowId })
       setChosenId(id)
       await refresh()
     } catch (cause) {
       onError(cause)
+    } finally {
+      isStarting.current = false
     }
   }
 
