@@ -7,14 +7,18 @@ import type {
 import {
   useEffect,
   useId,
+  useMemo,
   useRef,
   useState,
   type ComponentType,
   type ReactNode,
 } from "react"
+import {
+  toDisplay,
+  type ApprovalDisplay,
+} from "../components/show-hidden-characters.js"
 import { useUserScope } from "../hooks/use-user-scope.js"
 import { useDecision } from "../index.js"
-import { Announcement } from "./announcement.js"
 import {
   defaultApprovalCardLabels,
   type ApprovalCardLabels,
@@ -23,12 +27,14 @@ import { className } from "./class-name.js"
 import { Icon } from "./icons.js"
 import { formatTime, useIsInBrowser, useNow } from "./time.js"
 import {
-  useApprovalCard,
+  isOpenStatus,
+  useApprovalAnswer,
+  type ApprovalAnswerState,
   type ApprovalCardOptions,
-  type ApprovalCardState,
   type ApprovalCardStatus,
 } from "./use-approval-card.js"
 import { useIsScrollable } from "./use-is-scrollable.js"
+import { usePressGuard, type ApprovalButtonProps } from "./use-press-guard.js"
 
 /** Your class names for the parts of an approval card, added to the built-in ones. */
 export type ApprovalCardClassNames = Partial<
@@ -51,8 +57,10 @@ export type ApprovalCardClassNames = Partial<
 
 /** What each replaceable part receives: the request, its answer so far, how to answer, and the card's `labels` and `classNames`. */
 export type ApprovalCardPartProps = {
-  /** The request with the hidden characters in its `display` written as codes such as `[U+202E]`, so a part can draw its text as it is. */
+  /** As the API sent it. Draw `display`, and use this for what you compare, look up or put in a link. */
   request: ApprovalRequest
+  /** The text to draw, with hidden characters as codes such as `[U+202E]`. */
+  display: ApprovalDisplay
   status: ApprovalCardStatus
   /** The answer being sent, sent or that failed to send. */
   intent: DecideApprovalRequest["decision"] | undefined
@@ -67,12 +75,15 @@ export type ApprovalCardPartProps = {
 }
 
 /** Only what parts are promised, so the hook can change without breaking them. */
-export function toPartProps(
-  card: ApprovalCardState,
+export function useCardParts(
+  card: ApprovalAnswerState,
   { labels, classNames = {} }: ApprovalCardCustomization
 ): ApprovalCardPartProps {
+  const { request } = card
+  const display = useMemo(() => toDisplay(request), [request])
   return {
-    request: card.request,
+    request,
+    display,
     status: card.status,
     intent: card.intent,
     isDecidedByYou: card.isDecidedByYou,
@@ -85,8 +96,11 @@ export function toPartProps(
   }
 }
 
-/** What your own `Actions` part receives: what every part does, and whether a mouse or touch press counts yet. */
+/** What your own `Actions` part receives: what every part does, and the props for the buttons. */
 export type ApprovalCardActionsProps = ApprovalCardPartProps & {
+  /** Spread it on your button. It answers, and looks disabled while a press does not count. */
+  approveButtonProps: ApprovalButtonProps
+  rejectButtonProps: ApprovalButtonProps
   /** False just after the card appeared or moved, while a mouse or touch press is ignored. Show it on your buttons with `aria-disabled`: `disabled` drops keyboard focus and blocks keyboard presses, which always count. */
   isReady: boolean
 }
@@ -162,14 +176,14 @@ export function endedAt(request: ApprovalRequest): string | undefined {
 }
 
 function Details({
-  request,
+  display,
   classNames,
-}: Readonly<Pick<ApprovalCardPartProps, "request" | "classNames">>): ReactNode {
-  if (!request.display.details) return null
+}: Readonly<Pick<ApprovalCardPartProps, "display" | "classNames">>): ReactNode {
+  if (display.details.length === 0) return null
   return (
     <dl className={className("linea-approval-details", classNames.details)}>
-      {Object.entries(request.display.details).map(([label, value]) => (
-        <div key={label}>
+      {display.details.map(({ key, label, value }) => (
+        <div key={key}>
           <dt dir="auto">{label}</dt>
           <dd dir="auto">{value}</dd>
         </div>
@@ -231,41 +245,48 @@ function Comment({
 }
 
 function Actions({
-  request,
+  display,
   status,
   intent,
-  canDecide,
-  isReady,
-  decide,
+  approveButtonProps,
+  rejectButtonProps,
   labels,
   classNames,
 }: Readonly<ApprovalCardActionsProps>): ReactNode {
   const titleId = `${useId()}-title`
   const buttons = [
-    { decision: "rejected", text: labels.reject, busy: labels.rejecting },
-    { decision: "approved", text: labels.approve, busy: labels.approving },
+    {
+      decision: "rejected",
+      props: rejectButtonProps,
+      text: labels.reject,
+      busy: labels.rejecting,
+    },
+    {
+      decision: "approved",
+      props: approveButtonProps,
+      text: labels.approve,
+      busy: labels.approving,
+    },
   ] as const
   return (
     <div className={className("linea-approval-actions", classNames.actions)}>
       <span id={titleId} hidden>
-        {request.display.title}
+        {display.title}
       </span>
-      {buttons.map(({ decision, text, busy }) => {
+      {buttons.map(({ decision, props, text, busy }) => {
         const isSending = status === "sending" && intent === decision
         const isRetry = status === "failed" && intent === decision
         const idleText = isRetry ? labels.tryAgain : text
         return (
           <button
             key={decision}
-            type="button"
+            // `aria-disabled` and not `disabled`, which would drop keyboard focus while the answer is sent.
+            {...props}
             className={className(
               `linea-approval-${decision === "approved" ? "approve" : "reject"}`,
               decision === "approved" ? classNames.approve : classNames.reject
             )}
             aria-describedby={titleId}
-            // Not `disabled`, which would drop keyboard focus while the answer is sent.
-            aria-disabled={!canDecide || !isReady}
-            onClick={() => void decide(decision)}
           >
             {isSending ? <Icon name="spinner" /> : null}
             {isRetry ? <Icon name="retry" /> : null}
@@ -291,17 +312,19 @@ function Outcome(props: Readonly<ApprovalCardPartProps>): ReactNode {
 /** The bottom of the card: the comment and buttons, or what came of them. */
 export function ApprovalAnswer({
   components = {},
-  isReady,
-  pressGuardProps,
   ...part
 }: Readonly<
-  ApprovalCardPartProps &
-    Pick<ApprovalCardState, "isReady" | "pressGuardProps"> & {
-      components?: ApprovalCardComponents
-    }
+  ApprovalCardPartProps & { components?: ApprovalCardComponents }
 >): ReactNode {
-  const { status, intent, labels, classNames } = part
+  const { request, status, intent, labels, classNames } = part
   const isSettled = outcomeLabel(part, labels) !== undefined
+  const { areaProps, ...actions } = usePressGuard({
+    requestId: request.id,
+    status,
+    isOpen: !isSettled,
+    canDecide: part.canDecide,
+    decide: part.decide,
+  })
   // The answer area, while the user is on its buttons.
   const focused = useRef<HTMLElement>(null)
   const wasOpen = useRef(!isSettled)
@@ -321,7 +344,7 @@ export function ApprovalAnswer({
   }
   return (
     <div
-      {...pressGuardProps}
+      {...areaProps}
       className="linea-approval-answer"
       tabIndex={-1}
       onFocus={({ currentTarget }) => {
@@ -331,7 +354,7 @@ export function ApprovalAnswer({
         focused.current = null
       }}
     >
-      <Announcement>{announcement}</Announcement>
+      <output className="linea-visually-hidden">{announcement}</output>
       {isSettled ? (
         <OutcomePart {...part} />
       ) : (
@@ -350,7 +373,7 @@ export function ApprovalAnswer({
             </p>
           ) : null}
           <CommentPart {...part} />
-          <ActionsPart {...part} isReady={isReady} />
+          <ActionsPart {...part} {...actions} />
         </>
       )}
     </div>
@@ -379,15 +402,14 @@ function CardView({
   labels,
   ...options
 }: Readonly<ApprovalCardCustomization & ApprovalCardOptions>): ReactNode {
-  const card = useApprovalCard(options)
+  const card = useApprovalAnswer(options)
   const titleId = useId()
   const body = useRef<HTMLElement>(null)
   const isScrollable = useIsScrollable(body)
-  const part = toPartProps(card, { labels, classNames })
-  const { title, description } = card.request.display
+  const part = useCardParts(card, { labels, classNames })
+  const { title, description } = part.display
   const HeaderPart = components.Header
   const DeadlinePart = components.Deadline ?? Deadline
-  const isOpen = outcomeLabel(part, part.labels) === undefined
   const name = HeaderPart
     ? { "aria-label": title }
     : { "aria-labelledby": titleId }
@@ -433,13 +455,8 @@ function CardView({
         )}
         <ApprovalDetails {...part} components={components} />
       </section>
-      {isOpen ? <DeadlinePart {...part} /> : null}
-      <ApprovalAnswer
-        {...part}
-        components={components}
-        isReady={card.isReady}
-        pressGuardProps={card.pressGuardProps}
-      />
+      {isOpenStatus(card.status) ? <DeadlinePart {...part} /> : null}
+      <ApprovalAnswer {...part} components={components} />
     </article>
   )
 }

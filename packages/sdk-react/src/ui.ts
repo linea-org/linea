@@ -14,7 +14,7 @@ export {
   type ApprovalCardState,
   type ApprovalCardStatus,
 } from "./ui/use-approval-card.js"
-export type { PressGuardProps } from "./ui/use-press-guard.js"
+export type { ApprovalButtonProps } from "./ui/use-press-guard.js"
 export {
   ApprovalQueue,
   type ApprovalQueueClassNames,

@@ -178,7 +178,7 @@ export function Inbox() {
 
 ### 3. Your parts
 
-`components` replaces a part and keeps the rest. A part of `ApprovalCard` (`Header`, `Details`, `Deadline`, `Comment`, `Actions`, `Outcome`) receives the `request`, its `status` and `intent`, whether it `isDecidedByYou`, the `comment` with `setComment`, `canDecide` and `decide`, and the card's `labels` and `classNames`. `Actions` also receives `isReady`, which is false while a mouse or touch press is ignored. Show it with `aria-disabled={!canDecide || !isReady}`, not `disabled`, which drops keyboard focus and blocks keyboard presses, and those always count. `ConversationView` takes `Message`, for Markdown, and `Empty`, for before the first message. `ConversationView` shows a message that `Empty` could not send, and offers it again. Define a part outside your component, so that it is not a new one on each render.
+`components` replaces a part and keeps the rest. A part of `ApprovalCard` (`Header`, `Details`, `Deadline`, `Comment`, `Actions`, `Outcome`) receives the `request`, its text to draw in `display`, its `status` and `intent`, whether it `isDecidedByYou`, the `comment` with `setComment`, `canDecide` and `decide`, and the card's `labels` and `classNames`. `Actions` also receives `approveButtonProps` and `rejectButtonProps` to spread on its buttons, and `isReady`, which is false while a mouse or touch press is ignored. On a button without those props, show it with `aria-disabled={!canDecide || !isReady}`, not `disabled`, which drops keyboard focus and blocks keyboard presses, and those always count. `ConversationView` takes `Message`, for Markdown, and `Empty`, for before the first message. `ConversationView` shows a message that `Empty` could not send, and offers it again. Define a part outside your component, so that it is not a new one on each render.
 
 ```tsx
 import {
@@ -187,8 +187,9 @@ import {
   type ApprovalCardProps,
 } from "@linealabs/sdk-react/ui"
 
-function Amount({ request }: ApprovalCardPartProps) {
-  return <p className="amount">{request.display.details?.["Amount"]}</p>
+function Amount({ display }: ApprovalCardPartProps) {
+  const amount = display.details.find(({ key }) => key === "Amount")
+  return <p className="amount">{amount?.value}</p>
 }
 
 export function RefundCard({ request }: Pick<ApprovalCardProps, "request">) {
@@ -196,11 +197,27 @@ export function RefundCard({ request }: Pick<ApprovalCardProps, "request">) {
 }
 ```
 
-An agent's text can hold characters that show nothing or reverse what is around them, and so mislead the person who approves. In the `request` a part receives, the title, description and details have them written as codes such as `[U+202E]`, so draw it as it is. The `request` you pass to the card is unchanged: use that one for a value you compare or put in a link.
-
-Anywhere else you draw such text yourself, as in a list from `useApprovalRequests` or the `render` of `ApprovalRequestCard`, use `showHiddenCharacters` from the main entry:
+**Draw `display`, not `request`.** An agent's text can hold characters that show nothing or turn the text around them, and so mislead the person who approves. `display` has the `title`, `description` and `details` of the request with those written as codes, such as `[U+202E]`. Each of its `details` has a `label` and `value` to draw, and a `key`, which is the label as the agent sent it:
 
 ```tsx
+import type { ApprovalCardPartProps } from "@linealabs/sdk-react/ui"
+
+export function Rows({ display }: ApprovalCardPartProps) {
+  return display.details.map(({ key, label, value }) => (
+    <p key={key}>
+      {label}: <b>{value}</b>
+    </p>
+  ))
+}
+```
+
+`request` is the request as the API sent it, for what you compare, look up or put in a link.
+
+Anywhere else you draw a request's text yourself, as in a list from `useApprovalRequests` or the `render` of `ApprovalRequestCard` or `CopilotKitApprovalAction`, use `showHiddenCharacters` from the main entry, in a Client Component:
+
+```tsx
+"use client"
+
 import { showHiddenCharacters, useApprovalRequests } from "@linealabs/sdk-react"
 
 export function Titles() {
@@ -211,14 +228,15 @@ export function Titles() {
 }
 ```
 
+It writes control characters, characters that show nothing and those that set the direction of text as codes. It helps people read a request and proves nothing about it: lookalike letters stay, and so do joiners and variation selectors where a script or an emoji uses them, and a code that was typed out reads the same as one from a hidden character. The designed components use it for approval requests, the names of Conversations and why a run failed. Messages are shown as they were written, because ordinary Arabic and Hebrew text can hold direction marks; pass `Message` to change that.
+
+**Spread `approveButtonProps` and `rejectButtonProps`** on the buttons of your own `Actions`, as in the next section. Buttons that call `decide` themselves are guarded too while they are inside the card. In a dialog that `Actions` opens elsewhere on the page, only the second after the press that opened it is, so use the props there.
+
 ### 4. Only the hooks
 
 `useApprovalCard` is the state of the card with no markup: it keeps the comment, sends one answer at a time and remembers one that failed, for each request it is given. Its `status` is `pending`, `sending`, `failed`, `approved`, `rejected`, `timeout-decided` or `cancelled`; what a `timeout-decided` request came to is in `request.decision.outcome`. It needs no stylesheet.
 
-Two things keep your card as safe as the designed one:
-
-- **Draw `card.request`**, and not the request you passed. Its hidden characters are written as codes, as for a part of your own.
-- **Spread `card.pressGuardProps`** on the HTML element around your buttons. A mouse or touch press then counts only once they have been in the same place for a second, as in `ApprovalCard`. Show it with `isReady` and `aria-disabled`. Without these props every press counts at once, and one meant for what was there before can approve a request. They guard clicks, so answer in `onClick`. They are a `ref`, `onClickCapture` and `onPointerDownCapture`, so do not set those on that element yourself. Put nothing else in it that must work at once, such as a link.
+Draw `display`, as in a part of your own, and spread `approveButtonProps` and `rejectButtonProps` on your buttons:
 
 ```tsx
 import { useDecision, type ApprovalRequest } from "@linealabs/sdk-react"
@@ -232,20 +250,21 @@ export function Ticket({ request }: { request: ApprovalRequest }) {
   })
   return (
     <article>
-      <h2>{card.request.display.title}</h2>
+      <h2>{card.display.title}</h2>
       {card.status === "failed" ? <p role="alert">Not sent</p> : null}
-      <div {...card.pressGuardProps}>
-        <button
-          aria-disabled={!card.canDecide || !card.isReady}
-          onClick={() => void card.decide("approved")}
-        >
-          Approve
-        </button>
-      </div>
+      <button {...card.rejectButtonProps}>Reject</button>
+      <button {...card.approveButtonProps}>Approve</button>
     </article>
   )
 }
 ```
+
+The props answer when the button is pressed, and hold `aria-disabled` while a press does not count. A mouse or touch press counts once all the buttons with these props have been in the same place for a second, as in `ApprovalCard`. A button that comes, goes or changes places starts the second again.
+
+- Spread all of them on a `<button>`, or on a component that passes them all to one, `ref` included. Without the `ref` a mouse or touch press is ignored, and the console says why.
+- In a form, put `type="submit"` and `onClick={undefined}` after them on a `<button>` or an `<input>`, and call `decide` in `onSubmit`. The press is still guarded.
+- A dialog that confirms the answer gets them on its own button, wherever on the page it is.
+- The keyboard, and a screen reader's press, count at once, because they go by focus. So does `decide`, which is for a shortcut or code of yours: a button that calls it without these props has no guard.
 
 ## Live updates and decisions
 

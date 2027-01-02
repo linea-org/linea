@@ -5,12 +5,15 @@ import type {
   DecideApprovalRequest,
 } from "@linealabs/sdk/user"
 import { useCallback, useMemo, useRef, useState } from "react"
-import { showHiddenCharactersIn } from "../components/show-hidden-characters.js"
+import {
+  toDisplay,
+  type ApprovalDisplay,
+} from "../components/show-hidden-characters.js"
 import { isUnmountAbort } from "../hooks/use-decision.js"
 import { useUserScope } from "../hooks/use-user-scope.js"
 import type { ApprovalRequestsConnection } from "../index.js"
 import { limitComment } from "./limit-comment.js"
-import { usePressGuard, type PressGuardProps } from "./use-press-guard.js"
+import { usePressGuard, type ApprovalButtonProps } from "./use-press-guard.js"
 
 /** Where an approval card is, from `pending` to its outcome. What a `timeout-decided` request came to is in its `decision.outcome`. */
 export type ApprovalCardStatus =
@@ -32,8 +35,10 @@ export type ApprovalCardOptions = {
 
 /** What an approval card draws. `intent` is the answer being sent, sent or that failed to send. */
 export type ApprovalCardState = {
-  /** The request with the hidden characters in its `display` written as codes such as `[U+202E]`, so draw this one and not the one you passed. */
+  /** As the API sent it. Draw `display`, and use this for what you compare, look up or put in a link. */
   request: ApprovalRequest
+  /** The text to draw, with hidden characters as codes such as `[U+202E]`. */
+  display: ApprovalDisplay
   status: ApprovalCardStatus
   intent: DecideApprovalRequest["decision"] | undefined
   error: unknown
@@ -42,12 +47,18 @@ export type ApprovalCardState = {
   isDecidedByYou: boolean
   comment: string
   setComment: (comment: string) => void
+  /** Answers at once, for a shortcut or code of yours. Give buttons `approveButtonProps` or `rejectButtonProps` instead. */
   decide: (decision: DecideApprovalRequest["decision"]) => Promise<void>
-  /** False until the element with `pressGuardProps` has been in the same place for a second. Show it on your buttons with `aria-disabled`, not `disabled`. */
-  isReady: boolean
-  /** Spread it on the HTML element around your buttons, or a mouse or touch press meant for what was there before can answer. A press on them then counts only when `isReady`, and a keyboard press always. */
-  pressGuardProps: PressGuardProps
+  /** Spread it on your button. A mouse or touch press counts once your buttons have been in the same place for a second, and until then they look disabled. A keyboard press always counts. */
+  approveButtonProps: ApprovalButtonProps
+  rejectButtonProps: ApprovalButtonProps
 }
+
+/** The state without the buttons, for the designed components, which guard them where they draw them. */
+export type ApprovalAnswerState = Omit<
+  ApprovalCardState,
+  "display" | "approveButtonProps" | "rejectButtonProps"
+>
 
 type Answer = {
   comment: string
@@ -80,7 +91,7 @@ export function resolveStatus(
 /**
  * The state behind {@link ApprovalCard}, for a card with your own markup. It keeps the comment and remembers a failed answer, so the user can try again.
  * It keeps these for each request, so one card can show one request after another. A comment stops at the 2048 bytes the API accepts.
- * Draw the `request` it returns, whose text cannot hide or reverse anything, and put `pressGuardProps` around your buttons, so that a press meant for something else does not answer.
+ * Draw `display`, in which hidden characters show, and spread `approveButtonProps` and `rejectButtonProps` on your buttons, which then ignore a press meant for what was there before.
  *
  * @example
  * import { useDecision, type ApprovalRequest } from "@linealabs/sdk-react"
@@ -93,24 +104,42 @@ export function resolveStatus(
  *     onDecide: (input) => decide(request.id, input),
  *   })
  *   return (
- *     <div {...card.pressGuardProps}>
- *       <p>{card.request.display.title}</p>
- *       <button
- *         aria-disabled={!card.canDecide || !card.isReady}
- *         onClick={() => void card.decide("approved")}
- *       >
- *         {card.status === "failed" ? "Try again" : "Approve"}
- *       </button>
- *     </div>
+ *     <article>
+ *       <h2>{card.display.title}</h2>
+ *       {card.status === "failed" ? <p role="alert">Not sent</p> : null}
+ *       <button {...card.rejectButtonProps}>Reject</button>
+ *       <button {...card.approveButtonProps}>Approve</button>
+ *     </article>
  *   )
  * }
  */
-export function useApprovalCard({
+export function useApprovalCard(
+  options: ApprovalCardOptions
+): ApprovalCardState {
+  const card = useApprovalAnswer(options)
+  const { request, status, canDecide, decide } = card
+  const { approveButtonProps, rejectButtonProps } = usePressGuard({
+    requestId: request.id,
+    status,
+    isOpen: isOpenStatus(status),
+    canDecide,
+    decide,
+  })
+  const display = useMemo(() => toDisplay(request), [request])
+  return { ...card, display, approveButtonProps, rejectButtonProps }
+}
+
+/** True until there is an outcome. */
+export function isOpenStatus(status: ApprovalCardStatus): boolean {
+  return status === "pending" || status === "sending" || status === "failed"
+}
+
+export function useApprovalAnswer({
   request,
   onDecide,
   connection = "ready",
   onError,
-}: ApprovalCardOptions): ApprovalCardState {
+}: ApprovalCardOptions): ApprovalAnswerState {
   const scope = useUserScope()
   const [stored, setStored] = useState<{
     user: typeof scope.key
@@ -126,11 +155,6 @@ export function useApprovalCard({
   const answer = answers[id] ?? blank
   const sendingIds = useRef(new Set<string>())
   const status = resolveStatus(request, answer)
-  const { isReady, pressGuardProps } = usePressGuard(
-    id,
-    status,
-    status === "pending" || status === "sending" || status === "failed"
-  )
   const isConnected = connection === "ready"
   const canDecide = isConnected && (status === "pending" || status === "failed")
   const change = useCallback(
@@ -167,7 +191,7 @@ export function useApprovalCard({
     }
   }
   return {
-    request: useMemo(() => showHiddenCharactersIn(request), [request]),
+    request,
     status,
     intent: answer.intent,
     error: answer.error,
@@ -178,7 +202,5 @@ export function useApprovalCard({
     comment: answer.comment,
     setComment,
     decide,
-    isReady,
-    pressGuardProps,
   }
 }

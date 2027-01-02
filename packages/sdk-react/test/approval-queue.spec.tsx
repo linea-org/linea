@@ -37,6 +37,24 @@ describe("ApprovalQueue", () => {
     expect(screen.getAllByRole("button", { name: "Approve" })).toHaveLength(1)
   })
 
+  it("shows hidden characters as codes in a row, closed or open", async () => {
+    const display = {
+      title: "Pay \u202Eecila",
+      description: "To\u200Bday",
+      details: { To: "a\u2067b" },
+    }
+    serveApi({ requests: [{ ...approvalRequest("pending"), display }] })
+    renderWithLinea(await authenticatedClient(), <ApprovalQueue />)
+    const open = await screen.findByRole("button", {
+      name: /Pay \[U\+202E\]ecila/,
+    })
+    expect(screen.getByText("To[U+200B]day")).toBeTruthy()
+    expect(screen.getByText("a[U+2067]b")).toBeTruthy()
+    fireEvent.click(open)
+    expect(screen.queryByText("To[U+200B]day")).toBeNull()
+    expect(document.body.textContent).not.toMatch(/[\u202E\u200B\u2067]/)
+  })
+
   it("keeps a comment and a failed answer while closed, then moves the answered request and the focus", async () => {
     const api = serveApi({ requests: [approvalRequest("pending"), second] })
     renderWithLinea(await authenticatedClient(), <ApprovalQueue />)

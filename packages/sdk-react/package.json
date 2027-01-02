@@ -78,6 +78,7 @@
     "format": "prettier --write \"**/*.{ts,tsx}\"",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
+    "test:browser": "vitest run --config vitest.browser.config.ts",
     "test:pack": "node test/packed-react.mjs"
   },
   "peerDependencies": {
@@ -111,6 +112,7 @@
     "msw": "^3.0.13",
     "oxlint": "^1.99.0",
     "oxlint-tsgolint": "^7.1.2000",
+    "playwright": "^1.66.1",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "tsup": "^9.0.0",

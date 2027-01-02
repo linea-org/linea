@@ -105,12 +105,11 @@
     width: 1rem;
     height: 1rem;
   }
-  /* Keeps the text below inside whatever scrolls around it. Otherwise it stays where it was on the page, and makes the page longer. */
-  .linea-visually-hidden-box {
-    position: relative;
-  }
+  /* Fixed to a corner, because text that keeps its place in a scrolling container can make the page around it longer. */
   .linea-visually-hidden {
-    position: absolute;
+    position: fixed;
+    top: 0;
+    left: 0;
     overflow: hidden;
     width: 1px;
     height: 1px;
@@ -520,9 +519,14 @@
       max(1.5rem, calc(50% - 20rem));
   }
   .linea-dock-approval {
+    position: relative;
     display: flex;
     flex-direction: column;
     min-height: 0;
+  }
+  /* It takes the focus, so it stays next to its card. */
+  .linea-dock-approval > .linea-visually-hidden {
+    position: absolute;
   }
   /* Room for the comment and the buttons, and some of the request. */
   .linea-dock-approval:has(.linea-approval-actions) {

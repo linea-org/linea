@@ -1,14 +1,18 @@
 "use client"
 
-import {
-  useCallback,
-  useEffect,
-  useRef,
-  useState,
-  type MouseEvent,
-  type RefObject,
-} from "react"
+import type { DecideApprovalRequest } from "@linealabs/sdk/user"
+import { useEffect, useState, type MouseEvent } from "react"
 import { useIsomorphicLayoutEffect } from "./use-isomorphic-layout-effect.js"
+
+type Decision = DecideApprovalRequest["decision"]
+
+/** Everything a button needs to give one answer. Spread it on a `<button>`, or on a component of yours that passes all of it, `ref` included, to one. */
+export type ApprovalButtonProps = {
+  ref: (element: HTMLElement | null) => void
+  type: "button"
+  "aria-disabled": boolean
+  onClick: (event?: MouseEvent) => void
+}
 
 // Longer than a double click, and time to see what is there now.
 const settleMs = 1_000
@@ -18,19 +22,31 @@ const slackPx = 8
 const scrollKeys = new Set(
   "ArrowUp ArrowDown ArrowLeft ArrowRight PageUp PageDown Home End".split(" ")
 ).add(" ")
+const pressInputs =
+  'input:is([type="submit"], [type="button"], [type="reset"], [type="image"])'
+const controls = `button, summary, a[href], [role="button"], ${pressInputs}`
+const fields = `input:not(${pressInputs}), textarea, select`
 
-/** Where the buttons are on the screen, and how far everything around them is scrolled. */
-type Spot = { x: number; right: number; y: number; left: number; top: number }
+/** Where something is on the screen, and how far everything around it is scrolled. */
+type Spot = {
+  left: number
+  right: number
+  top: number
+  bottom: number
+  scrolledX: number
+  scrolledY: number
+}
+type Spots = ReadonlyMap<Element, Spot>
 
-function spotOf(element: HTMLElement): Spot {
-  const { left: x, right, bottom: y } = element.getBoundingClientRect()
-  let left = 0
-  let top = 0
+function spotOf(element: Element): Spot {
+  const { left, right, top, bottom } = element.getBoundingClientRect()
+  let scrolledX = 0
+  let scrolledY = 0
   for (let box = element.parentElement; box; box = box.parentElement) {
-    left += box.scrollLeft
-    top += box.scrollTop
+    scrolledX += box.scrollLeft
+    scrolledY += box.scrollTop
   }
-  return { x, right, y, left, top }
+  return { left, right, top, bottom, scrolledX, scrolledY }
 }
 
 function isNear(a: number, b: number): boolean {
@@ -38,19 +54,51 @@ function isNear(a: number, b: number): boolean {
 }
 
 function isSameOnScreen(a: Spot, b: Spot): boolean {
-  return isNear(a.x, b.x) && isNear(a.right, b.right) && isNear(a.y, b.y)
+  return (
+    isNear(a.left, b.left) &&
+    isNear(a.right, b.right) &&
+    isNear(a.top, b.top) &&
+    isNear(a.bottom, b.bottom)
+  )
+}
+
+function onPage(spot: Spot): Spot {
+  return {
+    ...spot,
+    left: spot.left + spot.scrolledX,
+    right: spot.right + spot.scrolledX,
+    top: spot.top + spot.scrolledY,
+    bottom: spot.bottom + spot.scrolledY,
+  }
 }
 
 function isSameOnPage(a: Spot, b: Spot): boolean {
+  return isSameOnScreen(onPage(a), onPage(b))
+}
+
+function areSame(
+  before: Spots,
+  after: Spots,
+  isSame: (a: Spot, b: Spot) => boolean
+): boolean {
   return (
-    isNear(a.x + a.left, b.x + b.left) &&
-    isNear(a.right + a.left, b.right + b.left) &&
-    isNear(a.y + a.top, b.y + b.top)
+    before.size === after.size &&
+    [...after].every(([element, spot]) => {
+      const last = before.get(element)
+      return last !== undefined && isSame(last, spot)
+    })
+  )
+}
+
+function overlaps(a: Spot, b: Spot): boolean {
+  return (
+    Math.min(a.right, b.right) - Math.max(a.left, b.left) > slackPx &&
+    Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > slackPx
   )
 }
 
 function isOver(
-  element: HTMLElement,
+  element: Element,
   { clientX, clientY }: { clientX: number; clientY: number }
 ): boolean {
   const { left, right, top, bottom } = element.getBoundingClientRect()
@@ -59,135 +107,208 @@ function isOver(
   )
 }
 
-/** When the user last scrolled, so that a page that scrolls by itself can be told apart. */
-function useUserScroll(isWatching: boolean): RefObject<number> {
-  const scrolledAt = useRef(-Infinity)
-  useEffect(() => {
-    if (!isWatching) return
-    const note = () => {
-      scrolledAt.current = performance.now()
-    }
-    const onKeyDown = ({ key }: KeyboardEvent) => {
-      if (scrollKeys.has(key)) note()
-    }
-    // It goes on by itself after a flick.
-    const onScroll = () => {
-      if (performance.now() - scrolledAt.current < checkMs) note()
-    }
-    const options = { capture: true, passive: true }
-    document.addEventListener("wheel", note, options)
-    document.addEventListener("touchmove", note, options)
-    document.addEventListener("keydown", onKeyDown, options)
-    document.addEventListener("scroll", onScroll, options)
-    return () => {
-      document.removeEventListener("wheel", note, options)
-      document.removeEventListener("touchmove", note, options)
-      document.removeEventListener("keydown", onKeyDown, options)
-      document.removeEventListener("scroll", onScroll, options)
-    }
-  }, [isWatching])
-  return scrolledAt
-}
+/** Watches the buttons of one card. `buttons` are those with {@link ApprovalButtonProps}; `area` is what the designed card has around a part of your own, whose buttons it looks for itself. */
+function createPressGuard(showReady: (isReady: boolean) => void) {
+  const buttons = new Map<HTMLElement, Decision>()
+  let area: HTMLElement | null = null
+  let spots: Spots = new Map()
+  let stillSince = 0
+  // When the user last scrolled, so that a page that scrolls by itself can be told apart.
+  let scrolledAt = -Infinity
+  let pressedInAreaAt = -Infinity
+  let pressed: { event: Event; stillSince: number } | undefined
 
-/** Spread it on the element around the buttons that answer a request. */
-export type PressGuardProps = {
-  ref: (element: HTMLElement | null) => void
-  onClickCapture: (event: MouseEvent) => void
-  onPointerDownCapture: (event: MouseEvent) => void
+  function watched(): Element[] {
+    for (const button of buttons.keys()) {
+      if (!button.isConnected) buttons.delete(button)
+    }
+    const found = area ? [area, ...area.querySelectorAll(controls)] : []
+    return [...buttons.keys(), ...found]
+  }
+  function measure(): Spots {
+    return new Map(
+      watched().map((element) => {
+        const spot = spotOf(element)
+        // A card may grow above its buttons.
+        return [
+          element,
+          element === area ? { ...spot, top: spot.bottom } : spot,
+        ]
+      })
+    )
+  }
+  function restart() {
+    spots = measure()
+    stillSince = performance.now()
+    showReady(false)
+  }
+  function check(): boolean {
+    const now = performance.now()
+    const next = measure()
+    const isUserScroll =
+      now - scrolledAt < 2 * checkMs && areSame(spots, next, isSameOnPage)
+    if (isUserScroll) spots = next
+    else if (!areSame(spots, next, isSameOnScreen)) {
+      spots = next
+      stillSince = now
+    }
+    const isReady = spots.size > 0 && now - stillSince >= settleMs
+    showReady(isReady)
+    return isReady
+  }
+  // The press was on the card itself, so it does not count as one on something that covers it.
+  function notePress(event: Event) {
+    if (pressed?.event === event) stillSince = pressed.stillSince
+  }
+  function ignore(event: Event) {
+    stillSince = performance.now()
+    event.preventDefault()
+    event.stopImmediatePropagation()
+  }
+  // On the button itself, so that it also holds for an `onClick` or a form of your own.
+  function guardButton(event: globalThis.MouseEvent) {
+    notePress(event)
+    if (event.detail !== 0 && !check()) ignore(event)
+  }
+  function addButton(element: HTMLElement | null, decision: Decision) {
+    // React does not say which one has gone, and `watched` finds out.
+    if (!element) return
+    buttons.set(element, decision)
+    element.addEventListener("pointerdown", notePress, true)
+    element.addEventListener("click", guardButton, true)
+    restart()
+  }
+
+  return {
+    restart,
+    /** After the card changed its own size, as when an answer fails: still the one the user was on, unless a button is now where another was. */
+    keep() {
+      const next = measure()
+      const isSwapped = [...next].some(
+        ([element, spot]) =>
+          element !== area &&
+          [...spots].some(
+            ([other, last]) =>
+              other !== element && other !== area && overlaps(spot, last)
+          )
+      )
+      if (isSwapped) restart()
+      else spots = next
+    },
+    watch() {
+      const noteScroll = () => {
+        scrolledAt = performance.now()
+      }
+      const onKeyDown = ({ key }: KeyboardEvent) => {
+        if (scrollKeys.has(key)) noteScroll()
+      }
+      // It goes on by itself after a flick.
+      const onScroll = () => {
+        if (performance.now() - scrolledAt < checkMs) noteScroll()
+      }
+      // Takes every press at this place for one on something else, until `notePress` finds that it was on the card.
+      const onPress = (event: PointerEvent | globalThis.MouseEvent) => {
+        const isKeyboard = event.type === "click" && event.detail === 0
+        if (isKeyboard || !watched().some((one) => isOver(one, event))) return
+        pressed = { event, stillSince }
+        stillSince = performance.now()
+      }
+      const stop = new AbortController()
+      const options = { capture: true, passive: true, signal: stop.signal }
+      document.addEventListener("wheel", noteScroll, options)
+      document.addEventListener("touchmove", noteScroll, options)
+      document.addEventListener("keydown", onKeyDown, options)
+      document.addEventListener("scroll", onScroll, options)
+      // On the window, to come before React, which listens on the document when it renders the whole page.
+      window.addEventListener("pointerdown", onPress, options)
+      window.addEventListener("click", onPress, options)
+      const timer = setInterval(check, checkMs)
+      return () => {
+        stop.abort()
+        clearInterval(timer)
+      }
+    },
+    /** For a press that did not come as a click on the button, as from a component that left out the `ref`. */
+    allows(decision: Decision): boolean {
+      watched()
+      if ([...buttons.values()].includes(decision)) return check()
+      console.error(
+        `Linea: a press on your "${decision}" button was ignored, because the button did not get the \`ref\` of its props. Pass all of them to one HTML element.`
+      )
+      return false
+    },
+    refs: {
+      approved: (element: HTMLElement | null) => addButton(element, "approved"),
+      rejected: (element: HTMLElement | null) => addButton(element, "rejected"),
+    },
+    setArea: (element: HTMLElement | null) => {
+      area = element
+      if (element) restart()
+    },
+    notePressInArea: ({ nativeEvent }: MouseEvent) => notePress(nativeEvent),
+    guardArea: (event: MouseEvent) => {
+      const { nativeEvent, target } = event
+      notePress(nativeEvent)
+      if (!(target instanceof Element) || target.closest(fields)) return
+      // `guardButton` sees to these.
+      if ([...buttons.keys()].some((button) => button.contains(target))) return
+      const now = performance.now()
+      const isInArea = area?.contains(target) === true
+      const isKeyboard = event.detail === 0
+      // A dialog that a part of your own opens elsewhere on the page. Its buttons are not watched, but the press that opened it is known.
+      const isAllowed =
+        isKeyboard || (isInArea ? check() : now - pressedInAreaAt >= settleMs)
+      if (isInArea || !isAllowed) pressedInAreaAt = now
+      if (isAllowed) return
+      ignore(nativeEvent)
+      event.stopPropagation()
+    },
+  }
 }
 
 /**
- * A mouse or touch press counts once this request's buttons have been in the same place on the screen for a second, so it cannot be one meant for what was there before.
+ * A mouse or touch press counts once this request's buttons have all been in the same place on the screen for a second, so it cannot be one meant for what was there before.
  * `isReady` is false until then, for the buttons to show. An ignored press starts the second again, so pressing quickly does not get through.
- * A press on something that covers the buttons starts it again too, so the second click of a double click on an overlay does not get through.
+ * A button that comes, goes or changes places starts it again, and so does a press on something that covers one, as the second click of a double click on an overlay would be.
  * It measures on a timer as well as on a press, because a card can move without rendering. Scrolling by the user does not count as moving.
  * Keyboard and assistive technology presses without a pointer go by focus, and always count.
- * It does nothing until `pressGuardProps` are on an element, and starts the second again when they move to another.
  */
-export function usePressGuard(
-  requestId: string,
-  status: string,
+export function usePressGuard({
+  requestId,
+  status,
+  isOpen,
+  canDecide,
+  decide,
+}: {
+  requestId: string
+  status: string
   isOpen: boolean
-): { isReady: boolean; pressGuardProps: PressGuardProps } {
-  const [area, setArea] = useState<HTMLElement | null>(null)
-  const isWatching = isOpen && area !== null
+  canDecide: boolean
+  decide: (decision: Decision) => Promise<void>
+}) {
   const [isReady, setIsReady] = useState(false)
-  const still = useRef<{ spot: Spot | undefined; since: number }>({
-    spot: undefined,
-    since: 0,
+  const [guard] = useState(() => createPressGuard(setIsReady))
+  useIsomorphicLayoutEffect(() => guard.restart(), [guard, requestId])
+  useIsomorphicLayoutEffect(() => guard.keep(), [guard, status])
+  useEffect(() => (isOpen ? guard.watch() : undefined), [guard, isOpen])
+
+  const buttonProps = (decision: Decision): ApprovalButtonProps => ({
+    ref: guard.refs[decision],
+    type: "button",
+    "aria-disabled": !canDecide || !isReady,
+    onClick: (event) => {
+      if (event?.detail === 0 || guard.allows(decision)) void decide(decision)
+    },
   })
-  const scrolledAt = useUserScroll(isWatching)
-  const pressed = useRef<{ event: Event; since: number }>(undefined)
-
-  const check = useCallback(() => {
-    if (!area) return false
-    const now = performance.now()
-    const spot = spotOf(area)
-    const { spot: last = spot, since } = still.current
-    const isUserScroll =
-      now - scrolledAt.current < 2 * checkMs && isSameOnPage(last, spot)
-    if (isUserScroll) still.current = { spot, since }
-    else if (!isSameOnScreen(last, spot)) still.current = { spot, since: now }
-    const next = now - still.current.since >= settleMs
-    setIsReady(next)
-    return next
-  }, [area, scrolledAt])
-
-  useIsomorphicLayoutEffect(() => {
-    still.current = {
-      spot: area ? spotOf(area) : undefined,
-      since: performance.now(),
-    }
-    setIsReady(false)
-  }, [area, requestId])
-  useIsomorphicLayoutEffect(() => {
-    // A card that changes its own size, as when an answer fails, is still the one the user was on.
-    if (area) still.current.spot = spotOf(area)
-  }, [area, status])
-  useEffect(() => {
-    if (!isWatching) return
-    const timer = setInterval(check, checkMs)
-    return () => clearInterval(timer)
-  }, [isWatching, check])
-
-  useEffect(() => {
-    if (!isWatching) return
-    // Takes every press at this place for one on something else, until `notePress` finds that it was on the card.
-    const onPress = (event: PointerEvent | globalThis.MouseEvent) => {
-      const isKeyboard = event.type === "click" && event.detail === 0
-      if (isKeyboard || !isOver(area, event)) return
-      pressed.current = { event, since: still.current.since }
-      still.current.since = performance.now()
-    }
-    // On the window, to come before React, which listens on the document when it renders the whole page.
-    window.addEventListener("pointerdown", onPress, true)
-    window.addEventListener("click", onPress, true)
-    return () => {
-      window.removeEventListener("pointerdown", onPress, true)
-      window.removeEventListener("click", onPress, true)
-    }
-  }, [area, isWatching])
-
-  function notePress({ nativeEvent }: MouseEvent) {
-    if (pressed.current?.event === nativeEvent)
-      still.current.since = pressed.current.since
-  }
-  function guardPress(event: MouseEvent) {
-    notePress(event)
-    const isField =
-      event.target instanceof Element &&
-      event.target.closest("input, textarea, select") !== null
-    if (!isOpen || isField || event.detail === 0 || check()) return
-    still.current.since = performance.now()
-    event.preventDefault()
-    event.stopPropagation()
-  }
   return {
     isReady,
-    pressGuardProps: {
-      ref: setArea,
-      onClickCapture: guardPress,
-      onPointerDownCapture: notePress,
+    approveButtonProps: buttonProps("approved"),
+    rejectButtonProps: buttonProps("rejected"),
+    /** For the element around a part of your own. */
+    areaProps: {
+      ref: guard.setArea,
+      onClickCapture: isOpen ? guard.guardArea : undefined,
+      onPointerDownCapture: guard.notePressInArea,
     },
   }
 }

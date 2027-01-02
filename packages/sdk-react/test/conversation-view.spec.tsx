@@ -88,6 +88,26 @@ function Switcher({
 }
 
 describe("ConversationView", () => {
+  it("shows hidden characters in its name as codes, and a message as it was written", async () => {
+    serveApi({ messages: [{ ...message, content: "a\u200Fb" }] })
+    server.use(
+      http.get(`${apiBaseUrl}/v1/user/conversations/${conversationId}`, () =>
+        HttpResponse.json({ ...conversation, title: "Pay \u202Eecila" })
+      )
+    )
+    renderWithLinea(
+      await authenticatedClient(),
+      <ConversationView conversationId={conversationId} />
+    )
+    expect(await screen.findByText("a\u200Fb")).toBeTruthy()
+    for (const element of document.querySelectorAll("[aria-label]")) {
+      expect(element.getAttribute("aria-label")).not.toContain("\u202E")
+    }
+    expect(
+      screen.getByRole("region", { name: "Pay [U+202E]ecila" })
+    ).toBeTruthy()
+  })
+
   it("holds the approval on the message box, then leaves its outcome with the message and gives the box focus", async () => {
     const api = serveApi({ messages: [question], execution })
     renderWithLinea(

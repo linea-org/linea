@@ -372,6 +372,9 @@ function View({
   )
   const { isCurrent } = useUserScope()
   const text = { ...defaultLabels, ...labels }
+  const name = conversation?.title
+    ? showHiddenCharacters(conversation.title)
+    : text.conversation
   const [yours, setYours] = useState<ReadonlySet<string>>(new Set())
   // Not the hook's, which ends before `sendError` is set.
   const [isSending, setIsSending] = useState(false)
@@ -533,14 +536,14 @@ function View({
   return (
     <section
       className={className("linea linea-conversation", classNames.root)}
-      aria-label={conversation?.title ?? text.conversation}
+      aria-label={name}
     >
       {loaded ? (
         <div
           ref={turns}
           className={className("linea-conversation-turns", classNames.turns)}
           role="log"
-          aria-label={conversation.title ?? text.conversation}
+          aria-label={name}
           tabIndex={0}
           onScroll={({ currentTarget: box }) => {
             isAtEnd.current =
@@ -600,23 +603,21 @@ function View({
       >
         {docked ? (
           <div key={docked.id} className="linea-dock-approval">
-            <div className="linea-visually-hidden-box">
-              <div
-                className={
-                  pending.length > 1 || (hasEnded && pending.length > 0)
-                    ? "linea-dock-count"
-                    : "linea-visually-hidden"
-                }
-              >
-                <h2 ref={dockHeading} tabIndex={-1}>
-                  <output>{text.pending(pending.length)}</output>
-                </h2>
-                {hasEnded && pending.length > 0 ? (
-                  <button type="button" onClick={showNext}>
-                    {text.showNext}
-                  </button>
-                ) : null}
-              </div>
+            <div
+              className={
+                pending.length > 1 || (hasEnded && pending.length > 0)
+                  ? "linea-dock-count"
+                  : "linea-visually-hidden"
+              }
+            >
+              <h2 ref={dockHeading} tabIndex={-1}>
+                <output>{text.pending(pending.length)}</output>
+              </h2>
+              {hasEnded && pending.length > 0 ? (
+                <button type="button" onClick={showNext}>
+                  {text.showNext}
+                </button>
+              ) : null}
             </div>
             <ApprovalCard
               {...approval}

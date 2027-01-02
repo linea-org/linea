@@ -38,7 +38,10 @@ const misleading = {
 const readable = {
   title: "Pay [U+202E]ecila",
   description: "To[U+200B]day",
-  details: { "T[U+200B]o": "a[U+200B]b", "T[U+200B]o (2)": "c" },
+  details: [
+    { key: "T\u200Bo", label: "T[U+200B]o", value: "a[U+200B]b" },
+    { key: "T[U+200B]o", label: "T[U+200B]o (2)", value: "c" },
+  ],
 }
 
 // An answer that stays on its way until the test settles it.
@@ -273,20 +276,24 @@ describe("ApprovalCard", () => {
     expect(text).toContain("200B")
   })
 
-  it("gives your own parts text with the hidden characters as codes", () => {
-    const Own = ({ request }: ApprovalCardPartProps) => (
-      <p>{JSON.stringify(request.display)}</p>
+  it("gives your own parts readable text, and the request as it was sent", () => {
+    const Own = ({ request, display }: ApprovalCardPartProps) => (
+      <p data-testid="own">
+        {JSON.stringify({ isSame: request === misleading, display })}
+      </p>
     )
     mountCard({
       request: misleading,
       components: { Header: Own, Details: Own, Deadline: Own, Actions: Own },
     })
-    const drawn = screen.getAllByText(/^\{/)
+    const drawn = screen.getAllByTestId("own")
     expect(drawn).toHaveLength(4)
     for (const { textContent } of drawn) {
-      expect(JSON.parse(textContent)).toEqual(readable)
+      expect(JSON.parse(textContent)).toEqual({
+        isSame: true,
+        display: readable,
+      })
     }
-    expect(misleading.display.title).toBe("Pay \u202Eecila")
   })
 
   it("adds your class names to its own, and takes your words", () => {
@@ -327,8 +334,13 @@ function fixPlace() {
   beforeEach(() => {
     top = 500
     vi.useFakeTimers()
+    // Two buttons side by side at the bottom.
     vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(
-      () => new DOMRect(0, top, 300, 88)
+      function (this: HTMLElement) {
+        if (this.tagName !== "BUTTON") return new DOMRect(0, top, 300, 88)
+        const isFirst = this.textContent.startsWith("Reject")
+        return new DOMRect(isFirst ? 0 : 150, top + 44, 150, 44)
+      }
     )
   })
   afterEach(() => {
@@ -501,40 +513,37 @@ describe("useApprovalCard", () => {
     expect(screen.getByText("a and b")).toBeTruthy()
   })
 
-  it("returns text with the hidden characters as codes, and the same object until the request changes", () => {
-    const shown: ApprovalCardState["request"][] = []
+  it("returns the request as it was sent, and readable text that stays the same object", () => {
+    const shown: ApprovalCardState[] = []
     function Own() {
       const card = useApprovalCard({
         request: misleading,
         onDecide: () => Promise.resolve(),
       })
-      shown.push(card.request)
+      shown.push(card)
       return <button onClick={() => card.setComment("a")}>Comment</button>
     }
     render(<Own />)
     fireEvent.click(button("Comment"))
-    expect(shown[0]).toEqual({ ...misleading, display: readable })
-    expect(new Set(shown).size).toBe(1)
+    expect(shown[0]?.request).toBe(misleading)
+    expect(shown[0]?.display).toEqual(readable)
+    expect(new Set(shown.map(({ display }) => display)).size).toBe(1)
   })
 })
 
 describe("a press on buttons of your own", () => {
   fixPlace()
 
-  function mount({ isGuarded = true } = {}) {
+  function mount() {
     const onDecide = vi.fn(() => Promise.resolve())
     function Own({ isOpen = true, request = waiting }) {
       const card = useApprovalCard({ request, onDecide })
       if (!isOpen) return null
       return (
-        <div {...(isGuarded ? card.pressGuardProps : undefined)}>
-          <button
-            aria-disabled={!card.canDecide || !card.isReady}
-            onClick={() => void card.decide("approved")}
-          >
-            Approve
-          </button>
-        </div>
+        <>
+          <button onClick={() => void card.decide("approved")}>Shortcut</button>
+          <button {...card.approveButtonProps}>Approve</button>
+        </>
       )
     }
     const view = render(<Own />)
@@ -582,9 +591,9 @@ describe("a press on buttons of your own", () => {
     expect(onDecide).not.toHaveBeenCalled()
   })
 
-  it("counts at once without the guard, as before", async () => {
-    const { onDecide } = mount({ isGuarded: false })
-    await act(async () => press(button("Approve")))
+  it("counts at once when your own code calls decide, as before", async () => {
+    const { onDecide } = mount()
+    await act(async () => press(button("Shortcut")))
     expect(onDecide).toHaveBeenCalledOnce()
   })
 })
