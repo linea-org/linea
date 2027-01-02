@@ -140,10 +140,12 @@ describe("in a browser", () => {
 
   async function open(
     scene: string,
-    reducedMotion: "reduce" | "no-preference" = "no-preference"
+    reducedMotion: "reduce" | "no-preference" = "no-preference",
+    problems: string[] = []
   ): Promise<Page> {
     const context = await browser.newContext({ viewport, reducedMotion })
     const page = await context.newPage()
+    page.on("console", (entry) => problems.push(entry.text()))
     await page.route("**/*", answer)
     await page.goto(origin)
     await page.evaluate(
@@ -261,10 +263,20 @@ describe("in a browser", () => {
     await expect.poll(() => sent(page)).toEqual(["approved"])
   })
 
-  it("ignores every press, and says why, when the button did not get the ref", async () => {
-    const page = await open("NoRef")
+  it("still guards a submit button that did not get the attribute, and says so", async () => {
     const problems: string[] = []
-    page.on("console", (entry) => problems.push(entry.text()))
+    const page = await open("SubmitWithoutMark", "no-preference", problems)
+    await press(page, "#approve")
+    expect(await sent(page)).toEqual([])
+    expect(problems.join()).toContain("did not get the `data-linea-answer`")
+    await untilReady(page)
+    await press(page, "#approve")
+    await expect.poll(() => sent(page)).toEqual(["approved"])
+  })
+
+  it("ignores every press, and says why, when the button did not get the ref", async () => {
+    const problems: string[] = []
+    const page = await open("NoRef", "no-preference", problems)
     await page.locator("#approve").waitFor()
     await page.waitForTimeout(1_400)
     expect(await isHeldBack(page)).toBe("true")

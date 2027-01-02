@@ -261,10 +261,11 @@ export function Ticket({ request }: { request: ApprovalRequest }) {
 
 The props answer when the button is pressed, and hold `aria-disabled` while a press does not count. A mouse or touch press counts once all the buttons with these props have been in the same place for a second, as in `ApprovalCard`. A button that comes, goes, shows, hides or changes places starts the second again.
 
-- Spread all of them on a `<button>`, or on a component that passes them all to one, `ref` included. If the `ref` or `data-linea-answer` does not get there, a mouse or touch press is ignored, and the console says why.
-- In a form, put `type="submit"` and `onClick={undefined}` after them on a `<button>` or an `<input>`, and call `decide` in `onSubmit`. The press is still guarded.
+- Spread all of them on a `<button>`, or on a component that passes them all to one, `ref` included. Without the `ref`, a mouse or touch press is ignored. Without `data-linea-answer`, the button is guarded, but a button of yours that later takes its place can be too. The console tells you about both.
+- In a form, put `type="submit"` and `onClick={undefined}` after them on a `<button>` or an `<input>`, and call `decide` in `onSubmit`. The press is still guarded, but only if the element gets the `ref`: a form that submits without it answers at once, and nothing says so.
 - A dialog that confirms the answer gets them on its own button, wherever on the page it is.
 - The keyboard, and a screen reader's press, count at once, because they go by focus. So does `decide`, which is for a shortcut or code of yours: a button that calls it without these props has no guard.
+- Put the button on the page when it can be pressed. One that is fully transparent counts as in place, and a cover that goes away by itself, such as a loading layer, does not start the second again.
 - Do not give the button a `<label>`. In Safari, a press on the label looks like one from the keyboard and counts at once.
 
 ## Live updates and decisions

@@ -140,6 +140,27 @@ const Submit: Scene = ({ request }) => {
   )
 }
 
+const SubmitWithoutMark: Scene = ({ request }) => {
+  const card = useCard(request)
+  const { "data-linea-answer": _mark, ...props } = card.approveButtonProps
+  return (
+    <form
+      onSubmit={(event) => {
+        event.preventDefault()
+        void card.decide("approved")
+      }}
+    >
+      <button
+        {...props}
+        type="submit"
+        onClick={undefined}
+        style={size}
+        id="approve"
+      />
+    </form>
+  )
+}
+
 function SubmitActions({ decide, isReady }: ApprovalCardActionsProps) {
   return (
     <form
@@ -324,6 +345,7 @@ const scenes: Record<string, Scene> = {
   SwapAnswers,
   LateSibling,
   Submit,
+  SubmitWithoutMark,
   Confirm,
   NoRef,
   Invisible: shownBy({ visibility: "hidden" }),

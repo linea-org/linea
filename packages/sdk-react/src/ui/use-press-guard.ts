@@ -206,6 +206,13 @@ function createPressGuard(showReady: (isReady: boolean) => void) {
   function addButton(element: HTMLElement | null, decision: Decision) {
     // React does not say which one has gone, and `watched` finds out.
     if (!element) return
+    // A component dropped it, so nothing can tell when the element becomes another button. Guard it for good, which is the safe side.
+    if (!("lineaAnswer" in element.dataset)) {
+      element.dataset["lineaAnswer"] = decision
+      console.error(
+        `Linea: your "${decision}" button did not get the \`data-linea-answer\` of its props. It is guarded, but so will be any other button that React puts in its place. Pass all of the props to one HTML element.`
+      )
+    }
     buttons.set(element, decision)
     element.addEventListener("pointerdown", notePress, true)
     element.addEventListener("click", guardButton, true)
