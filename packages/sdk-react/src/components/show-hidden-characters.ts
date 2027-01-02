@@ -66,7 +66,9 @@ function showHiddenCharactersInDetails(
     const text = showHiddenCharacters(label)
     // A label can spell out the code of another's hidden character. Neither may take the other's place.
     let unique = text
-    for (let count = 2; shown.has(unique); count += 1) {
+    let count = 1
+    while (shown.has(unique)) {
+      count += 1
       unique = `${text} (${count})`
     }
     shown.set(unique, showHiddenCharacters(value))
