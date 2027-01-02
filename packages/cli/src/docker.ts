@@ -9,6 +9,8 @@ export type DockerOptions = {
   env?: NodeJS.ProcessEnv
   /** `show` streams to the terminal, `capture` returns stdout, `hide` discards everything. */
   output?: "show" | "capture" | "hide"
+  /** Standard input, with `capture` only. A secret belongs here: `docker events` and `ps` show arguments. */
+  input?: string
 }
 
 export type Docker = (
@@ -18,15 +20,19 @@ export type Docker = (
 
 const STDIO: Record<NonNullable<DockerOptions["output"]>, StdioOptions> = {
   show: "inherit",
-  capture: ["ignore", "pipe", "inherit"],
+  capture: ["pipe", "pipe", "inherit"],
   hide: "ignore",
 }
 
-export const systemDocker: Docker = (args, { env, output = "show" } = {}) => {
+export const systemDocker: Docker = (
+  args,
+  { env, output = "show", input } = {}
+) => {
   const options: SpawnSyncOptionsWithStringEncoding = {
     env,
     encoding: "utf8",
     stdio: STDIO[output],
+    input,
   }
   const result = spawnSync("docker", args, options) // NOSONAR: the user's own docker, from their PATH
   return { status: result.status ?? 1, stdout: result.stdout ?? "" }

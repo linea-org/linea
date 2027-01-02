@@ -77,7 +77,13 @@ export function readState(home: string): State | undefined {
   } catch {
     parsed = undefined
   }
-  if (isState(parsed)) return parsed
+  if (isState(parsed)) {
+    const { seeded } = parsed
+    // A damaged key can be replaced, unlike the secrets.
+    return seeded && !/^lin_[\w-]+$/.test(seeded.apiKey)
+      ? { ...parsed, seeded: undefined }
+      : parsed
+  }
   throw new CliError(
     `${path} is damaged. Restore it, stop the stack with "linea dev stop --platform <path>", or delete the local data with "linea dev reset --platform <path>".`
   )

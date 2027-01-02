@@ -7,7 +7,7 @@ export type Context = {
   cwd: string
   fetch: typeof fetch
   docker: Docker
-  portInUse: (port: number) => Promise<boolean>
+  listening: (port: number, host: string) => Promise<boolean>
   /** Undefined without a terminal to ask on. */
   confirm: ((question: string) => Promise<boolean>) | undefined
   sleep: (ms: number, signal?: AbortSignal) => Promise<void>

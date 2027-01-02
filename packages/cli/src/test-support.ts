@@ -25,7 +25,7 @@ export function testContext(overrides: Partial<Context> = {}) {
     cwd: "/",
     fetch: () => Promise.reject(new TypeError("no API in this test")),
     docker: () => ({ status: 0, stdout: "" }),
-    portInUse: () => Promise.resolve(false),
+    listening: () => Promise.resolve(false),
     confirm: undefined,
     sleep: () => Promise.resolve(),
     interrupt: () => new AbortController().signal,
