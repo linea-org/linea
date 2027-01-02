@@ -37,7 +37,7 @@ describe("ApprovalQueue", () => {
     expect(screen.getAllByRole("button", { name: "Approve" })).toHaveLength(1)
   })
 
-  it("shows hidden characters as codes in a row, closed or open", async () => {
+  it("shows hidden characters as codes in a row, closed, open or answered", async () => {
     const display = {
       title: "Pay \u202Eecila",
       description: "To\u200Bday",
@@ -52,6 +52,10 @@ describe("ApprovalQueue", () => {
     expect(screen.getByText("a[U+2067]b")).toBeTruthy()
     fireEvent.click(open)
     expect(screen.queryByText("To[U+200B]day")).toBeNull()
+    fireEvent.click(open)
+    fireEvent.click(screen.getByRole("button", { name: "Approve" }))
+    await screen.findByRole("heading", { name: "Answered" })
+    await screen.findByText("Pay [U+202E]ecila: Approved by you")
     expect(document.body.textContent).not.toMatch(/[\u202E\u200B\u2067]/)
   })
 

@@ -11,6 +11,8 @@ export type ApprovalButtonProps = {
   ref: (element: HTMLElement | null) => void
   type: "button"
   "aria-disabled": boolean
+  /** Tells the guard that the element is still this button, because React can reuse it for another one. */
+  "data-linea-answer": Decision
   onClick: (event?: MouseEvent) => void
 }
 
@@ -27,8 +29,9 @@ const pressInputs =
 const controls = `button, summary, a[href], [role="button"], ${pressInputs}`
 const fields = `input:not(${pressInputs}), textarea, select`
 
-/** Where something is on the screen, and how far everything around it is scrolled. */
+/** Where something is on the screen, whether it shows, and how far everything around it is scrolled. */
 type Spot = {
+  isVisible: boolean
   left: number
   right: number
   top: number
@@ -38,6 +41,16 @@ type Spot = {
 }
 type Spots = ReadonlyMap<Element, Spot>
 
+// A browser without `checkVisibility` counts everything as visible.
+function isVisible(element: Partial<Element>): boolean {
+  return (
+    element.checkVisibility?.({
+      checkOpacity: true,
+      checkVisibilityCSS: true,
+    }) ?? true
+  )
+}
+
 function spotOf(element: Element): Spot {
   const { left, right, top, bottom } = element.getBoundingClientRect()
   let scrolledX = 0
@@ -46,7 +59,15 @@ function spotOf(element: Element): Spot {
     scrolledX += box.scrollLeft
     scrolledY += box.scrollTop
   }
-  return { left, right, top, bottom, scrolledX, scrolledY }
+  return {
+    isVisible: isVisible(element),
+    left,
+    right,
+    top,
+    bottom,
+    scrolledX,
+    scrolledY,
+  }
 }
 
 function isNear(a: number, b: number): boolean {
@@ -55,6 +76,7 @@ function isNear(a: number, b: number): boolean {
 
 function isSameOnScreen(a: Spot, b: Spot): boolean {
   return (
+    a.isVisible === b.isVisible &&
     isNear(a.left, b.left) &&
     isNear(a.right, b.right) &&
     isNear(a.top, b.top) &&
@@ -107,6 +129,14 @@ function isOver(
   )
 }
 
+/** Without a pointer. Other events than a click have no `detail` to go by. */
+function isKeyboardPress({
+  type,
+  detail,
+}: Pick<UIEvent, "type" | "detail">): boolean {
+  return type.startsWith("key") || (type === "click" && detail === 0)
+}
+
 /** Watches the buttons of one card. `buttons` are those with {@link ApprovalButtonProps}; `area` is what the designed card has around a part of your own, whose buttons it looks for itself. */
 function createPressGuard(showReady: (isReady: boolean) => void) {
   const buttons = new Map<HTMLElement, Decision>()
@@ -120,7 +150,8 @@ function createPressGuard(showReady: (isReady: boolean) => void) {
 
   function watched(): Element[] {
     for (const button of buttons.keys()) {
-      if (!button.isConnected) buttons.delete(button)
+      const isOurs = button.isConnected && "lineaAnswer" in button.dataset
+      if (!isOurs) buttons.delete(button)
     }
     const found = area ? [area, ...area.querySelectorAll(controls)] : []
     return [...buttons.keys(), ...found]
@@ -166,9 +197,11 @@ function createPressGuard(showReady: (isReady: boolean) => void) {
     event.stopImmediatePropagation()
   }
   // On the button itself, so that it also holds for an `onClick` or a form of your own.
-  function guardButton(event: globalThis.MouseEvent) {
+  function guardButton(this: HTMLElement, event: globalThis.MouseEvent) {
+    watched()
+    if (!buttons.has(this)) return
     notePress(event)
-    if (event.detail !== 0 && !check()) ignore(event)
+    if (!isKeyboardPress(event) && !check()) ignore(event)
   }
   function addButton(element: HTMLElement | null, decision: Decision) {
     // React does not say which one has gone, and `watched` finds out.
@@ -208,8 +241,8 @@ function createPressGuard(showReady: (isReady: boolean) => void) {
       }
       // Takes every press at this place for one on something else, until `notePress` finds that it was on the card.
       const onPress = (event: PointerEvent | globalThis.MouseEvent) => {
-        const isKeyboard = event.type === "click" && event.detail === 0
-        if (isKeyboard || !watched().some((one) => isOver(one, event))) return
+        if (isKeyboardPress(event)) return
+        if (!watched().some((one) => isOver(one, event))) return
         pressed = { event, stillSince }
         stillSince = performance.now()
       }
@@ -228,12 +261,12 @@ function createPressGuard(showReady: (isReady: boolean) => void) {
         clearInterval(timer)
       }
     },
-    /** For a press that did not come as a click on the button, as from a component that left out the `ref`. */
+    /** For a press that did not come as a click on the button, as from a component that left out the `ref`, or answers on another event. */
     allows(decision: Decision): boolean {
       watched()
       if ([...buttons.values()].includes(decision)) return check()
       console.error(
-        `Linea: a press on your "${decision}" button was ignored, because the button did not get the \`ref\` of its props. Pass all of them to one HTML element.`
+        `Linea: a press on your "${decision}" button was ignored, because the button did not get all of its props. Pass them, \`ref\` included, to one HTML element.`
       )
       return false
     },
@@ -254,10 +287,10 @@ function createPressGuard(showReady: (isReady: boolean) => void) {
       if ([...buttons.keys()].some((button) => button.contains(target))) return
       const now = performance.now()
       const isInArea = area?.contains(target) === true
-      const isKeyboard = event.detail === 0
       // A dialog that a part of your own opens elsewhere on the page. Its buttons are not watched, but the press that opened it is known.
       const isAllowed =
-        isKeyboard || (isInArea ? check() : now - pressedInAreaAt >= settleMs)
+        isKeyboardPress(event) ||
+        (isInArea ? check() : now - pressedInAreaAt >= settleMs)
       if (isInArea || !isAllowed) pressedInAreaAt = now
       if (isAllowed) return
       ignore(nativeEvent)
@@ -269,7 +302,7 @@ function createPressGuard(showReady: (isReady: boolean) => void) {
 /**
  * A mouse or touch press counts once this request's buttons have all been in the same place on the screen for a second, so it cannot be one meant for what was there before.
  * `isReady` is false until then, for the buttons to show. An ignored press starts the second again, so pressing quickly does not get through.
- * A button that comes, goes or changes places starts it again, and so does a press on something that covers one, as the second click of a double click on an overlay would be.
+ * A button that comes, goes, shows, hides or changes places starts it again, and so does a press on something that covers one, as the second click of a double click on an overlay would be.
  * It measures on a timer as well as on a press, because a card can move without rendering. Scrolling by the user does not count as moving.
  * Keyboard and assistive technology presses without a pointer go by focus, and always count.
  */
@@ -296,8 +329,10 @@ export function usePressGuard({
     ref: guard.refs[decision],
     type: "button",
     "aria-disabled": !canDecide || !isReady,
+    "data-linea-answer": decision,
     onClick: (event) => {
-      if (event?.detail === 0 || guard.allows(decision)) void decide(decision)
+      const isKeyboard = event !== undefined && isKeyboardPress(event)
+      if (isKeyboard || guard.allows(decision)) void decide(decision)
     },
   })
   return {

@@ -56,28 +56,18 @@ function outcome(status: ApprovalCardStatus, request: ApprovalRequest): string {
 
 function Ticket(props: Readonly<TicketProps>) {
   const card = useApprovalCard(props)
-  const { title, details } = card.request.display
+  const { title, details } = card.display
   const isOpen = card.status in openText
   return (
     <article className="ticket" data-status={card.status}>
       <h2>{title}</h2>
-      <p>{details?.["Agent"]}</p>
+      <p>{details.find(({ key }) => key === "Agent")?.value}</p>
       {isOpen ? (
         <div>
-          <button
-            type="button"
-            aria-label={`Approve: ${title}`}
-            aria-disabled={!card.canDecide}
-            onClick={() => void card.decide("approved")}
-          >
+          <button {...card.approveButtonProps} aria-label={`Approve: ${title}`}>
             Yes
           </button>
-          <button
-            type="button"
-            aria-label={`Reject: ${title}`}
-            aria-disabled={!card.canDecide}
-            onClick={() => void card.decide("rejected")}
-          >
+          <button {...card.rejectButtonProps} aria-label={`Reject: ${title}`}>
             No
           </button>
         </div>

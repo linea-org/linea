@@ -1,15 +1,16 @@
 import { build } from "esbuild"
 import { readFile } from "node:fs/promises"
 import { resolve } from "node:path"
+import playwright, { type Browser, type Page, type Route } from "playwright"
 import {
-  chromium,
-  firefox,
-  webkit,
-  type Browser,
-  type Page,
-  type Route,
-} from "playwright"
-import { afterAll, beforeAll, describe, expect, it } from "vitest"
+  afterAll,
+  afterEach,
+  beforeAll,
+  describe,
+  expect,
+  inject,
+  it,
+} from "vitest"
 import {
   approvalRequest,
   conversation,
@@ -25,6 +26,12 @@ import {
   firstNonce,
   sessionNonce,
 } from "../server.js"
+
+declare module "vitest" {
+  interface ProvidedContext {
+    browser: "chromium" | "firefox" | "webkit"
+  }
+}
 
 const origin = "https://app.example"
 const viewport = { width: 900, height: 600 }
@@ -121,16 +128,15 @@ async function untilReady(page: Page, selector = "#approve") {
     .waitFor({ timeout: 5_000 })
 }
 
-describe.each([
-  { name: "Chromium", type: chromium },
-  { name: "Firefox", type: firefox },
-  { name: "WebKit", type: webkit },
-])("in $name", ({ type }) => {
+describe("in a browser", () => {
   let browser: Browser
   beforeAll(async () => {
-    browser = await type.launch()
+    browser = await playwright[inject("browser")].launch()
   })
   afterAll(() => browser.close())
+  afterEach(async () => {
+    await Promise.all(browser.contexts().map((context) => context.close()))
+  })
 
   async function open(
     scene: string,
@@ -208,6 +214,53 @@ describe.each([
     }
   )
 
+  it.each(["Invisible", "Transparent"])(
+    "ignores a press on a button that was there and only now shows: %s",
+    async (scene) => {
+      const page = await open(scene)
+      await page.locator("#approve").waitFor({ state: "attached" })
+      await page.waitForTimeout(1_400)
+      const { x, y } = await centerOf(page, "#approve")
+      await page.evaluate(() => window.change())
+      await page.mouse.click(x, y)
+      expect(await sent(page)).toEqual([])
+      await page.waitForTimeout(1_400)
+      await page.mouse.click(x, y)
+      await expect.poll(() => sent(page)).toEqual(["approved"])
+    }
+  )
+
+  it("leaves a button alone that takes the place of an answered one", async () => {
+    const page = await open("Done")
+    await untilReady(page)
+    await press(page, "#approve")
+    await page.getByText("Done").waitFor()
+    await page.evaluate(() => window.change())
+    await press(page, "#approve")
+    await expect.poll(() => sent(page)).toEqual(["approved", "done"])
+  })
+
+  it("leaves a button alone that takes the place of one that was not pressed", async () => {
+    const page = await open("TwoSteps")
+    await press(page, "#approve")
+    await page.getByText("Confirm").waitFor()
+    await press(page, "#cancel")
+    await page.getByText("Ask").waitFor()
+    await press(page, "#approve")
+    await page.getByText("Confirm").waitFor({ timeout: 2_000 })
+    await press(page, "#approve")
+    expect(await sent(page)).toEqual([])
+  })
+
+  it("ignores an early press that a component passes on from another event", async () => {
+    const page = await open("FastPress")
+    await press(page, "#approve")
+    expect(await sent(page)).toEqual([])
+    await page.waitForTimeout(1_400)
+    await press(page, "#approve")
+    await expect.poll(() => sent(page)).toEqual(["approved"])
+  })
+
   it("ignores every press, and says why, when the button did not get the ref", async () => {
     const page = await open("NoRef")
     const problems: string[] = []
@@ -217,7 +270,7 @@ describe.each([
     expect(await isHeldBack(page)).toBe("true")
     await press(page, "#approve")
     expect(await sent(page)).toEqual([])
-    expect(problems.join()).toContain("did not get the `ref`")
+    expect(problems.join()).toContain("did not get all of its props")
   })
 
   it("goes on with one of two buttons for the same answer", async () => {

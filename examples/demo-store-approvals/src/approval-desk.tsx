@@ -17,20 +17,20 @@ const designs = [
 ] as const
 type Design = (typeof designs)[number]["name"]
 
-function MoneyFirst({ request, classNames }: Readonly<ApprovalCardPartProps>) {
-  const details = Object.entries(request.display.details ?? {})
-  const money = details.find(([, value]) => value.startsWith("£"))
+function MoneyFirst({ display, classNames }: Readonly<ApprovalCardPartProps>) {
+  const { details } = display
+  const money = details.find(({ value }) => value.startsWith("£"))
   return (
     <div className={classNames.details}>
       {money ? (
         <p className="store-money">
-          {money[1]} <span>{money[0]}</span>
+          {money.value} <span>{money.label}</span>
         </p>
       ) : null}
       <p className="store-rest">
         {details
           .filter((detail) => detail !== money)
-          .map(([label, value]) => `${label}: ${value}`)
+          .map(({ label, value }) => `${label}: ${value}`)
           .join(" · ")}
       </p>
     </div>

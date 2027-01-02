@@ -1,6 +1,6 @@
 // The page the browser tests open. `cards.browser.ts` bundles it and calls `mount`.
 import { LineaUser, type ApprovalRequest } from "@linealabs/sdk/user"
-import { useState, type ReactNode, type Ref } from "react"
+import { useState, type CSSProperties, type ReactNode, type Ref } from "react"
 import { createPortal } from "react-dom"
 import { createRoot } from "react-dom/client"
 import { LineaUserProvider } from "../../src/index.js"
@@ -206,6 +206,65 @@ const NoRef: Scene = ({ request }) => {
   return <ButtonWithoutRef {...card.approveButtonProps} />
 }
 
+/** A dialog that stays on the page while it does not show. */
+function shownBy(hidden: CSSProperties): Scene {
+  return function Hidden({ request }) {
+    const card = useCard(request)
+    return (
+      <div style={useChange() ? undefined : hidden}>
+        <button {...card.approveButtonProps} style={size} id="approve" />
+      </div>
+    )
+  }
+}
+
+// React keeps the element of Approve for Done.
+const Done: Scene = ({ request }) => {
+  const card = useCard(request)
+  const paddingTop = useChange() ? 100 : 0
+  return (
+    <div style={{ paddingTop }}>
+      {card.status === "approved" ? (
+        <button
+          style={size}
+          id="approve"
+          onClick={() => window.sent.push("done")}
+        >
+          Done
+        </button>
+      ) : (
+        <button {...card.approveButtonProps} style={size} id="approve" />
+      )}
+    </div>
+  )
+}
+
+const TwoSteps: Scene = ({ request }) => {
+  const card = useCard(request)
+  const [isAsked, setIsAsked] = useState(false)
+  return (
+    <>
+      <button
+        {...(isAsked
+          ? card.approveButtonProps
+          : { onClick: () => setIsAsked(true) })}
+        style={size}
+        id="approve"
+      >
+        {isAsked ? "Confirm" : "Ask"}
+      </button>
+      <button style={size} id="cancel" onClick={() => setIsAsked(false)} />
+    </>
+  )
+}
+
+function FastButton({ onClick, ...props }: ApprovalButtonProps) {
+  return <button {...props} onPointerUp={onClick} style={size} id="approve" />
+}
+const FastPress: Scene = ({ request }) => (
+  <FastButton {...useCard(request).approveButtonProps} />
+)
+
 const Twice: Scene = ({ request }) => {
   const card = useCard(request)
   return (
@@ -269,6 +328,11 @@ const scenes: Record<string, Scene> = {
   Submit,
   Confirm,
   NoRef,
+  Invisible: shownBy({ visibility: "hidden" }),
+  Transparent: shownBy({ opacity: 0 }),
+  Done,
+  TwoSteps,
+  FastPress,
   Twice,
   Stacked,
   Designed,

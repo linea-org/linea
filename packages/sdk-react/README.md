@@ -230,7 +230,7 @@ export function Titles() {
 
 It writes control characters, characters that show nothing and those that set the direction of text as codes. It helps people read a request and proves nothing about it: lookalike letters stay, and so do joiners and variation selectors where a script or an emoji uses them, and a code that was typed out reads the same as one from a hidden character. The designed components use it for approval requests, the names of Conversations and why a run failed. Messages are shown as they were written, because ordinary Arabic and Hebrew text can hold direction marks; pass `Message` to change that.
 
-**Spread `approveButtonProps` and `rejectButtonProps`** on the buttons of your own `Actions`, as in the next section. Buttons that call `decide` themselves are guarded too while they are inside the card. In a dialog that `Actions` opens elsewhere on the page, only the second after the press that opened it is, so use the props there.
+**Spread `approveButtonProps` and `rejectButtonProps`** on the buttons of your own `Actions`, as in the next section. Buttons inside the card that call `decide` themselves on a click are guarded too. In a dialog that `Actions` opens elsewhere on the page, only the second after the press that opened it is, so use the props there.
 
 ### 4. Only the hooks
 
@@ -259,12 +259,13 @@ export function Ticket({ request }: { request: ApprovalRequest }) {
 }
 ```
 
-The props answer when the button is pressed, and hold `aria-disabled` while a press does not count. A mouse or touch press counts once all the buttons with these props have been in the same place for a second, as in `ApprovalCard`. A button that comes, goes or changes places starts the second again.
+The props answer when the button is pressed, and hold `aria-disabled` while a press does not count. A mouse or touch press counts once all the buttons with these props have been in the same place for a second, as in `ApprovalCard`. A button that comes, goes, shows, hides or changes places starts the second again.
 
-- Spread all of them on a `<button>`, or on a component that passes them all to one, `ref` included. Without the `ref` a mouse or touch press is ignored, and the console says why.
+- Spread all of them on a `<button>`, or on a component that passes them all to one, `ref` included. If the `ref` or `data-linea-answer` does not get there, a mouse or touch press is ignored, and the console says why.
 - In a form, put `type="submit"` and `onClick={undefined}` after them on a `<button>` or an `<input>`, and call `decide` in `onSubmit`. The press is still guarded.
 - A dialog that confirms the answer gets them on its own button, wherever on the page it is.
 - The keyboard, and a screen reader's press, count at once, because they go by focus. So does `decide`, which is for a shortcut or code of yours: a button that calls it without these props has no guard.
+- Do not give the button a `<label>`. In Safari, a press on the label looks like one from the keyboard and counts at once.
 
 ## Live updates and decisions
 

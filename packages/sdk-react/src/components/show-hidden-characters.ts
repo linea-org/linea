@@ -32,8 +32,8 @@ const ORDINARY = [
   String.raw`(?<=\p{Emoji})[\uFE0E\uFE0F]|(?<=\p{Script=Han})[\uFE00-\uFE0F\u{E0100}-\u{E01EF}]`,
   // Letter shapes and the vowel separator in Mongolian.
   String.raw`(?<=(?=\p{L})\p{Script=Mongolian})[\u180B-\u180F]`,
-  // The blank between Braille letters.
-  String.raw`(?<=[\u2801-\u28FF]\u2800*)\u2800|\u2800(?=\u2800*[\u2801-\u28FF])`,
+  // The blanks next to Braille letters, a whole run at once so that a long one is not read again for each.
+  String.raw`(?<=[\u2801-\u28FF])\u2800+|(?<!\u2800)\u2800+(?=[\u2801-\u28FF])`,
   // Joiners that shape Arabic-script and Indic words.
   String.raw`(?<=(?=[\p{L}\p{M}])[${JOINING_SCRIPTS}])[\u200C\u200D]`,
   // The England, Scotland and Wales flags, spelled with invisible tag characters.
@@ -72,19 +72,25 @@ export type ApprovalDisplay = {
 }
 
 export function toDisplay({ display }: ApprovalRequest): ApprovalDisplay {
-  const counts = new Map<string, number>()
+  // Each label that is taken, with the last number given to it.
+  const taken = new Map<string, number>()
   return {
     title: showHiddenCharacters(display.title),
     description:
       display.description && showHiddenCharacters(display.description),
     details: Object.entries(display.details ?? {}).map(([key, value]) => {
-      const label = showHiddenCharacters(key)
-      const count = (counts.get(label) ?? 0) + 1
-      counts.set(label, count)
+      const text = showHiddenCharacters(key)
+      // One label can spell out the code of another's hidden character, and they should not look the same.
+      let label = text
+      let number = taken.get(text) ?? 1
+      while (taken.has(label)) {
+        number += 1
+        label = `${text} (${number})`
+      }
+      taken.set(label, 1).set(text, number)
       return {
         key,
-        // One label can spell out the code of another's hidden character, and they should not look the same.
-        label: count > 1 ? `${label} (${count})` : label,
+        label,
         value: showHiddenCharacters(value),
       }
     }),

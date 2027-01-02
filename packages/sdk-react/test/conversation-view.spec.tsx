@@ -108,6 +108,23 @@ describe("ConversationView", () => {
     ).toBeTruthy()
   })
 
+  it("shows hidden characters as codes in what came of a request", async () => {
+    const request = approvalRequest("pending")
+    const display = { ...request.display, title: "Pay \u202Eecila" }
+    serveApi({ messages: [question], requests: [{ ...request, display }] })
+    renderWithLinea(
+      await authenticatedClient(),
+      <ConversationView conversationId={conversationId} />
+    )
+    fireEvent.click(await screen.findByRole("button", { name: "Approve" }))
+    await within(await screen.findByRole("log")).findByText(
+      "Pay [U+202E]ecila",
+      undefined,
+      { timeout: 5_000 }
+    )
+    expect(document.body.textContent).not.toContain("\u202E")
+  }, 12_000)
+
   it("holds the approval on the message box, then leaves its outcome with the message and gives the box focus", async () => {
     const api = serveApi({ messages: [question], execution })
     renderWithLinea(

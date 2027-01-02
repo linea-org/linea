@@ -12,6 +12,7 @@ import { renderToString } from "react-dom/server"
 import {
   ApprovalCard,
   useApprovalCard,
+  type ApprovalButtonProps,
   type ApprovalCardActionsProps,
   type ApprovalCardPartProps,
   type ApprovalCardProps,
@@ -31,8 +32,12 @@ const misleading = {
   display: {
     title: "Pay \u202Eecila",
     description: "To\u200Bday",
-    // The second label spells out the code of the first one's hidden character.
-    details: { "T\u200Bo": "a\u200Bb", "T[U+200B]o": "c" },
+    // The last label spells out the code of the first one's hidden character, and the one between has the next name to give it.
+    details: {
+      "T\u200Bo": "a\u200Bb",
+      "T[U+200B]o (2)": "c",
+      "T[U+200B]o": "d",
+    },
   },
 }
 const readable = {
@@ -40,7 +45,8 @@ const readable = {
   description: "To[U+200B]day",
   details: [
     { key: "T\u200Bo", label: "T[U+200B]o", value: "a[U+200B]b" },
-    { key: "T[U+200B]o", label: "T[U+200B]o (2)", value: "c" },
+    { key: "T[U+200B]o (2)", label: "T[U+200B]o (2)", value: "c" },
+    { key: "T[U+200B]o", label: "T[U+200B]o (3)", value: "d" },
   ],
 }
 
@@ -589,6 +595,57 @@ describe("a press on buttons of your own", () => {
     expect(isReady()).toBe(false)
     act(() => press(button("Approve")))
     expect(onDecide).not.toHaveBeenCalled()
+  })
+
+  it.each(["pointerDown", "pointerUp", "touchEnd"] as const)(
+    "does not count early when a component passes on %s",
+    async (type) => {
+      const onDecide = vi.fn(() => Promise.resolve())
+      function Fast({ onClick, ...props }: ApprovalButtonProps) {
+        const handlers: Record<string, unknown> = {
+          [`on${type[0]?.toUpperCase()}${type.slice(1)}`]: onClick,
+          onKeyDown: onClick,
+        }
+        return <button {...props} {...handlers} />
+      }
+      function Own() {
+        return (
+          <Fast
+            {...useApprovalCard({ request: waiting, onDecide })
+              .approveButtonProps}
+          />
+        )
+      }
+      render(<Own />)
+      act(() => void fireEvent[type](screen.getByRole("button")))
+      expect(onDecide).not.toHaveBeenCalled()
+      await act(async () => fireEvent.keyDown(screen.getByRole("button")))
+      expect(onDecide).toHaveBeenCalledOnce()
+    }
+  )
+
+  it("does not count on a button without the ref that took the place of one with it", async () => {
+    const onDecide = vi.fn(() => Promise.resolve())
+    const problem = vi.spyOn(console, "error").mockReturnValue()
+    function Own({ isBare = false }) {
+      const { approveButtonProps } = useApprovalCard({
+        request: waiting,
+        onDecide,
+      })
+      const { onClick } = approveButtonProps
+      return isBare ? (
+        <a onClick={onClick}>Approve</a>
+      ) : (
+        <button {...approveButtonProps}>Approve</button>
+      )
+    }
+    const view = render(<Own />)
+    view.rerender(<Own isBare />)
+    await wait(1_300)
+    act(() => press(screen.getByText("Approve")))
+    expect(onDecide).not.toHaveBeenCalled()
+    expect(problem).toHaveBeenCalledOnce()
+    problem.mockRestore()
   })
 
   it("counts at once when your own code calls decide, as before", async () => {
