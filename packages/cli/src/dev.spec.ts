@@ -175,6 +175,18 @@ describe("linea dev", () => {
     }
   )
 
+  it("passes the saved key on standard input, never in an argument", async () => {
+    const { context, docker, platform } = setup()
+    saved(context.home, platform, SAVED_KEY)
+
+    expect(await main(context, ["dev", "--platform", platform])).toBe(0)
+
+    const inputs = docker.calls.map(({ options }) => options?.input)
+    expect(inputs).toContain(SAVED_KEY.apiKey)
+    const args = docker.calls.flatMap((call) => call.args)
+    expect(args.join(" ")).not.toContain(SAVED_KEY.apiKey)
+  })
+
   it("replaces a malformed saved key", async () => {
     const { context, docker, platform } = setup()
     saved(context.home, platform, { ...SAVED_KEY, apiKey: "lin_s\u00e4ved" })
@@ -301,6 +313,7 @@ describe("linea dev", () => {
 
       expect(await main(context, ["dev", "--platform", platform])).toBe(2)
 
+      expect(err[0]).toContain("Checking the ports")
       expect(err.join()).toContain(`http://${address} does not answer as the`)
       expect(out).toEqual([])
       expect(docker.composed().at(-1)).toBe("down")

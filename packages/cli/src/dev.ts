@@ -144,6 +144,7 @@ async function assertPortsAreOurs(
     ],
     web: ["/linea-dev.txt", container.trim()],
   } as const
+  context.err("Checking the ports. This can take a minute.")
   for (const host of HOSTS) {
     for (const [service, port] of PORTS) {
       // The stack publishes its ports on 127.0.0.1 only.
@@ -159,19 +160,19 @@ async function assertPortsAreOurs(
   }
 }
 
-const KEY_STATUS = `fetch("http://127.0.0.1:3000/v1/workflows/" + process.argv[1], {
-  headers: { authorization: "Bearer " + process.argv[2] },
-}).then(({ status }) => console.log(status))`
+const KEY_STATUS = `require("node:stream/consumers").text(process.stdin)
+  .then((key) => fetch("http://127.0.0.1:3000/v1/workflows/" + process.argv[1], {
+    headers: { authorization: "Bearer " + key },
+  }))
+  .then(({ status }) => console.log(status))`
 
 /** Asks inside the container, where no other server can answer. */
 function keyStillWorks(context: Context, state: State, seeded: Seeded) {
-  const { workflowId, apiKey } = seeded
-  // Not composeOrFail, whose message would repeat the key.
   const { stdout } = compose(
     context,
     state,
-    ["exec", "-T", "api", "node", "-e", KEY_STATUS, workflowId, apiKey],
-    { output: "capture" }
+    ["exec", "-T", "api", "node", "-e", KEY_STATUS, seeded.workflowId],
+    { output: "capture", input: seeded.apiKey }
   )
   const status = stdout.trim()
   if (status === "200") return true
