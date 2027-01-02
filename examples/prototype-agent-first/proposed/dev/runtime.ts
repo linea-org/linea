@@ -72,7 +72,7 @@ function asText(value: unknown): string {
   return JSON.stringify(value).replaceAll(
     /(?<=\s)\s|[^\S ]/g,
     (space) =>
-      String.raw`\u${space.charCodeAt(0).toString(16).padStart(4, "0")}`
+      String.raw`\u${(space.codePointAt(0) ?? 0).toString(16).padStart(4, "0")}`
   )
 }
 
