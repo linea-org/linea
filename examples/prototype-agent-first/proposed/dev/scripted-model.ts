@@ -17,9 +17,28 @@ const moneyPattern = /£\s?(\d[\d,]*(?:\.\d+)?)/
 const help =
   'I am a scripted stand-in, not a real model, so I only know how to look up, refund or cancel an order. Try "Where is order 4821?" or "Refund order 4821".'
 
+const orderPattern = /\b\d{3,}\b/g
+
+function withoutMoney(text: string): string {
+  return text.replaceAll(new RegExp(moneyPattern, "g"), " ")
+}
+
 function orderNumbers(text: string): string[] {
-  const withoutMoney = text.replaceAll(new RegExp(moneyPattern, "g"), " ")
-  return [...new Set(withoutMoney.match(/\b\d{3,}\b/g))]
+  return [...new Set(withoutMoney(text).match(orderPattern))]
+}
+
+// "20 pounds", "$20", "half" or two amounts: something was said about the amount that it cannot follow.
+function isAmountUnclear(text: string): boolean {
+  const rest = withoutMoney(text).replaceAll(orderPattern, " ")
+  const amounts = text.match(new RegExp(moneyPattern, "g")) ?? []
+  return (
+    amounts.length > 1 ||
+    /[\d%£$€]/.test(rest) ||
+    (amounts.length === 0 &&
+      /\b(half|part|some|partial\w*|percent|pounds?|quid|pence|gbp|dollars?|euros?)\b/i.test(
+        rest
+      ))
+  )
 }
 
 // The only instructions it can follow: Start every reply with "..." and End every reply with "...".
@@ -86,6 +105,12 @@ function readIntent(text: string): Intent | undefined {
   const isCancel = /\bcancel\b/i.test(text)
   const isNegated = /\b(don'?t|do not|never|stop)\b/i.test(text)
   if (isNegated || (isRefund && isCancel)) return undefined
+  // "Why was my refund late?" asks about an order. It does not ask for another refund.
+  const isQuestion =
+    /^\W*(why|when|where|what|who|how|which|did|was|were|is|are|has|have)\b/i.test(
+      text
+    )
+  if (isQuestion && (isRefund || isCancel)) return "find"
   if (isRefund) return "refund"
   if (isCancel) return "cancel"
   return /\border\b|#\d|^\s*\d{3,}\s*$/i.test(text) ? "find" : undefined
@@ -111,8 +136,7 @@ function startRefund(
     return { reply: `Order ${order} has already been refunded in full.` }
   }
   const asked = moneyPattern.exec(text)?.[1]
-  const isPart = /\b(half|part|some|partial\w*|percent)\b|%/i.test(text)
-  if (!asked && (isPart || Number.isNaN(left))) {
+  if (isAmountUnclear(text) || (!asked && Number.isNaN(left))) {
     return { reply: "How much should I refund? Write it like £20." }
   }
   const amount = asked

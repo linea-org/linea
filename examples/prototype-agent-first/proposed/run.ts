@@ -20,6 +20,8 @@ export type AgentRun = {
   id: string
   status: "running" | "needs_approval" | "done" | "failed" | "unknown"
   reply: string | null
+  /** Why a run `failed`. */
+  error: string | null
   steps: Step[]
   /** What is asked, of whom and where they answer, while the run waits. */
   approval: {

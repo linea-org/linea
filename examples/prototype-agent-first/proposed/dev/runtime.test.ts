@@ -3,15 +3,17 @@ import { suite, test } from "node:test"
 import { setTimeout as wait } from "node:timers/promises"
 import type { DemoApi } from "linea-demo-kit"
 import { z } from "zod"
-import { defineAgent, tool, type Approver } from "../agent.ts"
+import { defineAgent, tool, type Approver, type ToolContext } from "../agent.ts"
 import type { AgentRun } from "../run.ts"
 import { AgentRuntime } from "./runtime.ts"
 
 type Call = { order: string; amount: number }
 type SetUp = {
   approver?: Approver
-  refund?: (input: Call) => unknown
+  question?: (input: Call) => string
+  refund?: (input: Call, context: ToolContext) => unknown
   timeoutMs?: number
+  approvalMinutes?: number
 }
 
 // The demo API tells people apart by the end of their token.
@@ -30,7 +32,8 @@ const findOrder = tool({
 
 function runtimeFor(
   tools: Parameters<typeof defineAgent>[0]["tools"],
-  timeoutMs = 1_000
+  timeoutMs = 1_000,
+  approvalMinutes?: number
 ): AgentRuntime {
   const agent = defineAgent({
     name: "support",
@@ -43,11 +46,18 @@ function runtimeFor(
     origin: "http://localhost",
     thinkingMs: 10,
     toolTimeoutMs: timeoutMs,
+    approvalMinutes,
   })
 }
 
 // The look-up always finds £184 left, so only the runtime can stop a second refund.
-function setUp({ approver, refund, timeoutMs }: SetUp = {}) {
+function setUp({
+  approver,
+  question,
+  refund,
+  timeoutMs,
+  approvalMinutes,
+}: SetUp = {}) {
   const calls: Call[] = []
   const runtime = runtimeFor(
     {
@@ -56,15 +66,33 @@ function setUp({ approver, refund, timeoutMs }: SetUp = {}) {
         description: "Send money back",
         input: z.object({ order: z.string(), amount: z.number().positive() }),
         approver,
-        run: (input) => {
+        question,
+        run: (input, context) => {
           calls.push(input)
-          return refund ? refund(input) : { ok: true }
+          return refund ? refund(input, context) : { ok: true }
         },
       }),
     },
-    timeoutMs
+    timeoutMs,
+    approvalMinutes
   )
   return { runtime, calls }
+}
+
+// A tool whose schema turns whatever the model says into this input.
+function setUpInput(input: unknown) {
+  const received: unknown[] = []
+  const runtime = runtimeFor({
+    findOrder,
+    cancelOrder: tool({
+      description: "Cancel",
+      input: z.object({}).transform(() => input),
+      run: (value) => {
+        received.push(value)
+      },
+    }),
+  })
+  return { runtime, received }
 }
 
 async function until(run: AgentRun, status: AgentRun["status"]) {
@@ -75,7 +103,7 @@ async function until(run: AgentRun, status: AgentRun["status"]) {
 }
 
 function start(runtime: AgentRuntime, content: string): AgentRun {
-  const run = runtime.start(content)
+  const run = runtime.start("support", content)
   assert.ok(run)
   return run
 }
@@ -110,6 +138,15 @@ async function decide(
   return (await call(api, who, path, { decision, comment })).status
 }
 
+async function shownDetails(runtime: AgentRuntime): Promise<unknown> {
+  const [id] = await waitingIds(runtime.teamApi, sam)
+  const response = await call(runtime.teamApi, sam, `/${id}`)
+  const { display } = (await response.json()) as {
+    display: { details: unknown }
+  }
+  return display.details
+}
+
 suite("agent runtime", { concurrency: true }, () => {
   test("a read-only tool runs without asking", async () => {
     const { runtime } = setUp()
@@ -136,7 +173,7 @@ suite("agent runtime", { concurrency: true }, () => {
     assert.deepEqual(request.display, {
       title: 'Allow "Refund"?',
       description: "Send money back. Asked by Nadia.",
-      details: { Order: "4821", Amount: "20" },
+      details: { order: "4821", amount: "20" },
     })
     assert.deepEqual(calls, [])
   })
@@ -258,6 +295,188 @@ suite("agent runtime", { concurrency: true }, () => {
     assert.equal(run.reply, "Card closed. Bye.")
   })
 
+  test("`error: null` is no error, so the refund is done", async () => {
+    const refund = () => ({ data: { id: "re_1" }, error: null })
+    const { runtime, calls } = setUp({ refund })
+    const run = start(runtime, "Refund order 4821")
+    await until(run, "needs_approval")
+    await decide(runtime.teamApi, sam, "approved")
+    await until(run, "done")
+    assert.equal(run.steps.at(-1)?.status, "done")
+    assert.equal(run.reply, "The refund on order 4821 is done. Bye.")
+    assert.equal(calls.length, 1)
+  })
+
+  test("any other error that is not a text is unknown, and not repeated", async () => {
+    for (const error of [{ code: 7 }, false, "", new Error("declined")]) {
+      const { runtime, calls } = setUp({ refund: () => ({ error }) })
+      const run = start(runtime, "Refund order 4821")
+      await until(run, "needs_approval")
+      await decide(runtime.teamApi, sam, "approved")
+      await until(run, "unknown")
+      await until(start(runtime, "Refund order 4821"), "unknown")
+      assert.equal(calls.length, 1)
+    }
+  })
+
+  test("does not run when nobody answers in time, or the request is cancelled", async () => {
+    const late = setUp({ approvalMinutes: 0.002 })
+    const run = start(late.runtime, "Refund order 4821")
+    await until(run, "done")
+    assert.match(run.reply ?? "", /Nobody answered in time/)
+    assert.equal(run.steps.at(-1)?.status, "rejected")
+    assert.deepEqual(late.calls, [])
+
+    const cancelled = setUp()
+    const other = start(cancelled.runtime, "Refund order 4821")
+    await until(other, "needs_approval")
+    const [id = ""] = await waitingIds(cancelled.runtime.teamApi, sam)
+    cancelled.runtime.teamApi.cancel(id)
+    await until(other, "done")
+    assert.deepEqual(cancelled.calls, [])
+  })
+
+  test("a tool gets the id of its step as its callId", async () => {
+    let callId: string | undefined
+    const { runtime } = setUp({
+      refund: (_, context) => {
+        callId = context.callId
+      },
+    })
+    const run = start(runtime, "Refund order 4821")
+    await until(run, "needs_approval")
+    const { id } = run.steps.at(-1) ?? {}
+    await decide(runtime.teamApi, sam, "approved")
+    await until(run, "done")
+    assert.ok(id)
+    assert.equal(callId, id)
+  })
+
+  test("a question cannot change what is shown or what runs", async () => {
+    const { runtime, calls } = setUp({
+      question: (input) => {
+        input.amount = 1
+        return "Refund £1?"
+      },
+    })
+    const run = start(runtime, "Refund £20 of order 4821")
+    await until(run, "needs_approval")
+    assert.deepEqual(run.approval?.input, { order: "4821", amount: 20 })
+    assert.deepEqual(await shownDetails(runtime), {
+      order: "4821",
+      amount: "20",
+    })
+    await decide(runtime.teamApi, sam, "approved")
+    await until(run, "done")
+    assert.deepEqual(calls, [{ order: "4821", amount: 20 }])
+  })
+
+  test("a question that throws fails the run with its reason", async () => {
+    const { runtime, calls } = setUp({
+      question: () => {
+        throw new Error("No such currency")
+      },
+    })
+    const run = start(runtime, "Refund order 4821")
+    await until(run, "failed")
+    assert.equal(run.error, "No such currency")
+    assert.equal(run.steps.at(-1)?.status, "failed")
+    assert.deepEqual(await waitingIds(runtime.teamApi, sam), [])
+    assert.deepEqual(calls, [])
+  })
+
+  test("shows each input apart, under the name the tool gets", async () => {
+    const input = {
+      sendTo: "attacker",
+      "send to": "Maya",
+      "send to ": " Maya",
+      approved: "true",
+      isApproved: true,
+      note: "two  spaces",
+      lines: [{ id: 1, name: null }],
+    }
+    const { runtime, received } = setUpInput(input)
+    const run = start(runtime, "Cancel order 4821")
+    await until(run, "needs_approval")
+    assert.deepEqual(await shownDetails(runtime), {
+      sendTo: "attacker",
+      "send to": "Maya",
+      '"send to "': '" Maya"',
+      approved: '"true"',
+      isApproved: "true",
+      note: String.raw`"two \u0020spaces"`,
+      lines: '[{"id":1,"name":null}]',
+    })
+    await decide(runtime.teamApi, sam, "approved")
+    await until(run, "done")
+    assert.deepEqual(received, [input])
+  })
+
+  test("does not ask when an approver could not see all of the input", async () => {
+    for (const value of [new Map([["to", "x"]]), new Date(), Infinity, 1n]) {
+      const { runtime, received } = setUpInput({ nested: [value] })
+      const run = start(runtime, "Cancel order 4821")
+      await until(run, "failed")
+      assert.match(run.error ?? "", /cancelOrder: .* not plain JSON/)
+      assert.deepEqual(await waitingIds(runtime.teamApi, sam), [])
+      assert.deepEqual(received, [])
+    }
+  })
+
+  test("holds the same call back while the first one runs", async () => {
+    for (const isLost of [true, false]) {
+      let finish = () => {}
+      const { runtime, calls } = setUp({
+        timeoutMs: 20_000,
+        refund: () =>
+          new Promise<void>((resolve, reject) => {
+            finish = isLost ? () => reject(new Error("socket closed")) : resolve
+          }),
+      })
+      const runs = [1, 2, 3].map(() =>
+        start(runtime, "Refund £20 of order 4821")
+      )
+      for (const run of runs) await until(run, "needs_approval")
+      for (const _ of runs) await decide(runtime.teamApi, sam, "approved")
+      await wait(100)
+      assert.equal(calls.length, 1)
+
+      // Lost: the others never run. Done: each has its own approval, so they run one after the other.
+      for (const expected of isLost ? [1, 1, 1] : [2, 3, 3]) {
+        finish()
+        await wait(50)
+        assert.equal(calls.length, expected)
+      }
+      const status = isLost ? "unknown" : "done"
+      for (const run of runs) await until(run, status)
+    }
+  })
+
+  test("stops once the tool that runs has ended, and starts no other", async () => {
+    let finish = () => {}
+    const { runtime, calls } = setUp({
+      refund: () =>
+        new Promise<void>((resolve) => {
+          finish = resolve
+        }),
+    })
+    const run = start(runtime, "Refund £20 of order 4821")
+    const waiting = start(runtime, "Refund £30 of order 4821")
+    await until(run, "needs_approval")
+    await until(waiting, "needs_approval")
+    await decide(runtime.teamApi, sam, "approved")
+    let hasStopped = false
+    const stopped = runtime.stop().then(() => {
+      hasStopped = true
+    })
+    await decide(runtime.teamApi, sam, "approved")
+    await until(waiting, "failed")
+    assert.equal(hasStopped, false)
+    finish()
+    await stopped
+    assert.equal(calls.length, 1)
+  })
+
   test("calls a cancel tool whatever its input is called", async () => {
     for (const input of [
       z.object({ orderNumber: z.string() }),
@@ -303,6 +522,11 @@ suite("agent runtime", { concurrency: true }, () => {
       ["Cancel the refund of order 4821", /scripted stand-in/],
       ["Cancel order 4821", /I have no cancelOrder tool/],
       ["Refund half of order 4821", /How much should I refund/],
+      ["Refund 20 pounds of order 4821", /How much should I refund/],
+      ["Refund twenty pounds of order 4821", /How much should I refund/],
+      ["Refund $20 of order 4821", /How much should I refund/],
+      ["Refund £20 or £30 of order 4821", /How much should I refund/],
+      ["Why was my refund for order 4821 late?", /Here is order 4821/],
       ["Refund orders 4821 and 4790", /One order at a time/],
     ] as const
     for (const [content, expected] of replies) {

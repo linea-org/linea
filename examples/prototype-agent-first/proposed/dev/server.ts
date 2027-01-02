@@ -11,18 +11,22 @@ import { pipeline } from "node:stream/promises"
 import { build } from "esbuild"
 import { readOrders, resetOrders } from "../../shop/orders.ts"
 import type { AgentRun, RunInput } from "../run.ts"
-import { loadAgent } from "./load-agent.ts"
+import {
+  loadAgent,
+  loadAgentOf,
+  loadAgents,
+  workflowIdOf,
+} from "./load-agent.ts"
+import { RequestError } from "./request-error.ts"
 import { AgentRuntime } from "./runtime.ts"
 
-const agentName = "support"
 const port = Number(process.env.PORT ?? 4114)
 const teamPrefix = "/team-api"
 const origin = `http://localhost:${port}`
 
 type Answer = { status: number; type: string; body: string }
 
-const newRuntime = () =>
-  new AgentRuntime({ loadAgent: () => loadAgent(agentName), origin })
+const newRuntime = () => new AgentRuntime({ loadAgent: loadAgentOf, origin })
 let runtime = newRuntime()
 // Changes with each reset and restart, so that every open page starts again with it.
 let generation = crypto.randomUUID()
@@ -42,6 +46,8 @@ function send(response: ServerResponse, answer: Answer): void {
   response.writeHead(answer.status, {
     "content-type": answer.type,
     "cache-control": "no-store",
+    // Another website must not show the team page in a frame and have someone click Approve in it.
+    "content-security-policy": "frame-ancestors 'none'",
   })
   response.end(answer.body)
 }
@@ -50,6 +56,27 @@ async function readBody(request: IncomingMessage): Promise<string> {
   const chunks: Buffer[] = []
   for await (const chunk of request) chunks.push(chunk as Buffer)
   return Buffer.concat(chunks).toString("utf8")
+}
+
+function parseObject(body: string): Record<string, unknown> {
+  let value: unknown
+  try {
+    value = JSON.parse(body)
+  } catch {
+    // Refused below, like any other body that is not an object.
+  }
+  if (typeof value !== "object" || value === null) {
+    throw new RequestError(400, "The body must be a JSON object")
+  }
+  return value as Record<string, unknown>
+}
+
+function decodePart(part: string): string {
+  try {
+    return decodeURIComponent(part)
+  } catch {
+    throw new RequestError(400, "The address is not valid")
+  }
 }
 
 async function buildPage(): Promise<void> {
@@ -116,8 +143,11 @@ async function answerApi(
   const closed = new AbortController()
   response.once("close", () => closed.abort())
   const body = await readBody(request)
-  const givenKey = request.headers["idempotency-key"]
-  const key = givenKey && `${request.method} ${path} ${givenKey}`
+  if (body) parseObject(body)
+  const { "idempotency-key": givenKey, authorization } = request.headers
+  // With the caller's token, so that nobody gets an answer meant for someone else.
+  const key =
+    givenKey && `${request.method} ${path} ${authorization} ${givenKey}`
   const answer = async (signal: AbortSignal): Promise<Answer> => {
     const answered = await callApi(request, path, body, signal)
     return {
@@ -153,20 +183,20 @@ async function answerApi(
 }
 
 function publicRun(run: AgentRun): AgentRun {
-  const { id, status, reply, steps, approval } = run
-  return { id, status, reply, steps, approval }
+  const { id, status, reply, error, steps, approval } = run
+  return { id, status, reply, error, steps, approval }
 }
 
 async function startRun(name: string, body: string): Promise<Answer> {
-  const { input, user } = JSON.parse(body) as Partial<RunInput>
+  const { input, user } = parseObject(body) as Partial<RunInput>
   if (typeof input !== "string" || input.trim() === "") {
     return failure(400, "`input` must be some text")
   }
   if (user !== "nadia") {
     return failure(400, 'This prototype has one user: "nadia"')
   }
-  await loadAgent(name)
-  const run = runtime.start(input)
+  const agent = await loadAgent(name)
+  const run = runtime.start(agent.name, input)
   return run ? json(201, publicRun(run)) : failure(500, "The run is missing")
 }
 
@@ -177,13 +207,13 @@ async function answerPage(
   const route = `${request.method} ${path}`
   const agentPath = /^\/proposed\/agents\/([^/]+)(\/runs)?$/.exec(path)
   const runId = /^\/proposed\/runs\/([^/]+)$/.exec(path)?.[1]
-  const name = agentPath?.[1] && decodeURIComponent(agentPath[1])
+  const name = agentPath?.[1] && decodePart(agentPath[1])
   if (name && request.method === "POST" && agentPath[2]) {
     return startRun(name, await readBody(request))
   }
   if (name && request.method === "GET" && !agentPath[2]) {
     const agent = await loadAgent(name)
-    return json(200, { name: agent.name, model: agent.model })
+    return json(200, { workflowId: workflowIdOf(agent.name) })
   }
   if (runId && request.method === "GET") {
     const run = runtime.get(runId)
@@ -209,6 +239,8 @@ async function answerPage(
       runtime.losesNextResult = !runtime.losesNextResult
       return json(200, {})
     case "POST /demo/reset":
+      // A tool that is still running would write its change after the reset.
+      await runtime.stop()
       runtime = newRuntime()
       generation = crypto.randomUUID()
       answers = new Map()
@@ -239,7 +271,10 @@ const server = createServer((request, response) => {
   work.catch((cause: unknown) => {
     // A page that has gone away needs no answer.
     if (response.headersSent || response.destroyed) response.destroy()
-    else send(response, failure(500, cause))
+    else {
+      const status = cause instanceof RequestError ? cause.status : 500
+      send(response, failure(status, cause))
+    }
   })
 })
 
@@ -256,5 +291,5 @@ server.listen(port, "127.0.0.1", () => {
   console.log(`  Team   ${origin}/team`)
   console.log(`  Agent  agents/support.ts (edit it, then reload the page)`)
   console.log(`  Model  scripted: no AI, no key, no network\n`)
-  loadAgent(agentName).catch((cause: Error) => console.error(cause.message))
+  loadAgents().catch((cause: Error) => console.error(cause.message))
 })

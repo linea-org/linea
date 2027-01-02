@@ -6,7 +6,7 @@ const input = process.argv[2] ?? "Where is order 4790?"
 
 const run = await linea.agent("support").run({ input, user: "nadia" })
 
-console.log(`${run.status}: ${run.reply ?? "no reply yet"}`)
+console.log(`${run.status}: ${run.reply ?? run.error ?? "no reply yet"}`)
 for (const { tool, input, status, result } of run.steps) {
   console.log(`- ${tool} (${status})`, input, result ?? "")
 }

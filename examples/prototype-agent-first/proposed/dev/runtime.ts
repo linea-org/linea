@@ -10,16 +10,26 @@ import {
   type Approver,
 } from "../agent.ts"
 import { toWords, type AgentRun, type Step } from "../run.ts"
+import { workflowIdOf } from "./load-agent.ts"
 import { askScriptedModel } from "./scripted-model.ts"
 
-const approvalMinutes = 60
 const maximumSteps = 8
 
 type Run = AgentRun & { conversationId: string }
 
+// A call that runs, or that may have happened.
+type Call = {
+  tool: string
+  input: unknown
+  isUnknown: boolean
+  ended: Promise<void>
+}
+
 export type RuntimeOptions = {
-  loadAgent: () => Promise<Agent>
+  /** Finds the agent that a Conversation was started with. */
+  loadAgent: (workflowId: string) => Promise<Agent>
   origin: string
+  approvalMinutes?: number
   thinkingMs?: number
   toolTimeoutMs?: number
 }
@@ -28,16 +38,49 @@ function errorText(cause: unknown): string {
   return cause instanceof Error ? cause.message : String(cause)
 }
 
+function isObject(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value)
+}
+
+// Whether JSON can carry a value whole. It would quietly change a Map, a Date or Infinity.
+function isPlainJson(value: unknown): boolean {
+  if (typeof value === "number") return Number.isFinite(value)
+  if (Array.isArray(value)) return Array.from(value).every(isPlainJson)
+  if (!isObject(value)) {
+    return value === null || ["string", "boolean"].includes(typeof value)
+  }
+  return (
+    [Object.prototype, null].includes(Object.getPrototypeOf(value)) &&
+    // JSON leaves out a value that is undefined, and so the tool does not get it either.
+    Object.values(value).every((one) => one === undefined || isPlainJson(one))
+  )
+}
+
+// A text that would read as another value, such as "true", or whose spaces a page would not show.
+function isMisleading(text: string): boolean {
+  if (/^$|^\s|\s$|\s\s|[^\S \n]/.test(text)) return true
+  try {
+    return typeof JSON.parse(text) !== "number"
+  } catch {
+    return false
+  }
+}
+
+// Text stands as it is unless it would mislead. Everything else is written as JSON.
 function asText(value: unknown): string {
-  return typeof value === "string" ? value : JSON.stringify(value)
+  if (typeof value === "string" && !isMisleading(value)) return value
+  return JSON.stringify(value).replaceAll(
+    /(?<=\s)\s|[^\S ]/g,
+    (space) =>
+      String.raw`\u${space.charCodeAt(0).toString(16).padStart(4, "0")}`
+  )
 }
 
 // Each input under its own name, exactly as the tool will get it.
 function toDetails(input: unknown): Record<string, string> {
-  const isObject = typeof input === "object" && input !== null
   return Object.fromEntries(
-    Object.entries(isObject ? input : { input }).map(([name, value]) => [
-      toWords(name),
+    Object.entries(isObject(input) ? input : { input }).map(([name, value]) => [
+      asText(name),
       asText(value),
     ])
   )
@@ -66,8 +109,9 @@ export class AgentRuntime {
   losesNextResult = false
   private readonly runs = new Map<string, Run>()
   private readonly said = new Map<string, string[]>()
-  // Calls that may have happened. The same call is never made again.
-  private readonly unknownCalls: { tool: string; input: unknown }[] = []
+  // For all agents together: two of them may share the code behind a tool.
+  private readonly calls = new Set<Call>()
+  private isStopped = false
 
   constructor(private readonly options: RuntimeOptions) {
     this.teamApi.setPerson(people[1].id)
@@ -78,9 +122,13 @@ export class AgentRuntime {
   }
 
   /** Starts a run from a server. It gets a conversation of its own, so the user finds it in their chat. */
-  start(content: string): Run | undefined {
-    const now = new Date().toISOString()
-    const conversationId = this.api.addConversation(null, now).id
+  start(agentName: string, content: string): Run | undefined {
+    const { id: conversationId } = this.api.addConversation(
+      null,
+      new Date().toISOString(),
+      people[0].id,
+      workflowIdOf(agentName)
+    )
     const executionId = this.api.startRun(conversationId)
     const message = this.api.addMessage({
       conversationId,
@@ -92,6 +140,12 @@ export class AgentRuntime {
     return this.get(executionId)
   }
 
+  /** Starts no more calls that could change something, and resolves when none is running. */
+  async stop(): Promise<void> {
+    this.isStopped = true
+    await Promise.all([...this.calls].map(({ ended }) => ended))
+  }
+
   /** Plays one message to its end. It never throws: a failure becomes the run's own. */
   async play(turn: DemoTurn): Promise<void> {
     const { message, executionId } = turn
@@ -100,6 +154,7 @@ export class AgentRuntime {
       conversationId: message.conversationId,
       status: "running",
       reply: null,
+      error: null,
       steps: [],
       approval: null,
     }
@@ -109,14 +164,19 @@ export class AgentRuntime {
     try {
       this.api.setRunning(executionId)
       // One version of the agent for the whole run, so an edit cannot change what was approved.
-      const agent = await this.options.loadAgent()
+      const workflowId = this.api.workflowOf(message.conversationId)
+      const agent = await this.options.loadAgent(workflowId)
       this.finish(turn, run, await this.converse(agent, turn, run))
     } catch (cause) {
+      const error = errorText(cause)
       run.status = "failed"
-      this.api.fail(executionId, {
-        code: "execution_failed",
-        message: errorText(cause),
-      })
+      run.error = error
+      const step = run.steps.at(-1)
+      if (step?.status === "running") {
+        step.status = "failed"
+        step.result = { error }
+      }
+      this.api.fail(executionId, { code: "execution_failed", message: error })
     }
   }
 
@@ -167,32 +227,68 @@ export class AgentRuntime {
       step.result = { error: issues.join("; ") }
       return
     }
-    step.input = parsed.data
-    const input = structuredClone(parsed.data)
     const approver = approverOf(tool)
-    if (approver) {
-      if (this.mayHaveHappened(step)) {
-        step.status = "unknown"
-        return
-      }
-      if (!(await this.isApproved(tool, approver, step, run, executionId))) {
-        step.status = "rejected"
-        return
-      }
-      // Another run may have lost the same call while this one waited.
-      if (this.mayHaveHappened(step)) {
-        step.status = "unknown"
-        return
-      }
+    if (!approver) {
+      step.input = parsed.data
+      await this.execute(tool, step, structuredClone(parsed.data), false)
+      return
+    }
+    if (!isPlainJson(parsed.data)) {
+      throw new Error(
+        `${step.tool}: its input holds something that is not plain JSON, so an approver could not see all of it`
+      )
+    }
+    // What is shown and what runs are both read from this one text.
+    const approved = JSON.stringify(parsed.data)
+    step.input = JSON.parse(approved) as unknown
+    if (this.sameCall(step)?.isUnknown) {
+      step.status = "unknown"
+      return
+    }
+    if (!(await this.isApproved(tool, approver, step, run, executionId))) {
+      step.status = "rejected"
+      return
     }
     step.status = "running"
-    await this.execute(tool, step, input, approver !== null)
+    await this.runAlone(step, () =>
+      this.execute(tool, step, JSON.parse(approved), true)
+    )
   }
 
-  private mayHaveHappened({ tool, input }: Step): boolean {
-    return this.unknownCalls.some(
+  private sameCall({ tool, input }: Step): Call | undefined {
+    return [...this.calls].find(
       (call) => call.tool === tool && isDeepStrictEqual(call.input, input)
     )
+  }
+
+  // Holds a call back while the same one runs, and for good when that one may have happened.
+  private async runAlone(
+    step: Step,
+    execute: () => Promise<void>
+  ): Promise<void> {
+    let same = this.sameCall(step)
+    while (same && !same.isUnknown) {
+      await same.ended
+      same = this.sameCall(step)
+    }
+    if (same) {
+      step.status = "unknown"
+      return
+    }
+    if (this.isStopped) throw new Error("The demo was reset")
+    // No await from the check above to `add`, or two calls could both pass it.
+    const { tool, input } = step
+    const call: Call = {
+      tool,
+      input,
+      isUnknown: false,
+      ended: execute().then(() => {
+        call.isUnknown = step.status === "unknown"
+        if (!call.isUnknown) this.calls.delete(call)
+      }),
+    }
+    this.calls.add(call)
+    await call.ended
   }
 
   // The API settles a request once, whatever is clicked, so this resolves once too.
@@ -203,6 +299,7 @@ export class AgentRuntime {
     run: Run,
     executionId: string
   ): Promise<boolean> {
+    const { approvalMinutes: expiresInMinutes = 60 } = this.options
     const isTeam = approver === "team"
     const api = isTeam ? this.teamApi : this.api
     const question = tool.question
@@ -218,7 +315,7 @@ export class AgentRuntime {
           : tool.description,
         details: toDetails(step.input),
       },
-      { expiresInMinutes: approvalMinutes }
+      { expiresInMinutes }
     )
     step.status = "waiting"
     step.approval = { by: approver }
@@ -229,7 +326,7 @@ export class AgentRuntime {
       input: step.input,
       url: isTeam ? `${this.options.origin}/team` : this.options.origin,
     }
-    const expiry = setTimeout(() => api.timeOut(id), approvalMinutes * 60_000)
+    const expiry = setTimeout(() => api.timeOut(id), expiresInMinutes * 60_000)
     expiry.unref()
     const { decision, executionId: askedIn } = await settled
     clearTimeout(expiry)
@@ -262,15 +359,17 @@ export class AgentRuntime {
       if (isLost) throw new Error("The result was lost")
       // What the API would carry: plain JSON, or nothing.
       const sent = JSON.stringify(result ?? null)
-      step.result = JSON.parse(sent) as unknown
-      const isRefusal =
-        typeof step.result === "object" &&
-        step.result !== null &&
-        "error" in step.result
+      const received = JSON.parse(sent) as unknown
+      // Many clients answer `error: null` when all went well. Only a text says that nothing happened.
+      const error = isObject(received) ? (received.error ?? null) : null
+      const isRefusal = typeof error === "string" && error !== ""
+      if (error !== null && !isRefusal) {
+        throw new Error(`${step.tool} returned an \`error\` that is not a text`)
+      }
+      step.result = received
       step.status = isRefusal ? "refused" : "done"
     } catch (cause) {
       if (canChangeThings) {
-        this.unknownCalls.push({ tool: step.tool, input: step.input })
         step.status = "unknown"
       } else {
         step.status = "failed"

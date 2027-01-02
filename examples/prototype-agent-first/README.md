@@ -57,7 +57,10 @@ Every tool asks before it runs, unless you say that it only reads:
   waits for the team, and no money has moved.
 
 `question` is what the approver is asked. Without it they see `Allow "Refund"?`. Either
-way they see the description and the exact input.
+way they see the description and the exact input, under the names your tool gets. A text
+that could be misread, such as `"true"`, is in quotes. A tool that asks can only
+take plain JSON: with a `Map`, a `Date` or `Infinity` in its input, the run fails and
+nobody is asked.
 
 The server enforces this. A request to the team does not exist for the person chatting:
 reading or answering it directly gives 404.
@@ -66,10 +69,13 @@ reading or answering it directly gives 404.
 
 - Each approval runs it once at most. A rejection, or an hour without an answer, runs
   nothing.
-- Return `{ error: "..." }` when you know that nothing happened. If a tool that is not
-  `readOnly` throws, does not answer in 30 seconds, or its result is lost, the outcome is
-  **unknown, check before retrying**. The same tool is then not run again with the same
-  input, until you press **Reset** or restart.
+- Return `{ error: "..." }` when you know that nothing happened. `error: null` is no error.
+- If a tool that is not `readOnly` throws, returns an `error` that is not a text, does not
+  answer in 30 seconds, or its result is lost, the outcome is **unknown, check before
+  retrying**. The same tool is then not run again with the same input, until you press
+  **Reset** or restart.
+- While a tool runs, the same call waits, even when it is approved. It runs only if the
+  first one's outcome becomes known. **Reset** waits for a running tool too.
 - Pass `callId` on as your payment provider's idempotency key.
 
 `pnpm test` in this directory checks these rules.
@@ -84,7 +90,10 @@ Edit [`agents/support.ts`](agents/support.ts), then reload the page and ask agai
   follows only that sentence and `Start every reply with "..."`; a real model would
   read all of the instructions.
 
-A mistake in the file is shown in the page. The scripted model uses three tools, by name:
+For a second agent, add a file to `agents/` with another `name`, and put that name in
+`<LineaChat agent="..." />` or `linea.agent("...")`. A name that does not exist is refused.
+
+A mistake in a file is shown in the page. The scripted model uses three tools, by name:
 `findOrder`, `refund` and, if you add it, `cancelOrder`.
 
 ## Start it from a server

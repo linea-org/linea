@@ -21,8 +21,6 @@ import { toWords, type Step, type StepStatus } from "./run.ts"
 import { chatClient, isSignedOut, signIn } from "./session.ts"
 import "./chat.css"
 
-// The simulated API has one Workflow. An agent's name would stand for it.
-const workflowId = "50000000-0000-4000-8000-000000000005"
 const stepPollMs = 700
 
 const stepText: Record<Exclude<StepStatus, "waiting" | "rejected">, string> = {
@@ -158,20 +156,29 @@ function ChatMessage({ message }: Readonly<{ message: Message }>): ReactNode {
   )
 }
 
-async function startConversation(client: LineaUser): Promise<string> {
+/** The simulated API knows an agent by the id of its Workflow. */
+async function workflowIdFor(agent: string): Promise<string> {
+  const response = await fetch(`/proposed/agents/${encodeURIComponent(agent)}`)
+  const body: unknown = await response.json()
+  if (!response.ok) throw new Error((body as { error: string }).error)
+  return (body as { workflowId: string }).workflowId
+}
+
+async function startConversation(
+  client: LineaUser,
+  agent: string
+): Promise<string> {
+  const workflowId = await workflowIdFor(agent)
   return (await client.conversations.create({ workflowId })).id
 }
 
-/** Opens the newest conversation, so a reload carries on where the user was. */
+/** Opens the newest conversation with this agent, so a reload carries on where the user was. */
 async function open(client: LineaUser, agent: string): Promise<string> {
-  const response = await fetch(`/proposed/agents/${encodeURIComponent(agent)}`)
-  if (!response.ok) {
-    const { error } = (await response.json()) as { error: string }
-    throw new Error(error)
-  }
+  const workflowId = await workflowIdFor(agent)
   if (!(await client.session.get())) await signIn(client)
   const { data } = await client.conversations.list()
-  return data[0]?.id ?? (await startConversation(client))
+  const newest = data.find((one) => one.workflowId === workflowId)
+  return newest?.id ?? (await startConversation(client, agent))
 }
 
 export type LineaChatProps = {
@@ -210,7 +217,12 @@ function Empty({ sendMessage }: Readonly<EmptyProps>): ReactNode {
 const components: ConversationViewComponents = { Message: ChatMessage, Empty }
 
 /** A chat with an agent: messages, progress, results and approvals. It fills its container. */
-export function LineaChat({
+export function LineaChat(props: Readonly<LineaChatProps>): ReactNode {
+  // Another agent is another chat. Nothing of the one before may stay.
+  return <AgentChat key={props.agent} {...props} />
+}
+
+function AgentChat({
   agent,
   suggestions = noSuggestions,
 }: Readonly<LineaChatProps>): ReactNode {
@@ -254,7 +266,7 @@ export function LineaChat({
           <button
             type="button"
             onClick={() => {
-              startConversation(client).then(setConversationId, report)
+              startConversation(client, agent).then(setConversationId, report)
             }}
           >
             New chat

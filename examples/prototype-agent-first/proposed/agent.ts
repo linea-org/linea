@@ -24,10 +24,12 @@ export type AgentTool = {
 type ToolBase<Input extends z.ZodType> = {
   /** What it does. The model reads it, and so does the person who is asked. */
   description: string
+  /** What the model has to give. A tool that asks can only take plain JSON, so that the approver sees all of it. */
   input: Input
   /**
    * Your code. Return `{ error: "..." }` when you know that nothing happened, and the agent passes it on.
-   * When a tool that is not `readOnly` throws, its outcome is unknown: the same call is not made again.
+   * `error: null` is no error. When a tool that is not `readOnly` throws, or returns any other `error`,
+   * its outcome is unknown: the same call is not made again.
    */
   run: (input: z.output<Input>, context: ToolContext) => unknown
 }

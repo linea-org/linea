@@ -19,7 +19,10 @@ export default defineAgent({
     }),
     refund: tool({
       description: "Send money back to the customer's card",
-      input: z.object({ order: z.string(), amount: z.number().positive() }),
+      input: z.object({
+        order: z.string(),
+        amount: z.number().positive().multipleOf(0.01),
+      }),
       approver: "team",
       question: ({ order, amount }) =>
         `Refund £${amount.toFixed(2)} for order ${order}?`,

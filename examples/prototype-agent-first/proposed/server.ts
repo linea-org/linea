@@ -15,9 +15,9 @@ export function createLinea({
         })
       }
     )
-    const body = (await response.json()) as AgentRun | { error: string }
-    if ("error" in body) throw new Error(body.error)
-    return body
+    const body: unknown = await response.json()
+    if (!response.ok) throw new Error((body as { error: string }).error)
+    return body as AgentRun
   }
 
   return {

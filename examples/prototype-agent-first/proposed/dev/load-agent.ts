@@ -5,6 +5,7 @@ import { join } from "node:path"
 import { pathToFileURL } from "node:url"
 import { build } from "esbuild"
 import type { Agent } from "../agent.ts"
+import { RequestError } from "./request-error.ts"
 
 async function load(file: string): Promise<Agent> {
   const { outputFiles } = await build({
@@ -33,17 +34,43 @@ async function load(file: string): Promise<Agent> {
   return agent
 }
 
-export async function loadAgent(name: string): Promise<Agent> {
-  const names: string[] = []
+/** The simulated API starts a Conversation with a Workflow's id, so each agent's name gets an id of its own. */
+export function workflowIdOf(name: string): string {
+  const hex = createHash("sha256").update(name).digest("hex")
+  const parts = [hex.slice(0, 8), hex.slice(8, 12), `8${hex.slice(12, 15)}`]
+  return [...parts, `8${hex.slice(15, 18)}`, hex.slice(18, 30)].join("-")
+}
+
+/** Every agent in `agents/`, by name. Throws when a file is broken or a name is used twice. */
+export async function loadAgents(): Promise<Map<string, Agent>> {
+  const agents = new Map<string, Agent>()
   for (const file of globSync("agents/*.ts")) {
     const agent = await load(file).catch((cause: unknown) => {
       const text = cause instanceof Error ? cause.message : String(cause)
       throw new Error(`${file}: ${text}`, { cause })
     })
-    if (agent.name === name) return agent
-    names.push(agent.name)
+    if (agents.has(agent.name)) {
+      throw new Error(`${file}: another agent is already named "${agent.name}"`)
+    }
+    agents.set(agent.name, agent)
   }
-  throw new Error(
-    `There is no agent named "${name}" in agents/. Found: ${names.join(", ") || "none"}.`
+  return agents
+}
+
+export async function loadAgent(name: string): Promise<Agent> {
+  const agents = await loadAgents()
+  const agent = agents.get(name)
+  if (agent) return agent
+  const names = [...agents.keys()].join(", ") || "none"
+  throw new RequestError(
+    404,
+    `There is no agent named "${name}" in agents/. Found: ${names}.`
   )
+}
+
+export async function loadAgentOf(workflowId: string): Promise<Agent> {
+  for (const [name, agent] of await loadAgents()) {
+    if (workflowIdOf(name) === workflowId) return agent
+  }
+  throw new Error("The agent of this conversation is no longer in agents/")
 }
