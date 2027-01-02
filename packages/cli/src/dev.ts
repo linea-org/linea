@@ -163,6 +163,12 @@ async function seed(context: Context, state: State): Promise<Seeded> {
   )
   const seeded = readSeed(output)
   writeState(context.home, { ...state, seeded })
+  // A Docker VM can start the container without its port when the host's is taken.
+  if (!(await keyStillWorks(context, seeded))) {
+    throw new CliError(
+      `Another Linea answers on ${API_URL}, not the one just started. Stop it and try again.`
+    )
+  }
   return seeded
 }
 
@@ -203,6 +209,8 @@ export async function up(context: Context, platformOption?: string) {
   writeState(context.home, state)
 
   for (const service of BUILT) composeOrFail(context, state, ["build", service])
+  // The build takes minutes, long enough for another program to take a port.
+  await assertPortsFree(context, state)
   if (compose(context, state, ["up", "--detach", "--wait"]).status !== 0) {
     compose(context, state, ["logs", "--tail", "40"])
     throw new CliError("Linea did not start. The last log lines are above.")

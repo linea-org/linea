@@ -74,6 +74,7 @@ describe("linea dev", () => {
       "build background-worker",
       "build execution-worker",
       "build web",
+      "ps --services --status running",
       "up --detach --wait",
       "exec -T api node dist/scripts/dev-seed.js --json",
     ])
@@ -118,18 +119,18 @@ describe("linea dev", () => {
   })
 
   it("seeds again when the saved key is refused", async () => {
-    let refused = false
+    let refusals = 0
     const api = fakeApi(({ url }) =>
-      refused && url.pathname.startsWith("/v1/workflows/")
+      url.pathname.startsWith("/v1/workflows/") && refusals-- > 0
         ? undefined
         : workflow()
     )
     const { context, docker, platform } = setup({}, { fetch: api.fetch })
     await main(context, ["dev", "--platform", platform])
     docker.calls.length = 0
-    refused = true
+    refusals = 1
 
-    await main(context, ["dev", "--platform", platform])
+    expect(await main(context, ["dev", "--platform", platform])).toBe(0)
 
     expect(docker.composed()).toContain(
       "exec -T api node dist/scripts/dev-seed.js --json"
@@ -195,6 +196,31 @@ describe("linea dev", () => {
     expect(await main(context, ["dev", "--platform", platform])).toBe(2)
     expect(err.join()).toContain("Port 4101 is already in use")
     expect(existsSync(statePath(context.home))).toBe(false)
+  })
+
+  it("refuses a port that was taken during the build", async () => {
+    const { context, err, docker, platform } = setup(
+      {},
+      {
+        portInUse: () =>
+          Promise.resolve(docker.composed().includes("build web")),
+      }
+    )
+
+    expect(await main(context, ["dev", "--platform", platform])).toBe(2)
+    expect(err.join()).toContain("Port 4100 is already in use")
+    expect(docker.composed()).not.toContain("up --detach --wait")
+  })
+
+  it("does not take another Linea's answer for its own", async () => {
+    const other = fakeApi(({ url }) =>
+      url.pathname.startsWith("/v1/workflows/") ? undefined : workflow()
+    )
+    const { context, err, out, platform } = setup({}, { fetch: other.fetch })
+
+    expect(await main(context, ["dev", "--platform", platform])).toBe(2)
+    expect(err.join()).toContain("Another Linea answers on")
+    expect(out.join()).not.toContain("Linea is running")
   })
 
   it("does not count its own running services as busy ports", async () => {
