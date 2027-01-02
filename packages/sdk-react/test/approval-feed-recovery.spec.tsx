@@ -6,6 +6,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest"
 import { LineaUserProvider, useApprovalRequests } from "../src/index.js"
 import { authenticatedClient } from "./authenticated-client.js"
 import { approvalRequest, approvalRequestId, executionId } from "./fixtures.js"
+import { revokeUrl } from "./sign-in-as.js"
 import {
   apiBaseUrl,
   authorizationState,
@@ -152,6 +153,43 @@ describe("useApprovalRequests when the stream cannot stay open", () => {
     await quiet(50)
     second.announceCreated()
     await waitFor(() => expect(result.current.pending).toHaveLength(1))
+    unmount()
+  })
+
+  it("does not say reconnecting before the next user's first list", async () => {
+    serveList()
+    const first = openStream()
+    const events = serveEvents([
+      () => first.response,
+      () => {
+        const dropped = openStream()
+        setTimeout(dropped.close, 20)
+        return dropped.response
+      },
+    ])
+    const client = await authenticatedClient()
+    const { result, unmount } = mountFeed(client)
+    await waitFor(() => expect(result.current.connection).toBe("ready"))
+
+    server.use(
+      http.get(listUrl, () => refusal("service_unavailable", 503)),
+      http.delete(revokeUrl, () => new HttpResponse(null, { status: 204 }))
+    )
+    await act(async () => {
+      await client.session.revoke()
+      await signIn(client)
+    })
+    const opened = events.opened()
+    const shown = new Set<string>()
+    await waitFor(
+      () => {
+        shown.add(result.current.connection)
+        expect(events.opened()).toBeGreaterThan(opened + 1)
+      },
+      { interval: 5, timeout: 4_000 }
+    )
+    expect(shown).toContain("error")
+    expect(shown).not.toContain("reconnecting")
     unmount()
   })
 

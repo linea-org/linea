@@ -1,4 +1,12 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
+import {
+  afterEach,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  onTestFinished,
+  vi,
+} from "vitest"
 import {
   LineaUser,
   LineaUserNetworkError,
@@ -31,23 +39,35 @@ function deferred() {
   return { promise, resolve }
 }
 
-/** An API and one browser's storage, for the clients of several tabs. */
+type Session = { subject: string; token: string; isRevoked: boolean }
+
+/**
+ * An API and one browser's storage, for the clients of several tabs.
+ * As the real API does, it revokes the whole session when a token that a refresh has replaced is sent again.
+ */
 function browser() {
   const values = new Map<string, string>()
   const keys = new Map<string, CryptoKey>()
-  const live = new Map<string, string>()
-  const sent: { call: string; subject: string | undefined }[] = []
+  // By every token a session has had.
+  const sessions = new Map<string, Session>()
+  const sent: { call: string; subject: string | undefined; nonce: unknown }[] =
+    []
   let signingIn = nadia
   let sequence = 0
   const nextToken = () => `lnu_${String(++sequence).padStart(32, "0")}`
   const answers: {
     respond: (path: string) => Promise<Response> | Response
     revoke: () => Promise<Response> | Response
+    /** After the token has been replaced. */
+    refreshAnswer: () => Promise<void> | undefined
     isStorageBroken: boolean
+    isStorageReadOnly: boolean
   } = {
     respond: () => json({ data: [], nextCursor: null }),
     revoke: () => new Response(null, { status: 204 }),
+    refreshAnswer: () => undefined,
     isStorageBroken: false,
+    isStorageReadOnly: false,
   }
   const storage: LineaUserStorage = {
     async getItem(key) {
@@ -55,9 +75,11 @@ function browser() {
       return values.get(key) ?? null
     },
     async setItem(key, value) {
+      if (answers.isStorageReadOnly) throw new Error("Storage is read-only")
       values.set(key, value)
     },
     async removeItem(key) {
+      if (answers.isStorageReadOnly) throw new Error("Storage is read-only")
       values.delete(key)
     },
   }
@@ -84,13 +106,14 @@ function browser() {
       keys.delete(id)
     },
   }
-  function credential(subject: string) {
+  function credential(session: Session) {
     const accessToken = nextToken()
-    live.set(accessToken, subject)
+    session.token = accessToken
+    sessions.set(accessToken, session)
     return {
       accessToken,
       tokenType: "DPoP",
-      dpopNonce: "o".repeat(32),
+      dpopNonce: accessToken.slice(4),
       expiresAt: later,
     }
   }
@@ -115,23 +138,41 @@ function browser() {
         201
       )
     }
-    if (path === "/v1/user-sessions") return json(credential(signingIn), 201)
-    const token =
-      new Headers(init.headers).get("authorization")?.replace("DPoP ", "") ?? ""
-    const subject = live.get(token)
-    sent.push({ call: `${init.method} ${path}`, subject })
-    if (!subject) return refusal("session_rotated", 401)
+    if (path === "/v1/user-sessions") {
+      const session = { subject: signingIn, token: "", isRevoked: false }
+      return json(credential(session), 201)
+    }
+    const headers = new Headers(init.headers)
+    const token = headers.get("authorization")?.replace("DPoP ", "") ?? ""
+    const session = sessions.get(token)
+    const proof = Buffer.from(
+      headers.get("dpop")?.split(".")[1] ?? "",
+      "base64url"
+    ).toString()
+    const { nonce } = JSON.parse(proof) as { nonce: unknown }
+    sent.push({
+      call: `${init.method} ${path}`,
+      subject: session?.subject,
+      nonce,
+    })
+    if (!session || session.isRevoked) return refusal("session_revoked", 401)
+    if (session.token !== token) {
+      session.isRevoked = true
+      return refusal("session_rotated", 401)
+    }
     if (path === "/v1/user-sessions/current/refresh") {
-      live.delete(token)
-      return json(credential(subject))
+      const replaced = json(credential(session))
+      await answers.refreshAnswer()
+      return replaced
     }
     if (path === "/v1/user-sessions/current") {
-      live.delete(token)
-      return answers.revoke()
+      const answer = await answers.revoke()
+      if (answer.ok) session.isRevoked = true
+      return answer
     }
     return answers.respond(path)
   }
-  function openTab() {
+  function openTab(onStop?: (stop: () => void) => void) {
     const client = new LineaUser({
       environmentId,
       baseUrl: "https://api.example",
@@ -140,7 +181,8 @@ function browser() {
       proofKeys,
     })
     const changed = vi.fn()
-    client.session.onUserChange(changed)
+    const stop = client.session.onUserChange(changed)
+    onStop?.(stop)
     return { client, changed }
   }
   async function signIn(client: LineaUser, subject: string): Promise<void> {
@@ -153,7 +195,7 @@ function browser() {
       state: authorizationState,
     })
   }
-  return { answers, keys, openTab, sent, signIn }
+  return { answers, keys, openTab, proofKeys, sent, signIn, storage, values }
 }
 
 const approve = (client: LineaUser) =>
@@ -166,6 +208,8 @@ async function signedInTabs() {
   await shared.signIn(first.client, nadia)
   await second.client.conversations.list()
   shared.sent.length = 0
+  first.changed.mockClear()
+  second.changed.mockClear()
   return { ...shared, first, second }
 }
 
@@ -249,9 +293,13 @@ describe("a client whose session another tab changes", () => {
     await signIn(first.client, sam)
     answer.resolve()
     await reading
-    await expect(openTab().client.session.get()).resolves.toMatchObject({
+    const { client } = openTab()
+    await expect(client.session.get()).resolves.toMatchObject({
       externalSubjectId: sam,
     })
+    await client.conversations.list()
+    // Sam's own, not the one the API gave for Nadia's session.
+    expect(sent.at(-1)?.nonce).not.toBe("q".repeat(32))
   })
 
   it("carries on when the same user signs in again", async () => {
@@ -397,24 +445,326 @@ describe("a page that makes no calls", () => {
     await vi.waitFor(() => expect(second.changed).toHaveBeenCalledOnce())
   })
 
-  it("refreshes once when two tabs ask together", async () => {
-    let last: Promise<unknown> = Promise.resolve()
-    vi.stubGlobal("navigator", {
-      locks: {
-        request: (_name: string, _options: unknown, run: () => unknown) => {
-          last = last.then(run, run)
-          return last
-        },
-      },
-    })
-    const { first, second, sent } = await signedInTabs()
-    const sessions = await Promise.all([
-      first.client.session.refresh(),
-      second.client.session.refresh(),
-    ])
-    expect(sessions).toHaveLength(2)
-    expect(sent).toHaveLength(1)
-    await first.client.conversations.list()
-    await second.client.conversations.list()
+  it("stops listening and looking when nobody listens", async () => {
+    let open = 0
+    vi.stubGlobal(
+      "BroadcastChannel",
+      class {
+        constructor() {
+          open += 1
+        }
+        addEventListener() {}
+        postMessage() {}
+        close() {
+          open -= 1
+        }
+      }
+    )
+    const look = vi.spyOn(page, "removeEventListener")
+    const { client } = browser().openTab((stop) => stop())
+    expect(open).toBe(0)
+    expect(look).toHaveBeenCalledOnce()
+
+    vi.stubGlobal("BroadcastChannel", undefined)
+    vi.useFakeTimers({ toFake: ["setInterval", "clearInterval"] })
+    client.session.onUserChange(() => undefined)()
+    expect(vi.getTimerCount()).toBe(0)
   })
+
+  it("hears of the first sign-in, where nobody was signed in", async () => {
+    const { openTab, signIn } = browser()
+    const [first, second] = [openTab(), openTab()]
+    await second.client.session.get()
+    await signIn(first.client, nadia)
+    await vi.waitFor(() => expect(second.changed).toHaveBeenCalledOnce())
+  })
+})
+
+describe("a sign-out", () => {
+  it("answers a nonce challenge", async () => {
+    const { answers, first, sent } = await signedInTabs()
+    const challenge = "r".repeat(32)
+    answers.revoke = () =>
+      sent.length === 1
+        ? new Response(
+            JSON.stringify({ error: { code: "proof_invalid", message: "" } }),
+            { status: 401, headers: { "DPoP-Nonce": challenge } }
+          )
+        : new Response(null, { status: 204 })
+    await first.client.session.revoke()
+    expect(sent).toHaveLength(2)
+    expect(sent[1]?.nonce).toBe(challenge)
+  })
+
+  it("lets no call through when storage keeps the session", async () => {
+    const { answers, first, sent } = await signedInTabs()
+    answers.isStorageReadOnly = true
+    await expect(first.client.session.revoke()).rejects.toThrow("read-only")
+    await expect(approve(first.client)).rejects.toMatchObject({
+      code: "session_unavailable",
+    })
+    await expect(first.client.session.get()).resolves.toBeUndefined()
+    expect(first.changed).toHaveBeenCalledOnce()
+    expect(sent).toEqual([])
+  })
+})
+
+it("does not take an older answer of slow storage for a newer one", async () => {
+  const { first, second, signIn, storage } = await signedInTabs()
+  const reading = deferred()
+  const getItem = storage.getItem.bind(storage)
+  vi.spyOn(storage, "getItem").mockImplementationOnce(async (key) => {
+    const old = await getItem(key)
+    await reading.promise
+    return old
+  })
+  const session = second.client.session.get()
+  const signingIn = signIn(second.client, sam)
+  await new Promise((resolve) => setTimeout(resolve, 20))
+  reading.resolve()
+  await Promise.all([session, signingIn])
+  expect(second.changed).toHaveBeenCalledOnce()
+  await expect(first.client.session.get()).resolves.toMatchObject({
+    externalSubjectId: sam,
+  })
+})
+
+describe("the record of an earlier version", () => {
+  const earlierName = `linea-user-sdk:https://api.example|${environmentId}`
+
+  async function withEarlierSession() {
+    const shared = browser()
+    const key = await shared.proofKeys.create()
+    shared.values.set(
+      earlierName,
+      JSON.stringify({
+        authorization: null,
+        session: {
+          accessToken: `lnu_${"z".repeat(32)}`,
+          dpopNonce: "z".repeat(32),
+          expiresAt: later,
+          externalSubjectId: nadia,
+          proofKeyId: key.id,
+          publicJwk: key.publicJwk,
+        },
+      })
+    )
+    return { ...shared, tab: shared.openTab(), earlierKeyId: key.id }
+  }
+
+  it("is not read, and goes with its key at the next sign-in", async () => {
+    const { earlierKeyId, keys, signIn, tab, values } =
+      await withEarlierSession()
+    await expect(tab.client.session.get()).resolves.toBeUndefined()
+    expect(keys.has(earlierKeyId)).toBe(true)
+    await signIn(tab.client, sam)
+    expect(values.has(earlierName)).toBe(false)
+    expect(keys.has(earlierKeyId)).toBe(false)
+    await tab.client.conversations.list()
+  })
+
+  it("can be written by an earlier tab without changing the user", async () => {
+    const { signIn, tab, values } = await withEarlierSession()
+    const written = values.get(earlierName) ?? ""
+    await signIn(tab.client, sam)
+    values.set(earlierName, written)
+    await expect(tab.client.session.get()).resolves.toMatchObject({
+      externalSubjectId: sam,
+    })
+  })
+
+  it("does not fail the sign-in when it cannot be removed", async () => {
+    const { proofKeys, signIn, tab } = await withEarlierSession()
+    vi.spyOn(proofKeys, "remove").mockRejectedValueOnce(new Error("Locked"))
+    await signIn(tab.client, sam)
+    await expect(tab.client.session.get()).resolves.toBeDefined()
+  })
+})
+
+const locksThatRefuse = {
+  request: () => Promise.reject(new DOMException("Refused", "SecurityError")),
+}
+
+// Two tabs share the locks of the browser. Without those, one client still keeps its own calls apart.
+describe.each([
+  { how: "in two tabs", tabs: 2, page: {}, locks: globalThis.navigator.locks },
+  { how: "in one tab", tabs: 1, page: {}, locks: globalThis.navigator.locks },
+  { how: "without Web Locks", tabs: 1, page: {}, locks: undefined },
+  { how: "with refused locks", tabs: 1, page: {}, locks: locksThatRefuse },
+  { how: "outside a page", tabs: 1, page: undefined, locks: undefined },
+])("calls and a refresh, $how", ({ tabs, page, locks }) => {
+  const refreshCall = "POST /v1/user-sessions/current/refresh"
+  const answered = () => json({ data: [], nextCursor: null })
+
+  async function setUp() {
+    const shared = await signedInTabs()
+    const refreshing = shared.first.client
+    return {
+      ...shared,
+      refreshing,
+      calling: tabs === 2 ? shared.second.client : refreshing,
+    }
+  }
+  beforeEach(() => {
+    vi.stubGlobal(
+      "document",
+      page && Object.assign(new EventTarget(), { visibilityState: "visible" })
+    )
+    vi.stubGlobal("navigator", { locks })
+  })
+  afterEach(() => {
+    vi.useRealTimers()
+    vi.unstubAllGlobals()
+  })
+
+  it("sends a call with the new token when the refresh is answered", async () => {
+    const { answers, calling, refreshing, sent } = await setUp()
+    const answer = deferred()
+    answers.refreshAnswer = () => answer.promise
+    const refresh = refreshing.session.refresh()
+    await vi.waitFor(() => expect(sent).toHaveLength(1))
+    const call = approve(calling).catch((error: unknown) => error)
+    const reading = calling.conversations.list()
+    await new Promise((resolve) => setTimeout(resolve, 30))
+    expect(sent).toHaveLength(1)
+    answer.resolve()
+    await refresh
+    await reading
+    await call
+    expect(sent).toHaveLength(3)
+    await calling.conversations.list()
+  })
+
+  it("refreshes when the calls already sent are answered", async () => {
+    const { answers, calling, refreshing, sent } = await setUp()
+    const answer = deferred()
+    answers.respond = async () => {
+      await answer.promise
+      return answered()
+    }
+    const reading = calling.conversations.list()
+    await vi.waitFor(() => expect(sent).toHaveLength(1))
+    const refresh = refreshing.session.refresh()
+    await new Promise((resolve) => setTimeout(resolve, 30))
+    expect(sent).toHaveLength(1)
+    answer.resolve()
+    await reading
+    await refresh
+    expect(sent.at(-1)?.call).toBe(refreshCall)
+  })
+
+  it("does not wait for good for a call that gets no answer", async () => {
+    const { answers, calling, refreshing, sent } = await setUp()
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] })
+    const answer = deferred()
+    answers.respond = async () => {
+      await answer.promise
+      return answered()
+    }
+    const unanswered = calling.conversations.list()
+    await vi.waitFor(() => expect(sent).toHaveLength(1))
+    const refresh = refreshing.session.refresh()
+    await vi.advanceTimersByTimeAsync(4_900)
+    expect(sent).toHaveLength(1)
+    await vi.advanceTimersByTimeAsync(200)
+    await refresh
+    expect(sent.at(-1)?.call).toBe(refreshCall)
+    // The locks are the browser's, so the next test would wait for it.
+    answer.resolve()
+    await unanswered
+  })
+
+  it("does not send a call that waited too long, and signs nobody out", async () => {
+    const { answers, calling, refreshing, second, sent } = await setUp()
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] })
+    const answer = deferred()
+    answers.refreshAnswer = () => answer.promise
+    const refresh = refreshing.session.refresh()
+    await vi.waitFor(() => expect(sent).toHaveLength(1))
+    const outcome = expect(approve(calling)).rejects.toMatchObject({
+      name: "LineaUserNetworkError",
+      cause: { name: "TimeoutError" },
+    })
+    await vi.advanceTimersByTimeAsync(15_100)
+    await outcome
+    expect(sent).toHaveLength(1)
+    // Late, but it still counts.
+    answer.resolve()
+    await refresh
+    await calling.conversations.list()
+    expect(second.changed).not.toHaveBeenCalled()
+  })
+
+  it("gives up on a refresh without an answer, so that calls go on", async () => {
+    const { answers, calling, refreshing, sent } = await setUp()
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] })
+    answers.refreshAnswer = () => new Promise<void>(() => undefined)
+    const outcome = expect(refreshing.session.refresh()).rejects.toMatchObject({
+      name: "LineaUserNetworkError",
+      cause: { name: "TimeoutError" },
+    })
+    await vi.waitFor(() => expect(sent).toHaveLength(1))
+    await vi.advanceTimersByTimeAsync(30_100)
+    await outcome
+    // Never sent twice, also where the lock was refused.
+    expect(sent).toHaveLength(1)
+    const before = sent.length
+    await calling.conversations.list().catch(() => undefined)
+    expect(sent.length).toBeGreaterThan(before)
+  })
+
+  it("forgets a call that is cancelled while it waits", async () => {
+    const { answers, calling, refreshing, sent } = await setUp()
+    const answer = deferred()
+    answers.refreshAnswer = () => answer.promise
+    const refresh = refreshing.session.refresh()
+    await vi.waitFor(() => expect(sent).toHaveLength(1))
+    const cancel = new AbortController()
+    const call = calling.conversations.list({}, { signal: cancel.signal })
+    await new Promise((resolve) => setTimeout(resolve, 10))
+    cancel.abort()
+    await expect(call).rejects.toMatchObject({ name: "AbortError" })
+    answer.resolve()
+    await refresh
+    expect(sent).toHaveLength(1)
+    await refreshing.session.refresh()
+    await calling.conversations.list()
+  })
+
+  it("does not take a call for one user to the next while it waits", async () => {
+    const { answers, calling, refreshing, sent, signIn } = await setUp()
+    const answer = deferred()
+    answers.refreshAnswer = () => answer.promise
+    const refresh = refreshing.session.refresh().catch(() => undefined)
+    await vi.waitFor(() => expect(sent).toHaveLength(1))
+    const outcome = expect(approve(calling)).rejects.toMatchObject({
+      code: "session_expired",
+    })
+    await signIn(refreshing, sam)
+    answer.resolve()
+    await refresh
+    await outcome
+    expect(sent).toHaveLength(1)
+  })
+})
+
+it("sends one refresh for two tabs that ask together", async () => {
+  vi.stubGlobal("document", new EventTarget())
+  onTestFinished(() => void vi.unstubAllGlobals())
+  const { first, second, sent } = await signedInTabs()
+  await Promise.all([
+    first.client.session.refresh(),
+    second.client.session.refresh(),
+  ])
+  expect(sent).toHaveLength(1)
+})
+
+it("does not make the users of one server wait for each other", async () => {
+  const nadias = await signedInTabs()
+  const sams = await signedInTabs()
+  nadias.answers.refreshAnswer = () => new Promise<void>(() => undefined)
+  void nadias.first.client.session.refresh().catch(() => undefined)
+  await vi.waitFor(() => expect(nadias.sent).toHaveLength(1))
+  await sams.first.client.conversations.list()
+  await sams.first.client.session.refresh()
 })

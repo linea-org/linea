@@ -332,11 +332,13 @@ function useConversationRefreshOnFocus(conversationId: string) {
 
 ## Session refresh and signing in again
 
-`useApprovalRequests` and `useDecision` refresh the signed-in session in the last minute before it expires, once, using `session.refresh()` from `@linealabs/sdk/user`. They do nothing when nobody is signed in, try each session once, and stop when the component unmounts. A user who signs in after the hook mounted is picked up on the feed's next poll or reconnect, which also opens the event stream again, or on the next `decide`. Hooks that mount together share one request.
+`useApprovalRequests` and `useDecision` refresh the signed-in session in the last minute before it expires, once, using `session.refresh()` from `@linealabs/sdk/user`. They do nothing when nobody is signed in, try each session once, and stop when the component unmounts. A user who signs in after the hook mounted, in this tab or another, is picked up at once. The same user signing in again after their session ended is picked up on the feed's next poll or reconnect, which also opens the event stream again, or on the next `decide`. Hooks that mount together share one request.
 
 When the API refuses a refresh, the session has ended: the hook reports a `LineaUserSessionError` with `code` `session_expired` in its `error` (and `useApprovalRequests` moves `connection` to `error`). Ask the user to sign in again. A session that has already expired is not refreshed, and the next call fails with the same error.
 
 When the user signs out with `session.revoke()`, every hook drops what it loaded at once, closes its event stream and ignores calls still in flight. It does the same when a different user signs in on the same `LineaUser`, and then loads again. A session that expires is not a sign-out: the hooks keep their data, and the same user signing in again carries on with it. Call `session.revoke()` from your own sign-out, also when the session may have expired.
+
+Use one `LineaUser` for the whole page rather than one per component: a client that was used with a hook watches the other tabs until the page closes.
 
 This holds for every open tab of your app: when the user signs out or someone else signs in in one of them, the hooks and components in the others drop the data too, and a decision pressed there is not sent.
 

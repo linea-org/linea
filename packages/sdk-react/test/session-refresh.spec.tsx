@@ -77,7 +77,18 @@ function serveFeed(): void {
     http.get(`${apiBaseUrl}/v1/user/approval-requests`, () =>
       HttpResponse.json({ data: [], nextCursor: null })
     ),
-    http.get(`${apiBaseUrl}/v1/user/events`, () => new Promise(() => {}))
+    // Open and silent. A refresh waits for calls without an answer.
+    http.get(
+      `${apiBaseUrl}/v1/user/events`,
+      () =>
+        new HttpResponse(
+          new ReadableStream<Uint8Array>({
+            start: (body) =>
+              body.enqueue(new TextEncoder().encode(": connected\n\n")),
+          }),
+          { headers: { "content-type": "text/event-stream" } }
+        )
+    )
   )
 }
 
@@ -265,33 +276,40 @@ describe("session refresh in the hooks", () => {
     await expect(client.session.get()).resolves.toBeUndefined()
   })
 
-  it("keeps saying the session expired when a slower read finishes after the refusal", async () => {
-    let answerList = () => {}
-    const listed = new Promise<void>((resolve) => {
-      answerList = resolve
-    })
-    server.use(
-      http.get(`${apiBaseUrl}/v1/user/approval-requests`, async () => {
-        await listed
-        return HttpResponse.json({ data: [], nextCursor: null })
-      }),
-      http.post(refreshUrl, () =>
-        HttpResponse.json(
-          { error: { code: "session_rotated", message: "Already rotated" } },
-          { status: 401 }
+  it(
+    "keeps saying the session expired when a slower read finishes after the refusal",
+    { timeout: 10_000 },
+    async () => {
+      let answerList = () => {}
+      const listed = new Promise<void>((resolve) => {
+        answerList = resolve
+      })
+      server.use(
+        http.get(`${apiBaseUrl}/v1/user/approval-requests`, async () => {
+          await listed
+          return HttpResponse.json({ data: [], nextCursor: null })
+        }),
+        http.post(refreshUrl, () =>
+          HttpResponse.json(
+            { error: { code: "session_rotated", message: "Already rotated" } },
+            { status: 401 }
+          )
         )
       )
-    )
-    const client = await clientExpiringIn(30_000)
-    const { result } = renderHook(() => useApprovalRequests(), {
-      wrapper: wrapperFor(client),
-    })
-    await waitFor(() => expect(result.current.connection).toBe("error"))
-    answerList()
-    await quiet(100)
-    expect(result.current.connection).toBe("error")
-    expect(result.current.error).toMatchObject({ code: "session_expired" })
-  })
+      const client = await clientExpiringIn(30_000)
+      const { result } = renderHook(() => useApprovalRequests(), {
+        wrapper: wrapperFor(client),
+      })
+      // The refresh waits 5 seconds for the list before it goes ahead.
+      await waitFor(() => expect(result.current.connection).toBe("error"), {
+        timeout: 7_000,
+      })
+      answerList()
+      await quiet(100)
+      expect(result.current.connection).toBe("error")
+      expect(result.current.error).toMatchObject({ code: "session_expired" })
+    }
+  )
 
   it("does not refresh again after a refresh that did not buy time", async () => {
     serveFeed()

@@ -13,12 +13,18 @@ vi.mock("../src/hooks/follow-timing.js", () => ({ pollIntervalMs: 20 }))
 
 let reads = 0
 let exists = false
+let isNextUnanswered = false
 beforeEach(() => {
   reads = 0
   exists = false
+  isNextUnanswered = false
   server.use(
     http.get(`${apiBaseUrl}/v1/user/executions/${executionId}`, () => {
       reads += 1
+      if (isNextUnanswered) {
+        isNextUnanswered = false
+        return new Promise<never>(() => undefined)
+      }
       return exists
         ? HttpResponse.json(execution)
         : HttpResponse.json(
@@ -84,6 +90,19 @@ it("useExecution keeps saying that a run does not exist", async () => {
   exists = true
   await waitFor(() => expect(result.current.execution).toBeDefined())
   expect(result.current.error).toBeUndefined()
+  unmount()
+})
+
+it("useExecution reports what a read in the background found, when refresh() gets no answer", async () => {
+  const { result, unmount } = await mountExecution()
+  await waitFor(() => expect(result.current.error).toBeDefined())
+  // Past the retries that follow the opening of the stream, which report by themselves.
+  await act(() => new Promise((resolve) => setTimeout(resolve, 2_000)))
+  isNextUnanswered = true
+  act(() => void result.current.refresh())
+  expect(result.current.error).toBeUndefined()
+  await waitFor(() => expect(result.current.isLoading).toBe(false))
+  expect(result.current.error).toMatchObject({ status: 404 })
   unmount()
 })
 

@@ -35,15 +35,3 @@ export function watchOtherTabs(name: string, look: () => void): () => void {
     document.removeEventListener("visibilitychange", onVisibility)
   }
 }
-
-/** Runs `task` in one tab at a time, where the browser can. */
-export function oneTabAtATime<T>(
-  name: string,
-  signal: AbortSignal,
-  task: () => Promise<T>
-): Promise<T> {
-  // Elsewhere one process can serve many users, who must not wait for each other.
-  if (typeof document === "undefined" || !globalThis.navigator?.locks)
-    return task()
-  return navigator.locks.request(name, { signal }, task)
-}

@@ -123,13 +123,16 @@ await client.approvalRequests.decide(
 `session.get()` returns public metadata or `undefined`; it never returns the
 opaque token or proof key. Expired, revoked, or terminally rejected sessions
 are removed with their proof key. Call `session.revoke()` for explicit sign-out,
-and before signing a different user in.
+and before signing a different user in. It signs out whoever is signed in now, in
+every tab, also when the page that calls it still shows an earlier user. While
+one `revoke()` runs, a second one rejects with `session_unavailable`; the user is
+signed out either way.
 
 `session.onUserChange(listener)` calls `listener` when what you loaded for the
 user should go. That is when `session.revoke()` starts, without waiting for the
-API, and when someone else signs in. After a sign-out the next sign-in calls it
-too, so you can load again. A session that expires does not call it, nor does the
-same user signing in after that. It returns a function that stops it. A call
+API, and when someone else signs in. Where nobody is signed in, the next sign-in
+calls it too, so you can load again. A session that expires does not call it, nor
+does the same user signing in after that. It returns a function that stops it. A call
 the previous user left waiting to retry rejects with `session_expired` instead of
 being sent as the new user.
 
@@ -137,14 +140,20 @@ The tabs of a browser share one session, so this also covers the other tabs of
 your app. A sign-out or sign-in in one calls the `listener` in all of them, at
 once or, where the browser has no `BroadcastChannel`, within about two seconds. A
 tab that was frozen in the background hears of it when it is shown again. The
-client also reads the stored session before each call, so a tab that has not
-heard yet cannot act for the earlier user: its call rejects with a
-`LineaUserSessionError` and is not sent. A lost connection signs nobody out.
+client also reads the stored session before each call. In a tab that has not
+heard yet, the first call rejects with a `LineaUserSessionError` and is not sent.
+The calls after it go out as the user who is signed in now, so add a `listener`
+that clears the page. The hooks of `@linealabs/sdk-react` do that for you. A lost
+connection signs nobody out.
+
+Create one client per page and keep it. A client with a `listener` watches the
+other tabs until the listener is stopped, and one used with the hooks of
+`@linealabs/sdk-react` does so until the page closes.
 
 ### What the browser stores
 
 In a browser the client keeps one IndexedDB database, `linea-user-sdk`, with
-one record per `baseUrl` and `environmentId`:
+one record per `baseUrl` and `environmentId`, named `<baseUrl>|<environmentId>|2`:
 
 | Store        | What it holds                                                                                                   | Removed                                                                                                    |
 | ------------ | --------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
@@ -152,6 +161,9 @@ one record per `baseUrl` and `environmentId`:
 | `state`      | While signed in: `accessToken`, `dpopNonce`, `expiresAt`, `externalSubjectId`, `proofKeyId` and `publicJwk`     | When `revoke()` starts, or once the session is found expired or refused                                    |
 | `state`      | After a session ended by itself: `endedKeyId`, its `proofKeyId`, so that other tabs can tell it from a sign-out | At the next sign-in or `revoke()`                                                                          |
 | `proof-keys` | The private P-256 signing key of each session, as a non-extractable `CryptoKey`                                 | With its session. A sign-in over a live session, or closing the page during `revoke()`, leaves the old key |
+
+A record without the `|2` is from an earlier version. The client does not use it,
+and removes it with its key at the next sign-in or `revoke()`.
 
 No API key, password or identity provider token is stored. The access token is
 stored as is, but the API accepts it only with a proof signed by the matching
@@ -167,7 +179,9 @@ constructed, but calls that need state fail with an error.
 
 - `storage` is an async `getItem`, `setItem` and `removeItem`. It receives the
   `state` record above as one JSON string that includes the access token, so
-  back it with the platform's secure storage. It is read before each call.
+  back it with the platform's secure storage. It is read before each call, so
+  `getItem` must return the latest value, and `setItem` and `removeItem` must
+  reject when they fail. A failure you hide looks like a user who signed out.
 - `proofKeys` creates, signs with and removes the signing keys. It returns only
   an opaque key id and the public JWK; private key material must remain in the
   platform key store.
@@ -190,7 +204,14 @@ if (session && Date.parse(session.expiresAt) - Date.now() < 60_000) {
 
 The new token, nonce, and expiry replace the old ones in a single storage
 write, and callers that overlap share one request, also in other tabs where the
-browser has Web Locks. Refresh only works while the current session is still
+browser has Web Locks. The API ends the whole session when it receives a token
+that was already replaced, so other calls wait while a refresh runs, and a
+refresh first waits up to 5 seconds for the calls already sent. A call that has
+waited 15 seconds rejects with `LineaUserNetworkError` and is not sent; a refresh
+fails the same way when the API has not answered after 30 seconds. Without Web
+Locks only the calls of the same client wait for each other.
+
+Refresh only works while the current session is still
 valid; an expired session cannot be refreshed. The API also limits how long one
 sign-in can be extended. When it refuses a refresh
 (the session was revoked, was already replaced, or has reached that limit), the
@@ -198,7 +219,8 @@ SDK removes the session and rejects with a `LineaUserSessionError` whose `code`
 is `session_expired`; its `cause` is the API error. Send the user back through
 sign-in. A refresh is never retried: a dropped connection rejects with
 `LineaUserNetworkError` and keeps the session. If the API had already replaced
-the token, the next refresh is refused and the user signs in again.
+the token, the next call is refused and the user signs in again. The same happens
+when the page is closed or reloaded before the answer arrives.
 `@linealabs/sdk-react` calls `session.refresh()` for you, see its README.
 
 `events.stream()` uses authenticated streaming fetch, resumes with
