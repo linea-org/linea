@@ -14,42 +14,49 @@ function resultOf(execution: Execution | undefined): Result {
 }
 
 const finished = new Set(["succeeded", "failed", "cancelled"])
+const firstWaitMs = 2_000
+const longestWaitMs = 16_000
 
 /**
  * Reads the run until it ends. ConversationView already follows it with `useExecution`, and a second one here would
- * hold another of the three event streams that a person may have.
+ * hold another of the three event streams that a person may have. It also loads its messages again when the run ends,
+ * so a new `message` is the time to look, and the reads in between can be rare.
  */
-function useResult(executionId: string): Result {
+function useResult(message: Message): Result {
   const client = useLineaUser()
-  const [execution, setExecution] = useState<Execution>()
+  const { executionId } = message
+  const [ended, setEnded] = useState<Execution>()
+  const hasEnded = ended !== undefined
   useEffect(() => {
+    if (!executionId || hasEnded) return
     let timeout: ReturnType<typeof setTimeout> | undefined
     let isActive = true
-    async function read() {
-      const latest = await client.executions.get(executionId).then(
+    async function read(id: string, waitMs: number) {
+      const latest = await client.executions.get(id).then(
         ({ current }) => current,
         // ConversationView reports it, and the next read may work.
         () => undefined
       )
       if (!isActive) return
-      if (latest && finished.has(latest.status)) setExecution(latest)
-      else timeout = setTimeout(() => void read(), 2_000)
+      if (latest && finished.has(latest.status)) setEnded(latest)
+      else {
+        const nextWaitMs = Math.min(waitMs * 2, longestWaitMs)
+        timeout = setTimeout(() => void read(id, nextWaitMs), waitMs)
+      }
     }
-    void read()
+    void read(executionId, firstWaitMs)
     return () => {
       isActive = false
       clearTimeout(timeout)
     }
-  }, [client, executionId])
-  return resultOf(execution)
+  }, [client, message, executionId, hasEnded])
+  return resultOf(ended)
 }
 
 /** Moves the flight on the page once the run says so, and shows a fixed answer, which Linea does not save as a message. */
-function RunResult({
-  executionId,
-  conversationId,
-}: Readonly<{ executionId: string; conversationId: string }>) {
-  const { moved, reply } = useResult(executionId)
+function RunResult({ message }: Readonly<{ message: Message }>) {
+  const { conversationId } = message
+  const { moved, reply } = useResult(message)
   useEffect(() => {
     if (moved) moveFlight(conversationId)
   }, [moved, conversationId])
@@ -64,10 +71,7 @@ function LiveMessage({ message }: Readonly<{ message: Message }>) {
         <small className="by-ai">Written by AI</small>
       ) : null}
       {message.role === "user" && message.executionId ? (
-        <RunResult
-          executionId={message.executionId}
-          conversationId={message.conversationId}
-        />
+        <RunResult message={message} />
       ) : null}
     </>
   )
