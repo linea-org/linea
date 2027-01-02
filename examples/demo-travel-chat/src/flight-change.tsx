@@ -5,15 +5,17 @@ import { visibleText } from "linea-demo-kit"
 export function FlightChange({
   request,
 }: Readonly<Pick<ApprovalCardPartProps, "request">>) {
+  const details = Object.entries(request.display.details ?? {})
+  if (details.length === 0) return null
   return (
     <dl className="change">
-      {Object.entries(request.display.details ?? {}).map(([label, value]) => {
+      {details.map(([label, value]) => {
         const [time, route] = visibleText(value).split(/, (.*)/s)
         const isFlight = route !== undefined && /^(From|To)$/.test(label)
         return (
           <div key={label} data-flight={isFlight ? label : undefined}>
-            <dt>{visibleText(label)}</dt>
-            <dd>
+            <dt dir="auto">{visibleText(label)}</dt>
+            <dd dir="auto">
               <b>{isFlight ? time : visibleText(value)}</b>
               {isFlight ? <span>{route}</span> : null}
             </dd>

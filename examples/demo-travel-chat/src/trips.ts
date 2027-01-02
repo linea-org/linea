@@ -12,6 +12,14 @@ export type Trip = {
   stay: { name: string; note: string }
   out: Flight
   back: Flight
+  /** The other flight out that can still be had. It is gone once it is booked. */
+  other?: {
+    out: Flight
+    when: string
+    fare: string
+    payment: string
+    seat: string
+  }
 }
 
 const trips = new Map<string, Trip>()
@@ -22,9 +30,13 @@ export function saveTrip(conversationId: string, trip: Trip): void {
   for (const listener of listeners) listener()
 }
 
-export function moveFlight(conversationId: string, out: Flight): void {
+/** Books the other flight, and with it the day that the trip starts. */
+export function moveFlight(conversationId: string): void {
   const trip = trips.get(conversationId)
-  if (trip) saveTrip(conversationId, { ...trip, out })
+  if (!trip) return
+  const { other, ...booked } = trip
+  if (!other) return
+  saveTrip(conversationId, { ...booked, out: other.out, when: other.when })
 }
 
 function subscribe(listener: () => void): () => void {
@@ -37,6 +49,6 @@ export function useTrip(conversationId: string): Trip | undefined {
   return useSyncExternalStore(subscribe, () => trips.get(conversationId))
 }
 
-export function placeOf(conversationId: string): Place | undefined {
-  return trips.get(conversationId)?.place
+export function tripOf(conversationId: string): Trip | undefined {
+  return trips.get(conversationId)
 }

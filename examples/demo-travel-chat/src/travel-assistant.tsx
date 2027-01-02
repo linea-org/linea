@@ -9,12 +9,12 @@ import { Brand } from "./brand"
 import { FlightChange } from "./flight-change"
 import { Poster } from "./posters"
 import { TripPanel } from "./trip-panel"
-import { placeOf } from "./trips"
+import { tripOf } from "./trips"
 
 const workflowId = "50000000-0000-4000-8000-000000000005"
 
 const starters = [
-  "Move my flight to Friday",
+  "Can I change a flight later?",
   "What can I bring as luggage?",
   "Book an airport transfer",
 ]
@@ -165,7 +165,7 @@ export function TravelAssistant() {
         </header>
         <ul>
           {conversations.map(({ id, title, lastActivityAt }) => {
-            const place = placeOf(id)
+            const place = tripOf(id)?.place
             return (
               <li key={id}>
                 <button

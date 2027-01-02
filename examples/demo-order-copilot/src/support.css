@@ -157,7 +157,7 @@
   font-variant-numeric: tabular-nums;
 }
 
-.support aside li > span:last-child {
+.support aside li > span:last-child:not([data-tone]) {
   color: var(--demo-muted);
 }
 
@@ -290,6 +290,8 @@
 .support .slip {
   /* Keeps its text for screen readers inside the part of the chat that scrolls. */
   position: relative;
+  /* Not hidden, and with no box around the request below: its title then stays in sight down to the buttons. */
+  overflow: clip;
   max-width: none;
   margin-block: 0.75rem;
   border: 2px solid var(--demo-accent);
@@ -302,6 +304,35 @@
     [data-status="failed"]
   ) {
   border: 1px solid var(--demo-line-strong);
+}
+
+.slip .linea-approval-body {
+  display: contents;
+}
+
+/* Let the approval heading stick to CopilotKit's outer message scroller. */
+.support-chat .cpk\:overflow-y-auto:has(.slip) {
+  overflow: clip;
+}
+
+.support-chat :has(> .cpk\:overflow-y-auto .slip) {
+  scroll-padding-block-start: 5rem;
+}
+
+/* Keep focused decisions above the composer, which otherwise overlays the messages. */
+.support-chat:has(.slip .linea-approval-actions)
+  [data-testid="copilot-input-overlay"] {
+  position: static;
+}
+
+.support-chat:has(.slip .linea-approval-actions)
+  [data-testid="copilot-scroll-content"] {
+  padding-bottom: 2rem !important;
+}
+
+.support-chat:has(.slip .linea-approval-actions)
+  :has(> [data-testid="copilot-scroll-to-bottom"]) {
+  inset-inline: auto 1rem;
 }
 
 .slip .linea-approval-title {
@@ -401,8 +432,47 @@
   }
 }
 
+/* Small enough for the whole request to fit on a phone. */
+@media (max-width: 40rem), (max-height: 40rem) {
+  .slip .linea-approval-header {
+    padding-block: 0.75rem 0.5rem;
+  }
+
+  .slip .linea-approval-title {
+    font-size: 1.25rem;
+    line-height: 1.5rem;
+  }
+
+  .slip-actions {
+    padding-block: 0.75rem;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .slip-actions button {
     transition: none;
+  }
+}
+
+@media (max-height: 30rem) {
+  /* Leave room for the request and its controls on a short screen. */
+  .support [data-testid="copilot-chat-input"] > [data-layout="expanded"] {
+    grid-template-rows: auto;
+    align-items: center;
+  }
+
+  .support
+    [data-testid="copilot-chat-input"]
+    > [data-layout="expanded"]
+    > :nth-child(2) {
+    grid-row: 1;
+    grid-column: 1 / 3;
+  }
+
+  .support
+    [data-testid="copilot-chat-input"]
+    > [data-layout="expanded"]
+    > :last-child {
+    grid-row: 1;
   }
 }

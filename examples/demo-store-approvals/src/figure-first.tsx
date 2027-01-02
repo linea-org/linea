@@ -23,19 +23,20 @@ export function FigureFirst({
   classNames,
 }: Readonly<Pick<ApprovalCardPartProps, "request" | "classNames">>) {
   const details = Object.entries(request.display.details ?? {})
+  if (details.length === 0) return null
   const large = findLarge(details)
   const rest = details.filter((detail) => !large.includes(detail))
   const rows = (shown: Detail[]) =>
     shown.map(([label, value]) => (
       <div key={label}>
-        <dt>{visibleText(label)}</dt>
-        <dd>{visibleText(value)}</dd>
+        <dt dir="auto">{visibleText(label)}</dt>
+        <dd dir="auto">{visibleText(value)}</dd>
       </div>
     ))
   return (
     <div className={classNames.details}>
       {large.length > 0 ? <dl className="figures">{rows(large)}</dl> : null}
-      <dl className="facts">{rows(rest)}</dl>
+      {rest.length > 0 ? <dl className="facts">{rows(rest)}</dl> : null}
     </div>
   )
 }

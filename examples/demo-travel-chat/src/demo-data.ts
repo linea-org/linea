@@ -5,38 +5,66 @@ import {
   wait,
   type DemoTurn,
 } from "linea-demo-kit"
-import { moveFlight, saveTrip } from "./trips"
+import { moveFlight, saveTrip, tripOf } from "./trips"
 
+// One flight change can be in progress per conversation.
+const asking = new Set<string>()
+
+/** Every time and price comes from the trip, so that the request, the reply and the booking agree. */
 async function changeFlight(turn: DemoTurn, requestedAt?: string) {
-  const { settled } = api.requestApproval(
-    turn.executionId,
-    {
-      title: "Change your outbound flight",
-      description: "Your current seat is released as soon as you confirm.",
-      details: {
-        From: "Thu 09:40, London Heathrow to Lisbon",
-        To: "Fri 11:15, London Heathrow to Lisbon",
-        "Fare difference": "£42.00",
-        "Paid with": "Visa ending 4417",
-      },
-    },
-    { requestedAt, expiresInMinutes: 30 }
-  )
-  const request = await settled
-  await wait(1_800)
-  if (request.decision?.outcome === "approved") {
-    moveFlight(turn.message.conversationId, {
-      leaves: "Fri 11:15",
-      lands: "14:00",
-      route: "London Heathrow to Lisbon",
-    })
+  const { conversationId } = turn.message
+  const trip = tripOf(conversationId)
+  if (!trip) {
+    return api.reply(
+      turn,
+      "Nothing is booked for this trip yet. Once it has a flight, I can look for another one."
+    )
   }
-  api.reply(
-    turn,
-    request.decision?.outcome === "approved"
-      ? "Done. You now fly on Friday at 11:15 and land in Lisbon at 14:00. Your seat is 14A, and the new boarding pass is in your email."
-      : "No problem, I left your booking as it was. You still fly on Thursday at 09:40."
-  )
+  const { out, other } = trip
+  if (!other) {
+    return api.reply(
+      turn,
+      `I found no other flight for this trip. You are still booked on ${out.leaves}, ${out.route}.`
+    )
+  }
+  if (asking.has(conversationId)) {
+    return api.reply(
+      turn,
+      `I already asked you about ${other.out.leaves}. Answer that request and I will do the rest.`
+    )
+  }
+  asking.add(conversationId)
+  try {
+    const { settled } = api.requestApproval(
+      turn.executionId,
+      {
+        title: "Change your outbound flight",
+        description: "Your current seat is released as soon as you confirm.",
+        details: {
+          From: `${out.leaves}, ${out.route}`,
+          To: `${other.out.leaves}, ${other.out.route}`,
+          "Fare difference": other.fare,
+          "Paid with": other.payment,
+        },
+      },
+      { requestedAt, expiresInMinutes: 30 }
+    )
+    const request = await settled
+    await wait(1_800)
+    if (request.decision?.outcome !== "approved") {
+      return api.reply(
+        turn,
+        `No problem, I left your booking as it was. You are still booked on ${out.leaves}.`
+      )
+    }
+    moveFlight(conversationId)
+    return api.reply(
+      turn,
+      `Done. You now leave on ${other.out.leaves} and land in ${trip.name} at ${other.out.lands}. Your seat is ${other.seat}, and the new boarding pass is in your email.`
+    )
+  } finally {
+    asking.delete(conversationId)
+  }
 }
 
 /** The Workflow behind the chat: a fixed script instead of a model. */
@@ -55,7 +83,7 @@ async function answer(turn: DemoTurn): Promise<void> {
   if (/bag|luggage/.test(text)) {
     return api.reply(
       turn,
-      "Your fare includes one cabin bag up to 8 kg and one checked bag up to 23 kg. A second checked bag costs £45 each way."
+      "Each traveller can take one cabin bag up to 8 kg and one checked bag up to 23 kg. A second checked bag costs £45 each way."
     )
   }
   api.reply(
@@ -97,6 +125,17 @@ function seed(): void {
       leaves: "Mon 18:30",
       lands: "21:15",
       route: "Lisbon to London Heathrow",
+    },
+    other: {
+      out: {
+        leaves: "Fri 11:15",
+        lands: "14:00",
+        route: "London Heathrow to Lisbon",
+      },
+      when: "Friday to Monday",
+      fare: "£42.00",
+      payment: "Visa ending 4417",
+      seat: "14A",
     },
   })
   const executionId = api.startRun(lisbon.id, minutesAgo(3))

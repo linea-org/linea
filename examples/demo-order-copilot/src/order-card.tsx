@@ -1,6 +1,7 @@
 import { money, ProductArt } from "linea-demo-kit"
 import { useState } from "react"
-import type { Order } from "./demo-data"
+import { useExecution } from "@linealabs/sdk-react"
+import type { Order, Refund } from "./demo-data"
 import "./order-card.css"
 
 export function OrderLoading() {
@@ -9,16 +10,26 @@ export function OrderLoading() {
 
 type OrderCardProps = {
   order: Order
-  isRefunding: boolean
+  /** What was asked for this order, unless it was turned down. */
+  refund: Refund | "asked" | undefined
   onRefund: (pounds: number) => void
+}
+
+/** The button follows the run, so it says what came of the request. */
+function RefundText({ refund }: Readonly<{ refund: Refund }>) {
+  const { execution } = useExecution(refund.executionId)
+  return execution?.status === "succeeded"
+    ? `${money(refund.pounds)} refunded`
+    : "Refund requested"
 }
 
 /** The agent's answer, drawn as something the person can act on. */
 export function OrderCard({
   order,
-  isRefunding,
+  refund,
   onRefund,
 }: Readonly<OrderCardProps>) {
+  const isRefunding = refund !== undefined
   const [left, setLeft] = useState<ReadonlySet<string>>(new Set())
   const chosen = order.lines.filter(
     ({ id, isRefundable }) => isRefundable && !left.has(id)
@@ -77,7 +88,9 @@ export function OrderCard({
           if (pounds > 0 && !isRefunding) onRefund(pounds)
         }}
       >
-        {isRefunding ? "Refund requested" : `Refund ${money(pounds)}`}
+        {refund === undefined ? `Refund ${money(pounds)}` : null}
+        {refund === "asked" ? "Refund requested" : null}
+        {typeof refund === "object" ? <RefundText refund={refund} /> : null}
       </button>
     </section>
   )

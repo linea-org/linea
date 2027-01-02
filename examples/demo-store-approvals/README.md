@@ -25,6 +25,10 @@ Open http://localhost:4112. Set `PORT` to use another port.
 | **Parts**    | `components` and `labels`, for the figure first and then the rest |
 | **Hooks**    | Only `useApprovalRequests`, `useDecision` and `useApprovalCard`   |
 
+`useApprovalCard` leaves the press guard to your markup. The Hooks look ignores
+pointer presses for one second after the request list changes. The SDK's cards
+also guard against the buttons moving.
+
 ## Try
 
 - Wait 8 seconds: a fifth request arrives over the event stream.

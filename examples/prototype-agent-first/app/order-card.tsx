@@ -36,7 +36,7 @@ export function OrderCard({ result }: Readonly<{ result: unknown }>) {
         {Object.entries(rest).map(([name, value]) => (
           <div key={name}>
             <dt>{name}</dt>
-            <dd>{String(value)}</dd>
+            <dd>{typeof value === "string" ? value : JSON.stringify(value)}</dd>
           </div>
         ))}
       </dl>

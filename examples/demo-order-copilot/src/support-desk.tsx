@@ -40,7 +40,11 @@ const messageView = {
   },
 }
 
-const approvalClasses = { root: "slip", actions: "slip-actions" }
+const approvalClasses = {
+  root: "slip",
+  header: "sticky-title",
+  actions: "slip-actions",
+}
 
 type Refunds = Readonly<Record<string, Refund | "asked" | undefined>>
 
@@ -74,10 +78,10 @@ function Desk() {
   function decisionOn(refund: Refund) {
     return requests.find(({ id }) => id === refund.approvalRequestId)?.decision
   }
-  function isRefunding(orderNumber: string): boolean {
+  function refundOf(orderNumber: string): Refund | "asked" | undefined {
     const refund = refunds[orderNumber]
-    if (!refund || refund === "asked") return refund === "asked"
-    return decisionOn(refund)?.outcome !== "rejected"
+    if (!refund || refund === "asked") return refund
+    return decisionOn(refund)?.outcome === "rejected" ? undefined : refund
   }
 
   return (
@@ -103,7 +107,7 @@ function Desk() {
                   {refund && refund !== "asked" ? (
                     <RefundStatus
                       key={refund.executionId}
-                      executionId={refund.executionId}
+                      refund={refund}
                       isDecided={Boolean(decisionOn(refund))}
                     />
                   ) : (
@@ -115,7 +119,7 @@ function Desk() {
           </ul>
         </aside>
         <SupportChat
-          isRefunding={isRefunding}
+          refundOf={refundOf}
           onAskRefund={(orderNumber) =>
             setRefunds((current) => ({ ...current, [orderNumber]: "asked" }))
           }
@@ -141,25 +145,27 @@ function OrderProgress({ order }: Readonly<{ order: Order }>) {
 
 /** The page follows the same run as the chat, so an answer there shows here. */
 function RefundStatus({
-  executionId,
+  refund,
   isDecided,
 }: Readonly<{
-  executionId: string
+  refund: Refund
   isDecided: boolean
 }>) {
-  const { execution } = useExecution(executionId)
+  const { execution } = useExecution(refund.executionId)
   const status = execution?.status
-  if (status === "succeeded") return <em data-tone="positive">Refunded</em>
+  if (status === "succeeded") {
+    return <em data-tone="positive">{money(refund.pounds)} refunded</em>
+  }
   if (status === "failed") return <em data-tone="negative">Not refunded</em>
   return <em>{isDecided ? "Working" : "Needs approval"}</em>
 }
 
 type SupportChatProps = {
-  isRefunding: (orderNumber: string) => boolean
+  refundOf: (orderNumber: string) => Refund | "asked" | undefined
   onAskRefund: (orderNumber: string) => void
 }
 
-function SupportChat({ isRefunding, onAskRefund }: Readonly<SupportChatProps>) {
+function SupportChat({ refundOf, onAskRefund }: Readonly<SupportChatProps>) {
   const { agent } = useAgent()
   const { copilotkit } = useCopilotKit()
 
@@ -184,7 +190,7 @@ function SupportChat({ isRefunding, onAskRefund }: Readonly<SupportChatProps>) {
       return (
         <OrderCard
           order={result}
-          isRefunding={isRefunding(result.number)}
+          refund={refundOf(result.number)}
           onRefund={(pounds) => askRefund(result, pounds)}
         />
       )

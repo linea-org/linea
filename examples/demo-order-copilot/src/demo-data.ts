@@ -72,6 +72,7 @@ export const api = new DemoApi()
 
 export type Refund = {
   orderNumber: string
+  pounds: number
   executionId: string
   approvalRequestId: string
 }
@@ -97,5 +98,10 @@ export function startRefund(order: Order, pounds: number): Refund {
       })
     }
   })
-  return { orderNumber: order.number, executionId, approvalRequestId: id }
+  return {
+    orderNumber: order.number,
+    pounds,
+    executionId,
+    approvalRequestId: id,
+  }
 }
