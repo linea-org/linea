@@ -122,6 +122,11 @@
   line-height: 1.5rem;
 }
 
+.support aside [role="alert"] {
+  margin: 0 0 0.75rem;
+  color: var(--demo-negative);
+}
+
 .support aside ul {
   display: grid;
   gap: 0.75rem;

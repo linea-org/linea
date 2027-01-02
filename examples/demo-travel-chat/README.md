@@ -37,6 +37,14 @@ Open http://localhost:4111. Set `PORT` to use another port.
 The replies are a fixed script in `src/demo-data.ts`; there is no model. Linea has
 no event for a new Message, so a reply arrives whole, not word by word.
 
+## On a real Linea
+
+`pnpm --filter linea-demo-travel-chat start:live`, after the
+[setup](../demo-kit/README.md#run-the-demos-on-a-local-linea). Trips, messages and runs are
+then real. Your team decides a flight change in the Linea dashboard, and the answer comes
+back to the chat. With a model, AI writes the answers, and they are labelled; without one
+they are fixed texts. The booking is made up, and nothing is booked.
+
 ## Fonts and pictures
 
 Overpass, under the SIL Open Font License, in `src/fonts` with its license. The pictures in `src/posters.tsx` were drawn for this demo.

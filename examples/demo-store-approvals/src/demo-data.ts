@@ -109,13 +109,18 @@ async function ask(
   await wait(2_500)
   if (request.decision?.outcome === "approved") api.succeed(executionId)
   else {
-    api.fail(executionId, {
-      code:
-        request.decision?.reason === "timeout"
-          ? "approval_timed_out"
-          : "approval_rejected",
-      message: "The action was not approved",
-    })
+    api.fail(
+      executionId,
+      request.decision?.reason === "timeout"
+        ? {
+            code: "approval_timed_out",
+            message: "Nobody decided an approval in time and the run stopped",
+          }
+        : {
+            code: "approval_rejected",
+            message: "An approval was rejected and the run stopped",
+          }
+    )
   }
 }
 

@@ -11,16 +11,23 @@ import {
   useExecution,
   useLineaUser,
 } from "@linealabs/sdk-react"
+import type { LineaUser } from "@linealabs/sdk/user"
 import {
   CopilotKitApprovalCard,
   useRenderToolResult,
 } from "@linealabs/sdk-react/copilotkit"
 import { money, usePerson, useSignInAgain } from "linea-demo-kit"
-import { useEffect, useState } from "react"
+import { useCallback, useEffect, useState } from "react"
 import { Brand } from "./brand"
-import { orders, orderSchema, type Order, type Refund } from "./demo-data"
+import { orders, orderSchema, type Order } from "./demo-data"
 import { OrderAgent } from "./order-agent"
-import { OrderCard, OrderLoading } from "./order-card"
+import { OrderCard, OrderLoading, type AskedRefund } from "./order-card"
+import {
+  refundState,
+  type Refund,
+  type RefundDesk,
+  type RefundState,
+} from "./refunds"
 
 // CopilotKit's markdown renderer does not redraw a paragraph that grows, so each new word gets a fresh one.
 function StreamedMarkdown({ content }: Readonly<{ content: string }>) {
@@ -48,41 +55,69 @@ const approvalClasses = {
 
 type Refunds = Readonly<Record<string, Refund | "asked" | undefined>>
 
+type SupportDeskProps = {
+  refundsFor: (client: LineaUser, personId: string) => RefundDesk
+}
+
 /**
  * CopilotKit does not know about your users and keeps its messages. A new `key` starts the chat, and what this page
  * remembers about it, again when the user signs out or someone else signs in.
  */
-export function SupportDesk() {
+export function SupportDesk({ refundsFor }: Readonly<SupportDeskProps>) {
   const client = useLineaUser()
   const [chat, setChat] = useState(0)
   useEffect(
     () => client.session.onUserChange(() => setChat((count) => count + 1)),
     [client]
   )
-  return <Desk key={chat} />
+  return <Desk key={chat} refundsFor={refundsFor} />
 }
 
-function Desk() {
+function Desk({ refundsFor }: Readonly<SupportDeskProps>) {
+  const client = useLineaUser()
   const person = usePerson()
-  const [refunds, setRefunds] = useState<Refunds>({})
+  const [desk] = useState(() => refundsFor(client, person.id))
+  const [refunds, setRefunds] = useState<Refunds>(() =>
+    Object.fromEntries(
+      desk.earlier().map((refund) => [refund.orderNumber, refund])
+    )
+  )
+  const [states, setStates] = useState<Readonly<Record<string, RefundState>>>(
+    {}
+  )
   const onError = useSignInAgain()
-  const { requests, error } = useApprovalRequests()
+  const { error, connection } = useApprovalRequests()
   useEffect(() => onError(error), [error, onError])
   // A stand-in for this demo only: in your app, point `runtimeUrl` at your Copilot runtime instead.
   const [agents] = useState(() => ({
-    default: new OrderAgent((refund) =>
-      setRefunds((current) => ({ ...current, [refund.orderNumber]: refund }))
-    ),
+    default: new OrderAgent({
+      refunds: desk,
+      onRefund: (refund) =>
+        setRefunds((current) => ({ ...current, [refund.orderNumber]: refund })),
+      onFailure: (orderNumber, cause) => {
+        setRefunds((current) => ({ ...current, [orderNumber]: undefined }))
+        onError(cause)
+      },
+    }),
   }))
 
-  function decisionOn(refund: Refund) {
-    return requests.find(({ id }) => id === refund.approvalRequestId)?.decision
-  }
-  function refundOf(orderNumber: string): Refund | "asked" | undefined {
+  function refundOf(orderNumber: string): AskedRefund | undefined {
     const refund = refunds[orderNumber]
-    if (!refund || refund === "asked") return refund
-    return decisionOn(refund)?.outcome === "rejected" ? undefined : refund
+    if (!refund) return undefined
+    if (refund === "asked") return {}
+    const state = states[refund.executionId]
+    return state === "refused" ? undefined : { pounds: refund.pounds, state }
   }
+
+  const onState = useCallback(
+    (refund: Refund, state: RefundState) => {
+      setStates((current) => ({ ...current, [refund.executionId]: state }))
+      if (state !== "missing") return
+      desk.forget(refund)
+      setRefunds((current) => ({ ...current, [refund.orderNumber]: undefined }))
+    },
+    [desk]
+  )
 
   return (
     <CopilotKit agents__unsafe_dev_only={agents} enableInspector={false}>
@@ -96,6 +131,9 @@ function Desk() {
         </header>
         <aside aria-labelledby="orders-heading">
           <h2 id="orders-heading">Orders</h2>
+          {connection === "reconnecting" || connection === "error" ? (
+            <p role="alert">Linea does not answer. Trying again.</p>
+          ) : null}
           <ul>
             {orders.map((order) => {
               const refund = refunds[order.number]
@@ -108,7 +146,8 @@ function Desk() {
                     <RefundStatus
                       key={refund.executionId}
                       refund={refund}
-                      isDecided={Boolean(decisionOn(refund))}
+                      waitingLabel={desk.waitingLabel}
+                      onState={onState}
                     />
                   ) : (
                     <OrderProgress order={order} />
@@ -146,22 +185,35 @@ function OrderProgress({ order }: Readonly<{ order: Order }>) {
 /** The page follows the same run as the chat, so an answer there shows here. */
 function RefundStatus({
   refund,
-  isDecided,
+  waitingLabel,
+  onState,
 }: Readonly<{
   refund: Refund
-  isDecided: boolean
+  waitingLabel: string
+  onState: (refund: Refund, state: RefundState) => void
 }>) {
-  const { execution } = useExecution(refund.executionId)
-  const status = execution?.status
-  if (status === "succeeded") {
-    return <em data-tone="positive">{money(refund.pounds)} refunded</em>
-  }
-  if (status === "failed") return <em data-tone="negative">Not refunded</em>
-  return <em>{isDecided ? "Working" : "Needs approval"}</em>
+  const { execution, error } = useExecution(refund.executionId)
+  const state = refundState(execution, error)
+  useEffect(() => onState(refund, state), [state, refund, onState])
+  const label = {
+    checking: "Checking",
+    missing: "Checking",
+    waiting: waitingLabel,
+    working: "Working",
+    refunded: `${money(refund.pounds)} refunded`,
+    refused: "Not refunded",
+    unavailable: "Status unavailable",
+  }[state]
+  return <em data-tone={tones[state]}>{label}</em>
+}
+
+const tones: Partial<Record<RefundState, string>> = {
+  refunded: "positive",
+  refused: "negative",
 }
 
 type SupportChatProps = {
-  refundOf: (orderNumber: string) => Refund | "asked" | undefined
+  refundOf: (orderNumber: string) => AskedRefund | undefined
   onAskRefund: (orderNumber: string) => void
 }
 

@@ -45,8 +45,19 @@ In every look, the title of an open request stays in sight while the page scroll
 - `?design=theme` opens a look, `?theme=dark` opens in dark, and `?demo=loading`,
   `?demo=empty` and `?demo=error` open in that state.
 
-**Answered** lists only what was answered while the page was open, because the API
-lists pending requests only.
+**Answered** lists only what was answered while the page was open, because the demo
+API lists pending requests only. A real Linea also sends recent answers again.
+
+## On a real Linea
+
+`pnpm --filter linea-demo-store-approvals start:live`, after the
+[setup](../demo-kit/README.md#the-store-demo-needs-github). Report a stock problem, then
+decide it in the same page: **Approve** opens one real GitHub issue in your test repository,
+and **Reject** opens nothing.
+
+An admin must first assign the reviewer on the GitHub Connection. Here the same person asks
+and approves, to keep the demo small; in your app they can be two people. The stock counts
+are made up, and the report runs fixed steps with no AI.
 
 ## Fonts and pictures
 

@@ -1,5 +1,6 @@
 import { DemoApi, money, wait } from "linea-demo-kit"
 import { z } from "zod"
+import type { Refund, RefundDesk } from "./refunds"
 
 const art = z.enum(["vase", "shade", "gift", "lamp", "bulb"])
 
@@ -70,15 +71,8 @@ export const orders: Order[] = [
 
 export const api = new DemoApi()
 
-export type Refund = {
-  orderNumber: string
-  pounds: number
-  executionId: string
-  approvalRequestId: string
-}
-
 /** Starts the refund run, which asks for approval before money moves. */
-export function startRefund(order: Order, pounds: number): Refund {
+function startRefund(order: Order, pounds: number): Refund {
   const executionId = api.startRun(null)
   const { id, settled } = api.requestApproval(
     executionId,
@@ -94,7 +88,7 @@ export function startRefund(order: Order, pounds: number): Refund {
     else {
       api.fail(executionId, {
         code: "approval_rejected",
-        message: "The refund was not approved",
+        message: "An approval was rejected and the run stopped",
       })
     }
   })
@@ -104,4 +98,13 @@ export function startRefund(order: Order, pounds: number): Refund {
     executionId,
     approvalRequestId: id,
   }
+}
+
+/** Refunds on the demo API, decided in the chat. */
+export const demoRefunds: RefundDesk = {
+  notice: "This needs your approval before the money moves.",
+  waitingLabel: "Needs approval",
+  earlier: () => [],
+  forget: () => undefined,
+  start: (order, pounds) => Promise.resolve(startRefund(order, pounds)),
 }

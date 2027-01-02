@@ -54,8 +54,9 @@ export const people: readonly [DemoPerson, DemoPerson] = [
 ]
 const latencyMs = 350
 const slowLatencyMs = 5_000
-// The limit the real API documents for one End-User Session.
+// The limits of the real API, for one person.
 const maximumStreams = 3
+const sessionLifetimeMs = 15 * 60_000
 
 export function minutesAgo(minutes: number): string {
   return new Date(Date.now() - minutes * 60_000).toISOString()
@@ -201,7 +202,6 @@ export class DemoApi {
     if (conversation) {
       this.conversations.set(conversation.id, {
         ...conversation,
-        title: conversation.title ?? input.content.slice(0, 60),
         lastActivityAt: createdAt,
         updatedAt: createdAt,
       })
@@ -243,6 +243,7 @@ export class DemoApi {
     this.finishRun(executionId, { status: "succeeded", output })
   }
 
+  // The real API has one fixed message for each code, so give that one.
   fail(executionId: string, error: NonNullable<Execution["error"]>): void {
     this.finishRun(executionId, { status: "failed", error })
   }
@@ -310,7 +311,6 @@ export class DemoApi {
       id: crypto.randomUUID(),
       outcome,
       reason: "timeout",
-      decidedBy: "system",
       comment: null,
       decidedAt: new Date().toISOString(),
     })
@@ -397,8 +397,18 @@ export class DemoApi {
     return this.found(item && this.owns(personId, item) ? item : undefined)
   }
 
+  private approvalOf(personId: string, id: string): ApprovalRequest {
+    const request = this.approvals.get(id)
+    if (request && this.owns(personId, request)) return request
+    throw new Refusal(
+      "approval_request_wrong_subject",
+      404,
+      "Approval Request is unavailable"
+    )
+  }
+
   private signIn(pathname: string, headers: Headers): Response {
-    const inAnHour = new Date(Date.now() + 3_600_000).toISOString()
+    const expiresAt = new Date(Date.now() + sessionLifetimeMs).toISOString()
     if (pathname.endsWith("/authorization")) {
       const state = `${token("s")}${token("s")}`.slice(0, 43)
       return json(201, {
@@ -411,7 +421,7 @@ export class DemoApi {
         externalSubjectId: this.personId,
         exchangeToken: token("lnx_"),
         dpopNonce: token("n"),
-        expiresAt: inAnHour,
+        expiresAt,
       })
     }
     const isRefresh = pathname.endsWith("/refresh")
@@ -422,7 +432,7 @@ export class DemoApi {
       accessToken: this.latestToken,
       tokenType: "DPoP",
       dpopNonce: token("n"),
-      expiresAt: inAnHour,
+      expiresAt,
     })
   }
 
@@ -472,16 +482,17 @@ export class DemoApi {
               right.lastActivityAt.localeCompare(left.lastActivityAt)
             )
         )
-      case "POST conversations":
+      case "POST conversations": {
+        const { title, workflowId } = (body ?? {}) as {
+          title?: string
+          workflowId?: string
+        }
+        const now = new Date().toISOString()
         return json(
           201,
-          this.addConversation(
-            null,
-            new Date().toISOString(),
-            personId,
-            (body as { workflowId?: string } | undefined)?.workflowId
-          )
+          this.addConversation(title ?? null, now, personId, workflowId)
         )
+      }
       case "GET conversations/id":
         return json(200, this.ownedBy(personId, this.conversations.get(id)))
       case "GET conversations/id/messages":
@@ -504,9 +515,9 @@ export class DemoApi {
         )
       }
       case "GET approval-requests/id":
-        return json(200, this.ownedBy(personId, this.approvals.get(id)))
+        return json(200, this.approvalOf(personId, id))
       case "POST approval-requests/id/decisions":
-        this.ownedBy(personId, this.approvals.get(id))
+        this.approvalOf(personId, id)
         return json(201, this.receiveDecision(id, body, headers))
       default:
         throw new Refusal(
@@ -577,7 +588,6 @@ export class DemoApi {
       id: crypto.randomUUID(),
       outcome: decision,
       reason: "human",
-      decidedBy: "end_user",
       comment: comment ?? null,
       decidedAt: new Date().toISOString(),
     }
@@ -668,7 +678,10 @@ export class DemoApi {
     personId: string,
     signal: AbortSignal | null | undefined
   ): Response {
-    if (this.streams.size >= maximumStreams) {
+    const open = [...this.streams].filter(
+      (stream) => stream.personId === personId
+    )
+    if (open.length >= maximumStreams) {
       throw new Refusal("rate_limited", 429, "Too many event streams")
     }
     const encoder = new TextEncoder()

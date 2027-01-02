@@ -22,7 +22,37 @@ export type Trip = {
   }
 }
 
+export const lisbonTrip: Trip = {
+  place: "lisbon",
+  name: "Lisbon",
+  when: "Thursday to Monday",
+  travellers: "1 traveller",
+  out: {
+    leaves: "Thu 09:40",
+    lands: "12:25",
+    route: "London Heathrow to Lisbon",
+  },
+  stay: { name: "Casa do Terraço", note: "Breakfast included" },
+  back: {
+    leaves: "Mon 18:30",
+    lands: "21:15",
+    route: "Lisbon to London Heathrow",
+  },
+  other: {
+    out: {
+      leaves: "Fri 11:15",
+      lands: "14:00",
+      route: "London Heathrow to Lisbon",
+    },
+    when: "Friday to Monday",
+    fare: "£42.00",
+    payment: "Visa ending 4417",
+    seat: "14A",
+  },
+}
+
 const trips = new Map<string, Trip>()
+let sampleTrip: Trip | undefined
 const listeners = new Set<() => void>()
 
 export function saveTrip(conversationId: string, trip: Trip): void {
@@ -30,9 +60,18 @@ export function saveTrip(conversationId: string, trip: Trip): void {
   for (const listener of listeners) listener()
 }
 
+/** Shows this booking for every Conversation without one of its own. */
+export function setSampleTrip(trip: Trip): void {
+  sampleTrip = trip
+}
+
+export function tripOf(conversationId: string): Trip | undefined {
+  return trips.get(conversationId) ?? sampleTrip
+}
+
 /** Books the other flight, and with it the day that the trip starts. */
 export function moveFlight(conversationId: string): void {
-  const trip = trips.get(conversationId)
+  const trip = tripOf(conversationId)
   if (!trip) return
   const { other, ...booked } = trip
   if (!other) return
@@ -46,9 +85,5 @@ function subscribe(listener: () => void): () => void {
 
 /** A Conversation that started just now has no trip yet. */
 export function useTrip(conversationId: string): Trip | undefined {
-  return useSyncExternalStore(subscribe, () => trips.get(conversationId))
-}
-
-export function tripOf(conversationId: string): Trip | undefined {
-  return trips.get(conversationId)
+  return useSyncExternalStore(subscribe, () => tripOf(conversationId))
 }

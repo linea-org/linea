@@ -8,6 +8,8 @@
     "./theme.css": "./src/theme.css"
   },
   "scripts": {
+    "live:setup": "node live/setup.mjs",
+    "live:sign-in": "node live/sign-in.mjs",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {

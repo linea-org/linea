@@ -2,47 +2,56 @@ import { useConversations, useLineaUser } from "@linealabs/sdk-react"
 import {
   ConversationView,
   type ConversationViewComponents,
+  type RunStatusLabels,
 } from "@linealabs/sdk-react/ui"
 import { usePerson, useSignInAgain } from "linea-demo-kit"
-import { useEffect, useRef, useState } from "react"
+import { useEffect, useMemo, useRef, useState } from "react"
 import { Brand } from "./brand"
 import { FlightChange } from "./flight-change"
 import { Poster } from "./posters"
 import { TripPanel } from "./trip-panel"
 import { tripOf } from "./trips"
 
-const workflowId = "50000000-0000-4000-8000-000000000005"
-
-const starters = [
-  "Can I change a flight later?",
-  "What can I bring as luggage?",
-  "Book an airport transfer",
-]
-
-const components: ConversationViewComponents = {
-  Message: ({ message }) => (
-    <p className="bubble" dir="auto">
-      {message.content}
-    </p>
-  ),
-  Empty: ({ sendMessage }) => (
-    <div className="starters">
-      <h2>Where shall we start?</h2>
-      {starters.map((content) => (
-        <button
-          key={content}
-          type="button"
-          onClick={() => {
-            // ConversationView offers it again when this fails.
-            sendMessage({ content }).catch(() => undefined)
-          }}
-        >
-          {content}
-        </button>
-      ))}
-    </div>
-  ),
+/** What answers the traveller: the demo API, or a real Linea. */
+export type TravelService = {
+  workflowId: string
+  /** What a trip is called before its first message. */
+  newTripTitle?: string
+  /** Messages to begin with. */
+  starters: readonly string[]
+  /** Draws a message, and what its run did. */
+  Message: NonNullable<ConversationViewComponents["Message"]>
+  runLabels: Partial<RunStatusLabels>
 }
+
+export const Bubble: TravelService["Message"] = ({ message }) => (
+  <p className="bubble" dir="auto">
+    {message.content}
+  </p>
+)
+
+const emptyWith = (
+  starters: readonly string[]
+): ConversationViewComponents["Empty"] =>
+  function Empty({ sendMessage }) {
+    return (
+      <div className="starters">
+        <h2>Where shall we start?</h2>
+        {starters.map((content) => (
+          <button
+            key={content}
+            type="button"
+            onClick={() => {
+              // ConversationView offers it again when this fails.
+              sendMessage({ content }).catch(() => undefined)
+            }}
+          >
+            {content}
+          </button>
+        ))}
+      </div>
+    )
+  }
 
 const labels = { assistant: "Fernway", message: "Ask about your trip" }
 // The traveller agrees to a change of their own trip. "Approve" is a word for staff.
@@ -65,8 +74,6 @@ const approval = {
     timeoutRejected: "Expired, nothing changed",
   },
 }
-const run = { labels: { paused: "Waiting for your answer" } }
-
 function lastActive(at: string): string {
   const date = new Date(at)
   return date.toDateString() === new Date().toDateString()
@@ -115,10 +122,20 @@ function NoTrip({
   )
 }
 
-export function TravelAssistant() {
+type TravelAssistantProps = { service: TravelService }
+
+export function TravelAssistant({ service }: Readonly<TravelAssistantProps>) {
+  const { workflowId, newTripTitle, starters, Message, runLabels } = service
+  // A new component type on each render would draw every message again.
+  const components = useMemo(
+    () => ({ Message, Empty: emptyWith(starters) }),
+    [Message, starters]
+  )
   const client = useLineaUser()
   const person = usePerson()
-  const { conversations, isLoading, error, refresh } = useConversations()
+  const { conversations: all, isLoading, error, refresh } = useConversations()
+  // A real Environment can also hold this person's conversations with other Workflows.
+  const conversations = all.filter((trip) => trip.workflowId === workflowId)
   const [chosenId, setChosenId] = useState<string>()
   const isStarting = useRef(false)
   const onError = useSignInAgain()
@@ -131,7 +148,10 @@ export function TravelAssistant() {
     if (isStarting.current) return
     isStarting.current = true
     try {
-      const { id } = await client.conversations.create({ workflowId })
+      const { id } = await client.conversations.create({
+        workflowId,
+        title: newTripTitle,
+      })
       setChosenId(id)
       await refresh()
     } catch (cause) {
@@ -193,7 +213,7 @@ export function TravelAssistant() {
             )
           })}
         </ul>
-        <p>Signed in as {person.name}</p>
+        <p>{person.name ? `Signed in as ${person.name}` : "Signed in"}</p>
       </nav>
       <main>
         {selected ? (
@@ -204,7 +224,7 @@ export function TravelAssistant() {
               components={components}
               labels={labels}
               approval={approval}
-              run={run}
+              run={{ labels: runLabels }}
               onSend={() => void refresh()}
               onError={onError}
             />

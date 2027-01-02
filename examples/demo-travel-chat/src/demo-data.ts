@@ -5,7 +5,8 @@ import {
   wait,
   type DemoTurn,
 } from "linea-demo-kit"
-import { moveFlight, saveTrip, tripOf } from "./trips"
+import { lisbonTrip, moveFlight, saveTrip, tripOf } from "./trips"
+import { Bubble, type TravelService } from "./travel-assistant"
 
 // One flight change can be in progress per conversation.
 const asking = new Set<string>()
@@ -77,7 +78,7 @@ async function answer(turn: DemoTurn): Promise<void> {
   if (/transfer|taxi|car/.test(text)) {
     return api.fail(turn.executionId, {
       code: "action_failed",
-      message: "The transfer company did not confirm the booking",
+      message: "A call to another system was refused or failed",
     })
   }
   if (/bag|luggage/.test(text)) {
@@ -93,6 +94,17 @@ async function answer(turn: DemoTurn): Promise<void> {
 }
 
 export const api = new DemoApi({ onMessage: answer })
+
+export const demoTravel: TravelService = {
+  workflowId: "50000000-0000-4000-8000-000000000005",
+  starters: [
+    "Can I change a flight later?",
+    "What can I bring as luggage?",
+    "Book an airport transfer",
+  ],
+  Message: Bubble,
+  runLabels: { paused: "Waiting for your answer" },
+}
 
 function seed(): void {
   const lisbon = api.addConversation("Long weekend in Lisbon", minutesAgo(60))
@@ -110,34 +122,7 @@ function seed(): void {
     "Yes. Breakfast is served on the roof terrace from 07:30 to 10:30, and it is already part of your rate.",
     57
   )
-  saveTrip(lisbon.id, {
-    place: "lisbon",
-    name: "Lisbon",
-    when: "Thursday to Monday",
-    travellers: "1 traveller",
-    out: {
-      leaves: "Thu 09:40",
-      lands: "12:25",
-      route: "London Heathrow to Lisbon",
-    },
-    stay: { name: "Casa do Terraço", note: "Breakfast included" },
-    back: {
-      leaves: "Mon 18:30",
-      lands: "21:15",
-      route: "Lisbon to London Heathrow",
-    },
-    other: {
-      out: {
-        leaves: "Fri 11:15",
-        lands: "14:00",
-        route: "London Heathrow to Lisbon",
-      },
-      when: "Friday to Monday",
-      fare: "£42.00",
-      payment: "Visa ending 4417",
-      seat: "14A",
-    },
-  })
+  saveTrip(lisbon.id, lisbonTrip)
   const executionId = api.startRun(lisbon.id, minutesAgo(3))
   const message = api.addMessage(
     {
