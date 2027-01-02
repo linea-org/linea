@@ -2,6 +2,7 @@
 
 import type {
   ApprovalRequest,
+  Conversation,
   CreateMessage,
   DecideApprovalRequest,
   Execution,
@@ -117,6 +118,12 @@ export type ConversationViewProps = {
   labels?: Partial<ConversationViewLabels>
   approval?: ApprovalCardCustomization
   run?: { classNames?: RunStatusClassNames; labels?: Partial<RunStatusLabels> }
+}
+
+function nameOf(conversation: Conversation | undefined, unnamed: string) {
+  return conversation?.title
+    ? showHiddenCharacters(conversation.title)
+    : unnamed
 }
 
 function PlainMessage({ message }: Readonly<{ message: Message }>): ReactNode {
@@ -372,9 +379,7 @@ function View({
   )
   const { isCurrent } = useUserScope()
   const text = { ...defaultLabels, ...labels }
-  const name = conversation?.title
-    ? showHiddenCharacters(conversation.title)
-    : text.conversation
+  const name = nameOf(conversation, text.conversation)
   const [yours, setYours] = useState<ReadonlySet<string>>(new Set())
   // Not the hook's, which ends before `sendError` is set.
   const [isSending, setIsSending] = useState(false)

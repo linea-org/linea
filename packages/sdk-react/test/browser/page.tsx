@@ -36,9 +36,11 @@ window.failNext = false
 
 const size = { width: 200, height: 40 }
 
-async function onDecide({ decision }: { decision: string }) {
+function onDecide({ decision }: { decision: string }): Promise<void> {
   window.sent.push(decision)
-  if (window.failNext) throw new Error("Offline")
+  return window.failNext
+    ? Promise.reject(new Error("Offline"))
+    : Promise.resolve()
 }
 function useCard(request: ApprovalRequest): ApprovalCardState {
   return useApprovalCard({ request, onDecide })

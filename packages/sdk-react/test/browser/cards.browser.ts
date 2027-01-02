@@ -77,7 +77,7 @@ const answers: Record<string, unknown> = {
   [`/v1/user/executions/${executionId}`]: { ...execution, status: "running" },
 }
 
-async function answer(route: Route): Promise<void> {
+function answer(route: Route): Promise<void> {
   const { pathname } = new URL(route.request().url())
   if (pathname === "/") {
     return route.fulfill({
@@ -98,9 +98,27 @@ async function answer(route: Route): Promise<void> {
     ? approvalRequest("rejected").decision
     : answers[pathname]
   // The event stream stays open and silent.
-  if (json === undefined) return
+  if (json === undefined) return Promise.resolve()
   const status = route.request().method() === "POST" ? 201 : 200
   return route.fulfill({ status, json })
+}
+
+async function centerOf(page: Page, selector: string) {
+  const box = await page.locator(selector).boundingBox()
+  if (!box) throw new Error(`${selector} is not on the page`)
+  return { x: box.x + box.width / 2, y: box.y + box.height / 2 }
+}
+async function press(page: Page, selector: string) {
+  const { x, y } = await centerOf(page, selector)
+  await page.mouse.click(x, y)
+}
+const sent = (page: Page) => page.evaluate(() => window.sent)
+const isHeldBack = (page: Page, selector = "#approve") =>
+  page.locator(selector).getAttribute("aria-disabled")
+async function untilReady(page: Page, selector = "#approve") {
+  await page
+    .locator(`${selector}[aria-disabled="false"]`)
+    .waitFor({ timeout: 5_000 })
 }
 
 describe.each([
@@ -127,23 +145,6 @@ describe.each([
       [scene, pending, ids] as const
     )
     return page
-  }
-  async function centerOf(page: Page, selector: string) {
-    const box = await page.locator(selector).boundingBox()
-    if (!box) throw new Error(`${selector} is not on the page`)
-    return { x: box.x + box.width / 2, y: box.y + box.height / 2 }
-  }
-  async function press(page: Page, selector: string) {
-    const { x, y } = await centerOf(page, selector)
-    await page.mouse.click(x, y)
-  }
-  const sent = (page: Page) => page.evaluate(() => window.sent)
-  const isHeldBack = (page: Page, selector = "#approve") =>
-    page.locator(selector).getAttribute("aria-disabled")
-  async function untilReady(page: Page, selector = "#approve") {
-    await page
-      .locator(`${selector}[aria-disabled="false"]`)
-      .waitFor({ timeout: 5_000 })
   }
 
   it.each(["Plain", "Submit", "SubmitActions"])(
