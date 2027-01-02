@@ -5,13 +5,14 @@ import {
   wait,
   type DemoTurn,
 } from "linea-demo-kit"
+import { moveFlight, saveTrip } from "./trips"
 
 async function changeFlight(turn: DemoTurn, requestedAt?: string) {
   const { settled } = api.requestApproval(
     turn.executionId,
     {
       title: "Change your outbound flight",
-      description: "Your current seat is released as soon as this is approved.",
+      description: "Your current seat is released as soon as you confirm.",
       details: {
         From: "Thu 09:40, London Heathrow to Lisbon",
         To: "Fri 11:15, London Heathrow to Lisbon",
@@ -23,6 +24,13 @@ async function changeFlight(turn: DemoTurn, requestedAt?: string) {
   )
   const request = await settled
   await wait(1_800)
+  if (request.decision?.outcome === "approved") {
+    moveFlight(turn.message.conversationId, {
+      leaves: "Fri 11:15",
+      lands: "14:00",
+      route: "London Heathrow to Lisbon",
+    })
+  }
   api.reply(
     turn,
     request.decision?.outcome === "approved"
@@ -74,6 +82,23 @@ function seed(): void {
     "Yes. Breakfast is served on the roof terrace from 07:30 to 10:30, and it is already part of your rate.",
     57
   )
+  saveTrip(lisbon.id, {
+    place: "lisbon",
+    name: "Lisbon",
+    when: "Thursday to Monday",
+    travellers: "1 traveller",
+    out: {
+      leaves: "Thu 09:40",
+      lands: "12:25",
+      route: "London Heathrow to Lisbon",
+    },
+    stay: { name: "Casa do Terraço", note: "Breakfast included" },
+    back: {
+      leaves: "Mon 18:30",
+      lands: "21:15",
+      route: "Lisbon to London Heathrow",
+    },
+  })
   const executionId = api.startRun(lisbon.id, minutesAgo(3))
   const message = api.addMessage(
     {
@@ -95,16 +120,67 @@ function seed(): void {
     "Usually from the last days of March until about 10 April. Your dates, 2 to 9 April, are a good bet.",
     1_500
   )
+  saveTrip(kyoto.id, {
+    place: "kyoto",
+    name: "Kyoto",
+    when: "2 to 9 April",
+    travellers: "2 travellers",
+    out: {
+      leaves: "2 Apr, 09:20",
+      lands: "3 Apr, 06:55",
+      route: "London Heathrow to Osaka",
+    },
+    stay: { name: "Hanamachi House", note: "Room with a garden view" },
+    back: {
+      leaves: "9 Apr, 11:30",
+      lands: "9 Apr, 18:10",
+      route: "Osaka to London Heathrow",
+    },
+  })
 
   const porto = api.addConversation("Team offsite, Porto", minutesAgo(8_640))
   say(porto.id, "user", "How many rooms do we have?", 8_642)
   say(porto.id, "assistant", "Eleven rooms, all at the same hotel.", 8_640)
+  saveTrip(porto.id, {
+    place: "porto",
+    name: "Porto",
+    when: "14 to 17 May",
+    travellers: "11 travellers",
+    out: {
+      leaves: "14 May, 08:05",
+      lands: "10:25",
+      route: "London Gatwick to Porto",
+    },
+    stay: { name: "Ribeira Rooms", note: "11 rooms" },
+    back: {
+      leaves: "17 May, 19:40",
+      lands: "21:55",
+      route: "Porto to London Gatwick",
+    },
+  })
 
   const madeira = api.addConversation(
     "Hiking in Madeira",
     minutesAgo(30),
     people[1].id
   )
+  saveTrip(madeira.id, {
+    place: "madeira",
+    name: "Madeira",
+    when: "6 to 12 May",
+    travellers: "2 travellers",
+    out: {
+      leaves: "6 May, 07:15",
+      lands: "11:05",
+      route: "London Gatwick to Funchal",
+    },
+    stay: { name: "Levada Lodge", note: "Breakfast from 06:30" },
+    back: {
+      leaves: "12 May, 12:00",
+      lands: "15:45",
+      route: "Funchal to London Gatwick",
+    },
+  })
   say(madeira.id, "user", "Is the Pico Ruivo path open in May?", 31)
   say(
     madeira.id,

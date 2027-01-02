@@ -9,7 +9,10 @@ import {
   useApprovalCard,
   type ApprovalCardStatus,
 } from "@linealabs/sdk-react/ui"
+import { visibleText } from "linea-demo-kit"
 import { useEffect } from "react"
+import { AgentFlag } from "./agents"
+import { FigureFirst } from "./figure-first"
 
 /** Only the hooks: none of the SDK's markup or styles. */
 export function OwnQueue({
@@ -18,8 +21,17 @@ export function OwnQueue({
   const { requests, connection, error } = useApprovalRequests()
   const { decide } = useDecision()
   useEffect(() => onError(error), [error, onError])
+  const waiting = requests.filter(({ status }) => status === "pending")
   return (
     <section className="tickets" aria-label="Requests">
+      <h2>
+        {connection === "loading" ? "Loading requests" : null}
+        {connection === "error" && requests.length === 0
+          ? "Requests could not be loaded"
+          : null}
+        {connection === "ready" && waiting.length === 0 ? "All decided" : null}
+        {waiting.length > 0 ? `${waiting.length} to decide` : null}
+      </h2>
       {requests.map((request) => (
         <Ticket
           key={request.id}
@@ -56,12 +68,14 @@ function outcome(status: ApprovalCardStatus, request: ApprovalRequest): string {
 
 function Ticket(props: Readonly<TicketProps>) {
   const card = useApprovalCard(props)
-  const { title, details } = card.request.display
+  const { title, description, details } = card.request.display
   const isOpen = card.status in openText
   return (
     <article className="ticket" data-status={card.status}>
-      <h2>{title}</h2>
-      <p>{details?.["Agent"]}</p>
+      <AgentFlag agent={details?.["Agent"] ?? ""} />
+      <h3>{visibleText(title)}</h3>
+      {description ? <p>{visibleText(description)}</p> : null}
+      <FigureFirst request={card.request} classNames={{}} />
       {isOpen ? (
         <div>
           <button

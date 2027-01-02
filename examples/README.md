@@ -18,7 +18,7 @@ answers come from a small in-page API in [`demo-kit`](demo-kit), passed to
 | Demo                                           | What it shows                                                                       | Opens at              |
 | ---------------------------------------------- | ----------------------------------------------------------------------------------- | --------------------- |
 | [`demo-travel-chat`](demo-travel-chat)         | A chat where the assistant asks before it changes a flight, with `ConversationView` | http://localhost:4111 |
-| [`demo-store-approvals`](demo-store-approvals) | A live `ApprovalQueue`, switched between the default look and each way to change it | http://localhost:4112 |
+| [`demo-store-approvals`](demo-store-approvals) | A live `ApprovalQueue` in a shop's own look, and each way to change it by itself    | http://localhost:4112 |
 | [`demo-order-copilot`](demo-order-copilot)     | A CopilotKit chat that shows an order as a card and asks for approval to refund it  | http://localhost:4113 |
 
 ```sh
@@ -29,8 +29,9 @@ pnpm --filter linea-demo-travel-chat start
 Start them one at a time: each `start` first rebuilds the SDK packages, and two
 rebuilds at once get in each other's way. Once started they can run together.
 
-The dark bar at the top of each demo puts the API into other states, such as
-offline, a slow answer, a session that has ended or someone else signing in.
+The grey bar at the top of each demo is not part of the product. It puts the API
+into other states, such as offline, a slow answer, a session that has ended or
+someone else signing in.
 
 ## A prototype of an agent-first API
 

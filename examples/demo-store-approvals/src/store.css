@@ -1,7 +1,90 @@
+@font-face {
+  font-family: Archivo;
+  src: url("./fonts/archivo.woff2") format("woff2");
+  font-weight: 100 900;
+}
+
+/* The shop's colours, once for light and once for dark. */
+:root {
+  --demo-ground: #e9eef1;
+  --demo-surface: #ffffff;
+  --demo-hover: #f2f5f7;
+  --demo-text: #0f1b26;
+  --demo-muted: #51616f;
+  --demo-line: #d8dfe5;
+  --demo-line-strong: #8d9ba7;
+  --demo-accent: #0f1b26;
+  --demo-accent-text: #ffffff;
+  --demo-positive: #0b6a50;
+  --demo-negative: #b4231f;
+  --demo-radius: 0.125rem;
+  --demo-font: Archivo, system-ui, sans-serif;
+  --signal: #ffcc1a;
+  --signal-text: #0f1b26;
+}
+
+.dark {
+  --demo-ground: #0a121a;
+  --demo-surface: #121d27;
+  --demo-hover: #1b2833;
+  --demo-text: #eef3f7;
+  --demo-muted: #9fb0be;
+  --demo-line: #263541;
+  --demo-line-strong: #5a6c7b;
+  --demo-accent: #eef3f7;
+  --demo-accent-text: #0f1b26;
+  --demo-positive: #6fd3ae;
+  --demo-negative: #ff9a8f;
+}
+
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.625rem;
+  font-size: 1.125rem;
+  font-weight: 750;
+  line-height: 1.5rem;
+  letter-spacing: -0.01em;
+}
+
+.brand svg {
+  width: 1.5rem;
+  height: 1.5rem;
+  outline: 1px solid rgb(127 140 150 / 50%);
+}
+
+.flag {
+  display: block;
+  flex: none;
+  width: 1.25rem;
+  height: 1.25rem;
+  outline: 1px solid rgb(127 140 150 / 50%);
+}
+
+/* The switch is the demo's: it is in its bar. */
+.look-switch {
+  display: flex;
+  flex: 0 0 100%;
+  flex-wrap: wrap;
+  align-items: center;
+  margin: 0;
+  border: 0;
+  padding: 0 0 0.25rem;
+}
+
+.look-switch span {
+  margin-left: 0.5rem;
+}
+
+/* The page */
 .desk {
   display: flex;
   flex-direction: column;
   height: 100%;
+}
+
+.desk > header :is(h1, p) {
+  margin: 0;
 }
 
 .desk > header {
@@ -9,211 +92,421 @@
   flex: none;
   align-items: center;
   justify-content: space-between;
-  gap: 1rem;
-  min-height: 3.25rem;
-  border-bottom: 1px solid var(--demo-line);
-  padding: 0 1rem;
+  min-height: 3.5rem;
+  padding: 0 1.5rem;
+  color: #ffffff;
+  background: #0f1b26;
 }
 
-.desk h1 {
-  margin: 0;
-  font-size: 0.875rem;
-  font-weight: 600;
+.dark .desk > header {
+  background: #121d27;
 }
 
-.desk > header > fieldset {
-  display: flex;
-  min-width: 0;
-  margin: 0;
-  border: 0;
-  padding: 0;
-}
-
-.desk > header button {
-  height: 2.75rem;
-  border: 0;
-  border-bottom: 2px solid transparent;
-  padding: 0 0.625rem;
-  color: var(--demo-muted);
-  background: transparent;
-  font: inherit;
-  cursor: pointer;
-}
-
-.desk > header button:hover {
-  color: var(--demo-text);
-}
-
-.desk > header button[aria-pressed="true"] {
-  border-color: var(--demo-line-strong);
-  color: var(--demo-text);
-  font-weight: 600;
-}
-
-.desk > header button:focus-visible {
-  outline: 2px solid var(--demo-accent);
-  outline-offset: -2px;
-}
-
-.desk > main {
+.desk-body {
+  position: relative;
+  display: grid;
   flex: 1;
+  grid-template-columns: minmax(0, 46rem) 16rem;
+  align-content: start;
+  align-items: start;
+  justify-content: center;
+  gap: 1.5rem 3rem;
   min-height: 0;
   overflow-y: auto;
-  padding: 2.5rem max(1rem, calc(50% - 20rem));
+  padding: 2rem 1.5rem 3rem;
+}
+
+.desk main {
+  padding: 1.5rem 1.75rem 1.75rem;
+  background: var(--demo-surface);
+}
+
+.agents h2 {
+  margin: 0 0 0.5rem;
+  font-size: 1rem;
+  font-weight: 700;
+  line-height: 1.5rem;
+}
+
+.agents ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.agents li {
+  display: grid;
+  grid-template-columns: 1.25rem minmax(0, 1fr);
+  gap: 0 0.75rem;
+  align-items: center;
+  border-top: 1px solid
+    color-mix(in oklab, var(--demo-line-strong) 45%, transparent);
+  padding: 0.625rem 0;
+}
+
+.agents li > span:nth-of-type(1) {
+  font-weight: 600;
+}
+
+.agents li > span:nth-of-type(2) {
+  grid-column: 2;
+  color: var(--demo-muted);
+  font-size: 0.8125rem;
+  line-height: 1.125rem;
+}
+
+.agents li[data-waiting="true"] > span:nth-of-type(2) {
+  color: var(--demo-text);
 }
 
 /* Theme: the SDK's own values, set once for everything inside. */
-[data-design="theme"] {
-  --linea-accent: oklch(43.7% 0.078 188.216);
-  --linea-line-strong: oklch(43.7% 0.078 188.216);
-  --linea-positive: oklch(43.7% 0.078 188.216);
-  --linea-radius: 0.75rem;
-  --linea-font: ui-rounded, "SF Pro Rounded", Nunito, system-ui, sans-serif;
+:is([data-look="finished"], [data-look="theme"]) {
+  --linea-surface: var(--demo-surface);
+  --linea-hover: var(--demo-hover);
+  --linea-text: var(--demo-text);
+  --linea-muted: var(--demo-muted);
+  --linea-line: var(--demo-line);
+  --linea-line-strong: var(--demo-line-strong);
+  --linea-accent: var(--signal);
+  --linea-accent-text: var(--signal-text);
+  --linea-positive: var(--demo-positive);
+  --linea-negative: var(--demo-negative);
+  --linea-radius: var(--demo-radius);
 }
 
-.dark [data-design="theme"] {
-  --linea-accent: oklch(85.5% 0.138 181.071);
-  --linea-line-strong: oklch(60% 0.118 184.704);
-  --linea-positive: oklch(85.5% 0.138 181.071);
+/* The signal yellow is too light for a focus ring on white. */
+:is([data-look="finished"], [data-look="theme"])
+  :is(button, input, h2):focus-visible {
+  outline-color: var(--demo-text);
 }
 
-/* Classes: the store's own, on the parts that take them. */
-.store-actions {
-  gap: 0.5rem;
-  max-width: none;
+/* Classes: the shop's own, on the parts that take them. */
+.store-heading {
+  align-items: center;
+  border-bottom: 2px solid var(--demo-text);
+  padding-bottom: 1rem;
+  font-size: 1.75rem;
+  font-weight: 750;
+  line-height: 2.25rem;
+  letter-spacing: -0.005em;
+}
+
+.store-heading span {
+  min-width: 2.25rem;
+  padding: 0 0.5rem;
+  color: var(--signal-text);
+  background: var(--signal);
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+
+/* Yellow means that something waits. */
+.linea-queue:not(:has(.store-item)) .store-heading span {
+  color: inherit;
+  background: var(--demo-hover);
+}
+
+.store-item[data-open="true"] {
+  border-color: var(--demo-text);
+}
+
+.store-item[data-open="true"] .linea-queue-title {
+  font-size: 1.25rem;
+  font-weight: 700;
+  line-height: 1.625rem;
+  letter-spacing: -0.01em;
+}
+
+.linea-queue-body .store-actions {
+  gap: 0.75rem;
+  overflow: visible;
+  max-width: 24rem;
+  margin-top: 1rem;
   border: 0;
-  border-radius: 0;
 }
 
-.store-approve,
-.store-reject {
-  border-radius: 999px;
+.linea-queue-body .store-actions button {
+  border: 1px solid var(--demo-line-strong);
+  border-radius: var(--demo-radius);
+  transition: scale 120ms ease-out;
 }
 
-.store-approve {
-  order: -1;
+.store-actions button:not([aria-disabled="true"]):active {
+  scale: 0.98;
 }
 
-.store-reject {
-  border: 1px solid var(--demo-line);
+.store-actions button:focus-visible {
+  outline: 2px solid var(--demo-text);
+  outline-offset: 2px;
 }
 
-/* Parts: what the store draws in place of the list of details. */
-.store-money,
-.store-rest {
+.linea-queue-body .store-actions .store-approve {
+  flex: 2;
+}
+
+.store-actions .store-approve:not([aria-disabled="true"]) {
+  border-color: var(--signal-text);
+  color: var(--signal-text);
+  background: var(--signal);
+}
+
+.store-actions .store-approve:not([aria-disabled="true"]):hover {
+  background: color-mix(in oklab, var(--signal) 82%, #ffffff);
+}
+
+.store-row {
+  min-height: 3.75rem;
+  font-size: 1rem;
+}
+
+.store-item .linea-queue-body {
+  padding-bottom: 1.5rem;
+}
+
+.store-answered li > span:last-of-type {
+  font-weight: 600;
+}
+
+.store-answered
+  li:is([data-status="approved"], [data-outcome="approved"])
+  > span:last-of-type {
+  color: var(--demo-positive);
+}
+
+.store-answered li[data-status="rejected"] > span:last-of-type {
+  color: var(--demo-negative);
+}
+
+.linea-queue-body .store-comment {
+  height: 2.75rem;
+  border: 1px solid var(--demo-line-strong);
+  border-radius: var(--demo-radius);
+  padding-inline: 0.75rem;
+}
+
+/* Parts: what the shop draws in place of the list of details. */
+.figures,
+.facts,
+.figures dd,
+.facts dd {
   margin: 0;
 }
 
-.store-money {
-  font-size: 2.25rem;
-  font-weight: 600;
-  line-height: 2.5rem;
-  letter-spacing: -0.02em;
+.figures {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 2.5rem;
+  padding: 0.25rem 0 1rem;
 }
 
-.store-money span {
-  color: var(--demo-muted);
-  font-size: 0.875rem;
+.figures dt,
+.facts dt {
+  opacity: 0.75;
+  font-size: 0.8125rem;
+  line-height: 1.25rem;
+}
+
+.figures dd {
+  font-size: 2.5rem;
+  font-weight: 750;
+  line-height: 2.75rem;
+  letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
+/* Of two, the first is how it is now. */
+.figures > div:not(:last-child) dd {
+  opacity: 0.75;
   font-weight: 400;
-  letter-spacing: 0;
 }
 
-.store-rest {
-  padding: 0.25rem 0 0.5rem;
-  color: var(--demo-muted);
+.facts {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(8.5rem, 1fr));
+  gap: 0.75rem 1.5rem;
+  padding-bottom: 1rem;
 }
 
-/* Hooks: everything here is the store's. */
+.facts dd {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+/* Hooks: everything here is the shop's. */
+.desk[data-look="hooks"] main {
+  padding: 0;
+  background: none;
+}
+
 .tickets {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(17rem, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(20rem, 100%), 1fr));
   gap: 1rem;
+}
+
+.tickets > h2 {
+  grid-column: 1 / -1;
+  margin: 0;
+  font-size: 1.75rem;
+  font-weight: 750;
+  line-height: 2.25rem;
+  letter-spacing: -0.005em;
 }
 
 .ticket {
   display: flex;
   flex-direction: column;
-  border-radius: 1rem;
-  padding: 1rem;
-  background: var(--demo-hover);
+  padding: 1.25rem;
+  background: var(--demo-surface);
 }
 
-.ticket h2,
-.ticket p {
-  margin: 0;
+.ticket h3 {
+  margin: 0.75rem 0 0;
+  font-size: 1.125rem;
+  font-weight: 700;
+  line-height: 1.5rem;
 }
 
-.ticket h2 {
-  font-size: 1rem;
-  font-weight: 600;
-}
-
-.ticket p,
-.ticket output {
+.ticket > p {
+  margin: 0.25rem 0 1rem;
   color: var(--demo-muted);
+}
+
+.ticket .figures dd {
+  font-size: 1.75rem;
+  line-height: 2.125rem;
+}
+
+.ticket .facts {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.ticket > div:last-of-type:has(button) {
+  display: flex;
+  gap: 0.5rem;
+  margin-top: auto;
+}
+
+.ticket button {
+  flex: 1;
+  min-height: 2.75rem;
+  border: 1px solid var(--demo-line-strong);
+  border-radius: var(--demo-radius);
+  color: var(--demo-text);
+  background: none;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.ticket button:first-child {
+  border-color: var(--signal-text);
+  color: var(--signal-text);
+  background: var(--signal);
+}
+
+.ticket button[aria-disabled="true"] {
+  border-color: var(--demo-line);
+  color: var(--demo-muted);
+  background: var(--demo-hover);
+  cursor: default;
+}
+
+.ticket button:focus-visible {
+  outline: 2px solid var(--demo-text);
+  outline-offset: 2px;
+}
+
+.ticket output {
+  margin-top: auto;
+  font-weight: 700;
+}
+
+.ticket output:empty {
+  display: none;
 }
 
 .ticket output::first-letter {
   text-transform: uppercase;
 }
 
-.ticket[data-status="failed"] output {
+.ticket > div + output {
+  margin-top: 0.5rem;
+}
+
+.ticket[data-status="approved"] output {
+  color: var(--demo-positive);
+}
+
+.ticket:is([data-status="failed"], [data-status="rejected"]) output {
   color: var(--demo-negative);
 }
 
-.ticket div {
-  display: flex;
-  gap: 0.5rem;
-  margin-top: auto;
-  padding: 1rem 0 0.5rem;
-}
+@media (max-width: 64rem) {
+  .desk-body {
+    grid-template-columns: minmax(0, 46rem);
+    padding-top: 1rem;
+  }
 
-.ticket button {
-  height: 2.75rem;
-  border: 0;
-  border-radius: 0.75rem;
-  padding: 0 1.25rem;
-  color: var(--demo-text);
-  background: var(--demo-line);
-  font: inherit;
-  font-weight: 600;
-  cursor: pointer;
-}
+  /* One line of flags above the list. */
+  .agents {
+    order: -1;
+  }
 
-.ticket button:first-child {
-  color: var(--demo-accent-text);
-  background: var(--demo-accent);
-}
-
-.ticket button[aria-disabled="true"] {
-  opacity: 0.5;
-  cursor: default;
-}
-
-.ticket button:focus-visible {
-  outline: 2px solid var(--demo-accent);
-  outline-offset: 2px;
-}
-
-@media (max-width: 48rem) {
-  .desk h1 {
+  .agents h2 {
     display: none;
   }
 
+  .agents ul {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem 1.25rem;
+  }
+
+  .agents li {
+    display: flex;
+    gap: 0.5rem;
+    border: 0;
+    padding: 0;
+  }
+
+  .agents li[data-waiting="false"] {
+    display: none;
+  }
+}
+
+@media (max-width: 40rem) {
   .desk > header {
-    padding: 0;
+    min-height: 3rem;
+    padding: 0 1rem;
   }
 
-  .desk > header > fieldset {
-    flex: 1;
+  .desk-body {
+    padding: 1rem 0 2rem;
   }
 
-  .desk > header button {
-    flex: 1;
-    padding: 0;
+  .desk main {
+    padding: 1rem;
   }
 
-  .desk > main {
-    padding-block: 1.5rem;
+  .agents,
+  .desk[data-look="hooks"] main {
+    padding-inline: 1rem;
+  }
+
+  .store-item .linea-queue-body {
+    padding-inline-start: 0;
+  }
+
+  .linea-queue-body .store-actions {
+    max-width: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .desk .linea-icon-chevron,
+  .linea-queue-body .store-actions button {
+    transition: none;
   }
 }

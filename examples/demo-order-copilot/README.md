@@ -1,6 +1,6 @@
 # Order copilot demo
 
-Harbour Goods support, a made-up CopilotKit chat. Ask for an order, choose what to
+Dockett, a made-up order assistant in a CopilotKit chat. Ask for an order, choose what to
 refund, and approve it in the chat.
 
 ## Run it
@@ -33,3 +33,8 @@ Open http://localhost:4113. Set `PORT` to use another port.
 
 The agent in `src/order-agent.ts` streams fixed answers and has no model. In your
 app, point CopilotKit's `runtimeUrl` at your Copilot runtime.
+
+## Fonts and pictures
+
+Chivo and Chivo Mono, under the SIL Open Font License, in `src/fonts` with their licenses. The products were drawn for the demos, in [`demo-kit`](../demo-kit).
+Nothing is loaded from another site.

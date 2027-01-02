@@ -14,6 +14,7 @@ import {
   useRef,
   useState,
   type ComponentProps,
+  type ComponentType,
   type ReactNode,
   type RefObject,
 } from "react"
@@ -106,12 +107,12 @@ function Steps({ executionId }: Readonly<{ executionId: string }>): ReactNode {
     >
       {steps.map((step) => (
         <li key={step.id} data-status={step.status}>
-          <span>{toWords(step.tool)}</span>
-          <span>
-            {Object.values(step.input as object)
-              .map(toText)
+          <span>{step.approval?.question ?? toWords(step.tool)}</span>
+          <code>
+            {Object.entries(step.input as object)
+              .map(([name, value]) => `${name} ${toText(value)}`)
               .join(", ")}
-          </span>
+          </code>
           <b>{describe(step)}</b>
         </li>
       ))}
@@ -119,13 +120,35 @@ function Steps({ executionId }: Readonly<{ executionId: string }>): ReactNode {
   )
 }
 
+/** `result` is whatever your tool returned, so check it before you draw it. */
+export type ResultComponents = Record<
+  string,
+  ComponentType<{ result: unknown }>
+>
+
+const noResults: ResultComponents = {}
+const Results = createContext(noResults)
+
 /** What the last tool answered, when that is what the reply is about. */
 function Result({ executionId }: Readonly<{ executionId: string }>): ReactNode {
   const steps = useSteps(executionId)
   const card = useFollowEnd(steps)
+  const results = useContext(Results)
   const last = steps.at(-1)
   if (last?.status !== "done" || !last.result) return null
   const { result } = last
+  const Own = results[last.tool]
+  if (Own) {
+    return (
+      <section
+        ref={card}
+        className="linea-result"
+        aria-label={`${toWords(last.tool)} result`}
+      >
+        <Own result={result} />
+      </section>
+    )
+  }
   const rows = Object.entries(typeof result === "object" ? result : { result })
   return (
     <section
@@ -186,6 +209,8 @@ export type LineaChatProps = {
   agent: string
   /** Messages to offer before the first one. */
   suggestions?: string[]
+  /** Your own component for what a tool returned, by the tool's name. Others are shown as a list. */
+  results?: ResultComponents
 }
 
 const noSuggestions: string[] = []
@@ -198,6 +223,7 @@ type EmptyProps = ComponentProps<
 function Empty({ sendMessage }: Readonly<EmptyProps>): ReactNode {
   return (
     <div className="linea-suggestions">
+      <h3>What do you need?</h3>
       {useContext(Suggestions).map((content) => (
         <button
           key={content}
@@ -225,6 +251,7 @@ export function LineaChat(props: Readonly<LineaChatProps>): ReactNode {
 function AgentChat({
   agent,
   suggestions = noSuggestions,
+  results = noResults,
 }: Readonly<LineaChatProps>): ReactNode {
   const [client] = useState(chatClient)
   const [conversationId, setConversationId] = useState<string>()
@@ -273,14 +300,17 @@ function AgentChat({
           </button>
         </header>
         <Suggestions value={suggestions}>
-          <ConversationView
-            conversationId={conversationId}
-            components={components}
-            onError={(cause) => {
-              // It shows its own errors. Only a session that has ended needs something from here.
-              if (isSignedOut(cause)) report(cause)
-            }}
-          />
+          <Results value={results}>
+            <ConversationView
+              conversationId={conversationId}
+              components={components}
+              labels={{ assistant: toWords(agent) }}
+              onError={(cause) => {
+                // It shows its own errors. Only a session that has ended needs something from here.
+                if (isSignedOut(cause)) report(cause)
+              }}
+            />
+          </Results>
         </Suggestions>
       </div>
     </LineaUserProvider>

@@ -1,26 +1,30 @@
-/* Tailwind's zinc, emerald and red steps as plain CSS, so the demos need no CSS build. */
+/* A page's own colours. Each demo sets these for its brand, in light and in dark, and hands them to the SDK as --linea-*. */
 :root {
+  --demo-ground: oklch(96.7% 0.001 286.375);
   --demo-surface: oklch(100% 0 0);
   --demo-hover: oklch(96.7% 0.001 286.375);
   --demo-text: oklch(14.1% 0.005 285.823);
-  --demo-muted: oklch(55.2% 0.016 285.938);
+  --demo-muted: oklch(44.2% 0.017 285.786);
   --demo-line: oklch(92% 0.004 286.32);
-  --demo-line-strong: oklch(14.1% 0.005 285.823);
+  --demo-line-strong: oklch(70.5% 0.015 286.067);
   --demo-accent: oklch(14.1% 0.005 285.823);
   --demo-accent-text: oklch(100% 0 0);
-  --demo-positive: oklch(50.8% 0.118 165.612);
+  --demo-positive: oklch(43.2% 0.095 166.913);
   --demo-negative: oklch(50.5% 0.213 27.518);
   --demo-radius: 0.25rem;
+  --demo-font: ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --demo-heading-font: var(--demo-font);
   color-scheme: light;
 }
 
 .dark {
-  --demo-surface: oklch(14.1% 0.005 285.823);
-  --demo-hover: oklch(21% 0.006 285.885);
+  --demo-ground: oklch(14.1% 0.005 285.823);
+  --demo-surface: oklch(21% 0.006 285.885);
+  --demo-hover: oklch(27.4% 0.006 286.033);
   --demo-text: oklch(98.5% 0 0);
   --demo-muted: oklch(70.5% 0.015 286.067);
   --demo-line: oklch(27.4% 0.006 286.033);
-  --demo-line-strong: oklch(70.5% 0.015 286.067);
+  --demo-line-strong: oklch(44.2% 0.017 285.786);
   --demo-accent: oklch(98.5% 0 0);
   --demo-accent-text: oklch(14.1% 0.005 285.823);
   --demo-positive: oklch(76.5% 0.177 163.223);
@@ -37,21 +41,26 @@
 body {
   margin: 0;
   color: var(--demo-text);
-  background: var(--demo-surface);
-  font-family:
-    Inter,
-    ui-sans-serif,
-    system-ui,
-    -apple-system,
-    sans-serif;
+  background: var(--demo-ground);
+  font-family: var(--demo-font);
   font-size: 0.875rem;
   line-height: 1.375rem;
   -webkit-font-smoothing: antialiased;
 }
 
+.visually-hidden {
+  position: absolute;
+  overflow: hidden;
+  width: 1px;
+  height: 1px;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
 .demo-frame {
   display: flex;
   flex-direction: column;
+  overflow: clip;
   height: 100dvh;
 }
 
@@ -64,61 +73,121 @@ body {
   display: none;
 }
 
+/* The bar is the demo's and not the product's: grey, small and in the system's font, whatever the brand below it. */
 .demo-bar {
+  --bar-text: oklch(44.2% 0.017 285.786);
+  --bar-strong: oklch(21% 0.006 285.885);
+  --bar-ground: oklch(96.7% 0.001 286.375);
+  --bar-pressed: oklch(100% 0 0);
+  --bar-line: oklch(87.1% 0.006 286.286);
   display: flex;
   flex: none;
+  flex-wrap: wrap;
   align-items: center;
-  overflow-x: auto;
-  padding: 0.25rem 1rem;
-  color: oklch(87.1% 0.006 286.286);
-  background: oklch(21% 0.006 285.885);
+  gap: 0 0.75rem;
+  min-height: 2.25rem;
+  border-bottom: 1px solid var(--bar-line);
+  padding: 0.125rem 0.75rem;
+  color: var(--bar-text);
+  background: var(--bar-ground);
+  font-family:
+    ui-sans-serif,
+    system-ui,
+    -apple-system,
+    sans-serif;
   font-size: 0.75rem;
-  white-space: nowrap;
-  scrollbar-width: none;
+  line-height: 1rem;
 }
 
-.demo-bar strong {
-  margin-right: 1rem;
-  color: oklch(100% 0 0);
-  font-weight: 600;
+.dark .demo-bar {
+  --bar-text: oklch(70.5% 0.015 286.067);
+  --bar-strong: oklch(92% 0.004 286.32);
+  --bar-ground: oklch(21% 0.006 285.885);
+  --bar-pressed: oklch(37% 0.013 285.805);
+  --bar-line: oklch(37% 0.013 285.805);
 }
 
 .demo-bar button {
   flex: none;
-  height: 2rem;
+  min-height: 1.625rem;
   border: 0;
-  border-radius: var(--demo-radius);
-  padding: 0 0.625rem;
+  border-radius: 0.25rem;
+  padding: 0 0.4375rem;
   color: inherit;
   background: transparent;
   font: inherit;
+  white-space: nowrap;
   cursor: pointer;
 }
 
-.demo-bar button:hover,
+.demo-bar button:hover {
+  color: var(--bar-strong);
+}
+
 .demo-bar button[aria-pressed="true"] {
-  color: oklch(100% 0 0);
-  background: oklch(37% 0.013 285.805);
+  color: var(--bar-strong);
+  background: var(--bar-pressed);
+  box-shadow: 0 0 0 1px var(--bar-line);
 }
 
 .demo-bar button:focus-visible {
-  outline: 2px solid oklch(100% 0 0);
-  outline-offset: -2px;
+  outline: 2px solid var(--bar-strong);
+  outline-offset: -1px;
 }
 
-.demo-modes {
+.demo-bar .demo-bar-toggle {
+  display: none;
+  margin-left: auto;
+}
+
+.demo-bar-controls {
   display: flex;
+  flex: 1;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.125rem 0.75rem;
+}
+
+.demo-bar-group {
+  display: flex;
+  flex-wrap: wrap;
+}
+
+.demo-bar-group:first-child {
   margin-right: auto;
+}
+
+@media (max-width: 64rem) {
+  .demo-bar .demo-bar-toggle {
+    display: block;
+  }
+
+  .demo-bar-controls {
+    flex: 0 0 100%;
+    padding-block: 0.25rem;
+  }
+
+  .demo-bar-controls[data-open="false"] {
+    display: none;
+  }
+
+  .demo-bar-controls button {
+    min-height: 2rem;
+  }
+
+  .demo-bar-group:first-child {
+    margin-right: 0;
+  }
 }
 
 .button {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  height: 2.75rem;
+  min-height: 2.75rem;
   border: 1px solid var(--demo-line-strong);
   border-radius: var(--demo-radius);
-  padding: 0 1rem;
+  padding: 0 1.25rem;
   color: var(--demo-text);
   background: var(--demo-surface);
   font: inherit;
@@ -131,29 +200,56 @@ body {
   background: var(--demo-hover);
 }
 
+.button-primary {
+  border-color: var(--demo-accent);
+  color: var(--demo-accent-text);
+  background: var(--demo-accent);
+}
+
+.button-primary:hover {
+  background: color-mix(in oklab, var(--demo-accent) 88%, var(--demo-surface));
+}
+
 .button:focus-visible {
   outline: 2px solid var(--demo-accent);
-  outline-offset: -2px;
+  outline-offset: 2px;
 }
 
 .sign-in {
   display: grid;
   flex: 1;
   place-content: center;
-  justify-items: center;
-  gap: 0.75rem;
-}
-
-.sign-in h1,
-.sign-in p {
-  margin: 0;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 2rem 1.5rem;
 }
 
 .sign-in h1 {
-  font-size: 1.125rem;
-  font-weight: 600;
+  margin: 0 0 2rem;
+  font-size: 1.25rem;
+  line-height: 1.75rem;
 }
 
 .sign-in p {
-  color: var(--demo-muted);
+  margin: 0 0 1.5rem;
+  font-family: var(--demo-heading-font);
+  font-size: 1.75rem;
+  font-weight: 600;
+  line-height: 2.125rem;
+  letter-spacing: -0.01em;
+  text-wrap: balance;
+}
+
+.sign-in div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+
+/* A drawn product. Set --art-* around it to draw it in a brand's own colours. */
+.product-art {
+  display: block;
+  flex: none;
+  width: 3rem;
+  height: 3rem;
 }

@@ -15,8 +15,9 @@ import {
   CopilotKitApprovalCard,
   useRenderToolResult,
 } from "@linealabs/sdk-react/copilotkit"
-import { useSignInAgain } from "linea-demo-kit"
+import { money, usePerson, useSignInAgain } from "linea-demo-kit"
 import { useEffect, useState } from "react"
+import { Brand } from "./brand"
 import { orders, orderSchema, type Order, type Refund } from "./demo-data"
 import { OrderAgent } from "./order-agent"
 import { OrderCard, OrderLoading } from "./order-card"
@@ -39,6 +40,8 @@ const messageView = {
   },
 }
 
+const approvalClasses = { root: "slip", actions: "slip-actions" }
+
 type Refunds = Readonly<Record<string, Refund | "asked" | undefined>>
 
 /**
@@ -56,6 +59,7 @@ export function SupportDesk() {
 }
 
 function Desk() {
+  const person = usePerson()
   const [refunds, setRefunds] = useState<Refunds>({})
   const onError = useSignInAgain()
   const { requests, error } = useApprovalRequests()
@@ -78,15 +82,23 @@ function Desk() {
 
   return (
     <CopilotKit agents__unsafe_dev_only={agents} enableInspector={false}>
-      <CopilotKitApprovalCard onError={onError} />
+      <CopilotKitApprovalCard classNames={approvalClasses} onError={onError} />
       <div className="support">
-        <nav aria-label="Orders">
-          <h1>Orders</h1>
+        <header>
+          <h1>
+            <Brand />
+          </h1>
+          <p>{person.name}</p>
+        </header>
+        <aside aria-labelledby="orders-heading">
+          <h2 id="orders-heading">Orders</h2>
           <ul>
             {orders.map((order) => {
               const refund = refunds[order.number]
               return (
                 <li key={order.number}>
+                  <b>{order.number}</b>
+                  <span>{money(totalOf(order))}</span>
                   <span>{order.customer}</span>
                   {refund && refund !== "asked" ? (
                     <RefundStatus
@@ -95,13 +107,13 @@ function Desk() {
                       isDecided={Boolean(decisionOn(refund))}
                     />
                   ) : (
-                    <span>{order.number}</span>
+                    <OrderProgress order={order} />
                   )}
                 </li>
               )
             })}
           </ul>
-        </nav>
+        </aside>
         <SupportChat
           isRefunding={isRefunding}
           onAskRefund={(orderNumber) =>
@@ -110,6 +122,20 @@ function Desk() {
         />
       </div>
     </CopilotKit>
+  )
+}
+
+function totalOf(order: Order): number {
+  return order.lines.reduce((sum, { pounds }) => sum + pounds, 0)
+}
+
+function OrderProgress({ order }: Readonly<{ order: Order }>) {
+  const latest = order.progress.at(-1)
+  if (!latest) return null
+  return (
+    <span data-tone={latest.isProblem ? "negative" : undefined}>
+      {latest.label} {latest.at}
+    </span>
   )
 }
 
@@ -123,9 +149,9 @@ function RefundStatus({
 }>) {
   const { execution } = useExecution(executionId)
   const status = execution?.status
-  if (status === "succeeded") return <b data-tone="positive">Refunded</b>
-  if (status === "failed") return <b data-tone="negative">Not refunded</b>
-  return <b>{isDecided ? "Working" : "Needs approval"}</b>
+  if (status === "succeeded") return <em data-tone="positive">Refunded</em>
+  if (status === "failed") return <em data-tone="negative">Not refunded</em>
+  return <em>{isDecided ? "Working" : "Needs approval"}</em>
 }
 
 type SupportChatProps = {
@@ -142,7 +168,7 @@ function SupportChat({ isRefunding, onAskRefund }: Readonly<SupportChatProps>) {
     agent.addMessage({
       id: crypto.randomUUID(),
       role: "user",
-      content: `Refund £${pounds} on order ${order.number}`,
+      content: `Refund ${money(pounds)} on order ${order.number}`,
     })
     void copilotkit.runAgent({ agent })
   }
@@ -178,8 +204,8 @@ function SupportChat({ isRefunding, onAskRefund }: Readonly<SupportChatProps>) {
         messageView={messageView}
         input={{ showDisclaimer: false }}
         labels={{
-          welcomeMessageText: "Which order?",
-          chatInputPlaceholder: "Message",
+          welcomeMessageText: "Which order is it?",
+          chatInputPlaceholder: "Type an order number",
         }}
       />
     </section>
