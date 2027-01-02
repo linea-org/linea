@@ -6,12 +6,14 @@ import {
   type ConversationViewComponents,
 } from "@linealabs/sdk-react/ui"
 import {
+  createContext,
   useCallback,
+  useContext,
   useEffect,
   useLayoutEffect,
-  useMemo,
   useRef,
   useState,
+  type ComponentProps,
   type ReactNode,
   type RefObject,
 } from "react"
@@ -180,6 +182,32 @@ export type LineaChatProps = {
 }
 
 const noSuggestions: string[] = []
+const Suggestions = createContext(noSuggestions)
+
+type EmptyProps = ComponentProps<
+  NonNullable<ConversationViewComponents["Empty"]>
+>
+
+function Empty({ sendMessage }: Readonly<EmptyProps>): ReactNode {
+  return (
+    <div className="linea-suggestions">
+      {useContext(Suggestions).map((content) => (
+        <button
+          key={content}
+          type="button"
+          onClick={() => {
+            // ConversationView offers it again when this fails.
+            sendMessage({ content }).catch(() => undefined)
+          }}
+        >
+          {content}
+        </button>
+      ))}
+    </div>
+  )
+}
+
+const components: ConversationViewComponents = { Message: ChatMessage, Empty }
 
 /** A chat with an agent: messages, progress, results and approvals. It fills its container. */
 export function LineaChat({
@@ -206,28 +234,6 @@ export function LineaChat({
       isCurrent = false
     }
   }, [client, agent, report])
-  const components = useMemo<ConversationViewComponents>(
-    () => ({
-      Message: ChatMessage,
-      Empty: ({ sendMessage }) => (
-        <div className="linea-suggestions">
-          {suggestions.map((content) => (
-            <button
-              key={content}
-              type="button"
-              onClick={() => {
-                // ConversationView offers it again when this fails.
-                sendMessage({ content }).catch(() => undefined)
-              }}
-            >
-              {content}
-            </button>
-          ))}
-        </div>
-      ),
-    }),
-    [suggestions]
-  )
 
   if (!conversationId) {
     return (
@@ -254,14 +260,16 @@ export function LineaChat({
             New chat
           </button>
         </header>
-        <ConversationView
-          conversationId={conversationId}
-          components={components}
-          onError={(cause) => {
-            // It shows its own errors. Only a session that has ended needs something from here.
-            if (isSignedOut(cause)) report(cause)
-          }}
-        />
+        <Suggestions value={suggestions}>
+          <ConversationView
+            conversationId={conversationId}
+            components={components}
+            onError={(cause) => {
+              // It shows its own errors. Only a session that has ended needs something from here.
+              if (isSignedOut(cause)) report(cause)
+            }}
+          />
+        </Suggestions>
       </div>
     </LineaUserProvider>
   )

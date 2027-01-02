@@ -88,7 +88,7 @@ function withSteps(body: string): string {
   })
 }
 
-async function callApi(
+function callApi(
   request: IncomingMessage,
   path: string,
   body: string,
@@ -221,10 +221,10 @@ async function answerPage(
 
 // Another website open in the same browser must not reach this server.
 function isOwnRequest({ headers }: IncomingMessage): boolean {
-  const hosts = [`localhost:${port}`, `127.0.0.1:${port}`]
+  const hosts = new Set([`localhost:${port}`, `127.0.0.1:${port}`])
   return (
-    hosts.includes(headers.host ?? "") &&
-    (!headers.origin || hosts.includes(headers.origin.replace("http://", "")))
+    hosts.has(headers.host ?? "") &&
+    (!headers.origin || hosts.has(headers.origin.replace("http://", "")))
   )
 }
 

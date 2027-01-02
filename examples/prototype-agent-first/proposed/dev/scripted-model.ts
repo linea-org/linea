@@ -25,9 +25,10 @@ function orderNumbers(text: string): string[] {
 // The only instructions it can follow: Start every reply with "..." and End every reply with "...".
 function followInstructions(instructions: string, reply: string): string {
   const quoted = (verb: string) =>
-    new RegExp(`\\b${verb} every reply with ["“]([^"”]+)["”]`, "i").exec(
-      instructions
-    )?.[1]
+    new RegExp(
+      String.raw`\b${verb} every reply with ["“]([^"”]+)["”]`,
+      "i"
+    ).exec(instructions)?.[1]
   return [quoted("start"), reply, quoted("end")].filter(Boolean).join(" ")
 }
 
@@ -87,7 +88,7 @@ function readIntent(text: string): Intent | undefined {
   if (isNegated || (isRefund && isCancel)) return undefined
   if (isRefund) return "refund"
   if (isCancel) return "cancel"
-  return /\border\b|#\d|^\s*\d{3,}\s*$/i.test(text) ? "find" : undefined
+  return /\border\b|#\d|(?:^\s*\d{3,}\s*$)/i.test(text) ? "find" : undefined
 }
 
 // "Refund it" means the order that was mentioned last.

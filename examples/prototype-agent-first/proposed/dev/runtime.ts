@@ -252,7 +252,7 @@ export class AgentRuntime {
     const timeout = new AbortController()
     try {
       const result: unknown = await Promise.race([
-        (async () => tool.run(input, { callId: step.id, user: "nadia" }))(),
+        tool.run(input, { callId: step.id, user: "nadia" }),
         wait(this.options.toolTimeoutMs ?? 30_000, undefined, {
           signal: timeout.signal,
         }).then(() => {
@@ -261,7 +261,8 @@ export class AgentRuntime {
       ])
       if (isLost) throw new Error("The result was lost")
       // What the API would carry: plain JSON, or nothing.
-      step.result = JSON.parse(JSON.stringify(result ?? null)) as unknown
+      const sent = JSON.stringify(result ?? null)
+      step.result = JSON.parse(sent) as unknown
       const isRefusal =
         typeof step.result === "object" &&
         step.result !== null &&
