@@ -21,6 +21,8 @@ import {
   type DemoMode,
   type DemoPerson,
 } from "./api"
+import { DemoBar } from "./demo-bar"
+import { useScrollNote } from "./scroll-note"
 
 const modes: { mode: DemoMode; label: string }[] = [
   { mode: "normal", label: "Normal" },
@@ -34,6 +36,12 @@ type SessionState =
   "starting" | "signed-in" | "expired" | "signing-out" | "signed-out"
 
 const SessionEndContext = createContext<() => void>(() => undefined)
+const PersonContext = createContext<DemoPerson>(people[0])
+
+/** Who is signed in, for the page to greet. */
+export function usePerson(): DemoPerson {
+  return useContext(PersonContext)
+}
 
 function isSignedOut(error: unknown): boolean {
   return (
@@ -88,22 +96,27 @@ function initialMode(): DemoMode {
 
 export type DemoAppProps = {
   api: DemoApi
-  productName: string
+  /** The product's name or logo, for the sign-in screen. */
+  brand: ReactNode
   /** The states worth showing in this app. All of them by default. */
   availableModes?: DemoMode[]
   /** Extra buttons for the demo bar. */
   actions?: { label: string; run: () => void }[]
+  /** More controls that belong to the demo and not to the product. */
+  controls?: ReactNode
   children: ReactNode
 }
 
 /** A signed-in `LineaUser` on the demo API, below a bar that puts that API into different states. */
 export function DemoApp({
   api,
-  productName,
+  brand,
   availableModes = modes.map(({ mode }) => mode),
   actions = [],
+  controls,
   children,
 }: Readonly<DemoAppProps>): ReactNode {
+  useScrollNote()
   const [client] = useState(
     () =>
       new LineaUser({
@@ -122,6 +135,7 @@ export function DemoApp({
   const [mountKey, setMountKey] = useState(0)
   const [session, setSession] = useState<SessionState>("starting")
   const [personId, setPersonId] = useState(people[0].id)
+  const person = people.find(({ id }) => id === personId) ?? people[0]
   const nextPerson = people.find(({ id }) => id !== personId) ?? people[0]
 
   const startSession = useCallback(
@@ -169,9 +183,8 @@ export function DemoApp({
 
   return (
     <div className="demo-frame">
-      <div className="demo-bar" role="toolbar" aria-label="Demo controls">
-        <strong>Demo data</strong>
-        <div className="demo-modes">
+      <DemoBar label="Demo data">
+        <div className="demo-bar-group">
           {modes
             .filter((option) => availableModes.includes(option.mode))
             .map((option) => (
@@ -185,66 +198,73 @@ export function DemoApp({
               </button>
             ))}
         </div>
-        {actions.map((action) => (
-          <button key={action.label} type="button" onClick={action.run}>
-            {action.label}
+        <div className="demo-bar-group">
+          {actions.map((action) => (
+            <button key={action.label} type="button" onClick={action.run}>
+              {action.label}
+            </button>
+          ))}
+          <button
+            type="button"
+            aria-pressed={isSlow}
+            onClick={() => {
+              api.setSlow(!isSlow)
+              setIsSlow(!isSlow)
+            }}
+          >
+            Slow
           </button>
-        ))}
-        <button
-          type="button"
-          aria-pressed={isSlow}
-          onClick={() => {
-            api.setSlow(!isSlow)
-            setIsSlow(!isSlow)
-          }}
-        >
-          Slow
-        </button>
-        <button type="button" onClick={() => api.endSession()}>
-          End session
-        </button>
-        <button type="button" onClick={() => void startSession(nextPerson)}>
-          Switch to {nextPerson.name}
-        </button>
-        <button type="button" onClick={() => void signOut()}>
-          {session === "signing-out" ? "Signing out" : "Sign out"}
-        </button>
-        <button
-          type="button"
-          aria-pressed={isDark}
-          onClick={() => setIsDark(!isDark)}
-        >
-          Dark
-        </button>
-      </div>
+        </div>
+        <div className="demo-bar-group">
+          <button type="button" onClick={() => api.endSession()}>
+            End session
+          </button>
+          <button type="button" onClick={() => void startSession(nextPerson)}>
+            Switch to {nextPerson.name}
+          </button>
+          <button type="button" onClick={() => void signOut()}>
+            {session === "signing-out" ? "Signing out" : "Sign out"}
+          </button>
+          <button
+            type="button"
+            aria-pressed={isDark}
+            onClick={() => setIsDark(!isDark)}
+          >
+            Dark
+          </button>
+        </div>
+        {controls}
+      </DemoBar>
       {session === "starting" ? null : (
         // Hidden and not removed, so the same person finds their work again, and a leak to another would show.
         <div className="demo-content" hidden={isAsking}>
           <SessionEndContext.Provider value={onSessionEnd}>
             <LineaUserProvider key={mountKey} client={client}>
-              {children}
+              <PersonContext value={person}>{children}</PersonContext>
             </LineaUserProvider>
           </SessionEndContext.Provider>
         </div>
       )}
       {isAsking ? (
         <main className="sign-in">
-          <h1>{productName}</h1>
+          <h1>{brand}</h1>
           <p>
             {session === "expired"
               ? "Your session has ended."
               : "You are signed out."}
           </p>
-          {people.map((person) => (
-            <button
-              key={person.id}
-              className="button"
-              type="button"
-              onClick={() => void startSession(person)}
-            >
-              Sign in as {person.name}
-            </button>
-          ))}
+          <div>
+            {people.map(({ id, name }) => (
+              <button
+                key={id}
+                className={id === personId ? "button button-primary" : "button"}
+                type="button"
+                onClick={() => void startSession({ id, name })}
+              >
+                Sign in as {name}
+              </button>
+            ))}
+          </div>
         </main>
       ) : null}
     </div>

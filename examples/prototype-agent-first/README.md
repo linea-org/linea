@@ -91,7 +91,8 @@ reading or answering it directly gives 404.
 Edit [`agents/support.ts`](agents/support.ts), then reload the page and ask again:
 
 - Change `approver: "team"` to `"user"`, and approve refunds in the chat.
-- Return one more field from `findOrder`, such as `courier`. It shows in the result.
+- Return one more field from `findOrder`, such as `courier`. It shows in the
+  order card.
 - Put other words in `End every reply with "Anything else?"`. The scripted model
   follows only that sentence and `Start every reply with "..."`; a real model would
   read all of the instructions.
@@ -117,15 +118,17 @@ see the conversation.
 
 ## What is in here
 
-| Path                                     | What it is                                                                    |
-| ---------------------------------------- | ----------------------------------------------------------------------------- |
-| [`agents/support.ts`](agents/support.ts) | The agent: what the developer writes                                          |
-| [`app/chat-page.tsx`](app/chat-page.tsx) | The chat page: one component                                                  |
-| [`app/team-page.tsx`](app/team-page.tsx) | The team page: one component, around `ApprovalQueue`                          |
-| [`scripts/ask.ts`](scripts/ask.ts)       | The call from a server                                                        |
-| [`shop/orders.ts`](shop/orders.ts)       | The shop's own code. The live data is in `dist/orders.json`                   |
-| [`proposed/`](proposed)                  | The proposed `defineAgent`, `LineaChat`, `LineaApprovals` and `linea.agent()` |
-| [`proposed/dev/`](proposed/dev)          | The simulated API from [`demo-kit`](../demo-kit) and the scripted model       |
+| Path                                       | What it is                                                                             |
+| ------------------------------------------ | -------------------------------------------------------------------------------------- |
+| [`agents/support.ts`](agents/support.ts)   | The agent: what the developer writes                                                   |
+| [`app/chat-page.tsx`](app/chat-page.tsx)   | The chat page: one component                                                           |
+| [`app/order-card.tsx`](app/order-card.tsx) | The shop's own drawing of what its tools return, passed as `results`                   |
+| [`app/shop-page.tsx`](app/shop-page.tsx)   | The shop's page around both: its header and its orders. Its look is in `app/theme.css` |
+| [`app/team-page.tsx`](app/team-page.tsx)   | The team page: one component, around `ApprovalQueue`                                   |
+| [`scripts/ask.ts`](scripts/ask.ts)         | The call from a server                                                                 |
+| [`shop/orders.ts`](shop/orders.ts)         | The shop's own code. The live data is in `dist/orders.json`                            |
+| [`proposed/`](proposed)                    | The proposed `defineAgent`, `LineaChat`, `LineaApprovals` and `linea.agent()`          |
+| [`proposed/dev/`](proposed/dev)            | The simulated API from [`demo-kit`](../demo-kit) and the scripted model                |
 
 ## What is not real
 
@@ -138,3 +141,6 @@ see the conversation.
 - **Storage.** A restart loses conversations and waiting approvals, but not the order data.
 
 A reply arrives whole, not word by word.
+
+The fonts in `app/fonts`, Figtree and Young Serif, are under the SIL Open Font License,
+with their licenses next to them. The products were drawn for the demos.

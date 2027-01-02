@@ -4,6 +4,7 @@ import { DemoApp } from "linea-demo-kit"
 import "linea-demo-kit/theme.css"
 import "@linealabs/sdk-react/styles.css"
 import "./support.css"
+import { Brand } from "./brand"
 import { api } from "./demo-data"
 import { SupportDesk } from "./support-desk"
 
@@ -12,7 +13,7 @@ if (!root) throw new Error("The React root element is missing")
 createRoot(root).render(
   <DemoApp
     api={api}
-    productName="Harbour Goods"
+    brand={<Brand />}
     availableModes={["normal", "offline"]}
     actions={[
       {

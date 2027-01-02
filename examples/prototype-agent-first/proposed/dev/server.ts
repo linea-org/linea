@@ -88,6 +88,7 @@ async function buildPage(): Promise<void> {
     format: "esm",
     target: "es2022",
     jsx: "automatic",
+    loader: { ".woff2": "dataurl" },
     logLevel: "silent",
   })
   const file = (extension: string, type: string): [string, Answer] => [

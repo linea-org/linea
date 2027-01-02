@@ -13,7 +13,13 @@ export type Step = {
   status: StepStatus
   result?: unknown
   /** Only for a tool that had to ask. */
-  approval?: { by: Approver; comment?: string; hasTimedOut?: boolean }
+  approval?: {
+    by: Approver
+    /** What the approver was asked. */
+    question: string
+    comment?: string
+    hasTimedOut?: boolean
+  }
 }
 
 export type AgentRun = {

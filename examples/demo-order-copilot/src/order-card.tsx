@@ -1,5 +1,7 @@
+import { money, ProductArt } from "linea-demo-kit"
 import { useState } from "react"
-import type { Order } from "./demo-data"
+import { useExecution } from "@linealabs/sdk-react"
+import type { Order, Refund } from "./demo-data"
 import "./order-card.css"
 
 export function OrderLoading() {
@@ -8,16 +10,26 @@ export function OrderLoading() {
 
 type OrderCardProps = {
   order: Order
-  isRefunding: boolean
+  /** What was asked for this order, unless it was turned down. */
+  refund: Refund | "asked" | undefined
   onRefund: (pounds: number) => void
+}
+
+/** The button follows the run, so it says what came of the request. */
+function RefundText({ refund }: Readonly<{ refund: Refund }>) {
+  const { execution } = useExecution(refund.executionId)
+  return execution?.status === "succeeded"
+    ? `${money(refund.pounds)} refunded`
+    : "Refund requested"
 }
 
 /** The agent's answer, drawn as something the person can act on. */
 export function OrderCard({
   order,
-  isRefunding,
+  refund,
   onRefund,
 }: Readonly<OrderCardProps>) {
+  const isRefunding = refund !== undefined
   const [left, setLeft] = useState<ReadonlySet<string>>(new Set())
   const chosen = order.lines.filter(
     ({ id, isRefundable }) => isRefundable && !left.has(id)
@@ -33,8 +45,13 @@ export function OrderCard({
   return (
     <section className="order" aria-label={`Order ${order.number}`}>
       <header>
-        <h2>Order {order.number}</h2>
-        <span>{order.customer}</span>
+        <h2>
+          Order <b>{order.number}</b>
+        </h2>
+        <p>
+          <b>{order.customer}</b>
+          <span>{order.card}</span>
+        </p>
       </header>
       <ol>
         {order.progress.map(({ label, at, isProblem }) => (
@@ -54,8 +71,12 @@ export function OrderCard({
                 checked={chosen.includes(line)}
                 onChange={() => toggle(line.id)}
               />
-              <span>{line.name}</span>
-              <span>£{line.pounds}.00</span>
+              <ProductArt name={line.art} />
+              <span>
+                {line.name}
+                {line.isRefundable ? null : <small>Not refundable</small>}
+              </span>
+              <span>{money(line.pounds)}</span>
             </label>
           </li>
         ))}
@@ -67,7 +88,9 @@ export function OrderCard({
           if (pounds > 0 && !isRefunding) onRefund(pounds)
         }}
       >
-        {isRefunding ? "Refund requested" : `Refund £${pounds}.00`}
+        {refund === undefined ? `Refund ${money(pounds)}` : null}
+        {refund === "asked" ? "Refund requested" : null}
+        {typeof refund === "object" ? <RefundText refund={refund} /> : null}
       </button>
     </section>
   )
