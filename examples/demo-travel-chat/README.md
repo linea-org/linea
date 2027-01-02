@@ -24,7 +24,8 @@ Open http://localhost:4111. Set `PORT` to use another port.
 ## Try
 
 - Confirm the flight change, or keep it as it is, then wait for the reply. The booking
-  next to the chat changes with it.
+  next to the chat changes with it. Ask again, or in another trip, and it says that there
+  is no other flight.
 - **New trip**, then each starter. The airport transfer fails on purpose.
 - **Fail next answer**, then confirm, then **Try again**.
 - As Nadia, type something, then **Switch to Sam**, or turn on **Slow** and **Sign

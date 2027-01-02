@@ -29,6 +29,9 @@ Open http://localhost:4112. Set `PORT` to use another port.
 pointer presses for one second after the request list changes. The SDK's cards
 also guard against the buttons moving.
 
+In every look, the title of an open request stays in sight while the page scrolls
+(`demo-kit/src/theme.css`).
+
 ## Try
 
 - Wait 8 seconds: a fifth request arrives over the event stream.

@@ -23,7 +23,7 @@ Open http://localhost:4113. Set `PORT` to use another port.
 ## Try
 
 - **Maya's order**, untick an item, refund, then approve: the order goes from Needs
-  approval to Refunded.
+  approval to the amount refunded.
 - **Fail next answer** before you approve, then **Try again**.
 - As Nadia, type something, then **Switch to Sam**, or turn on **Slow** and **Sign
   out**: everything of hers is gone at once. **End session** and sign in as Nadia

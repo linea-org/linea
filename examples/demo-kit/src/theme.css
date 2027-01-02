@@ -259,7 +259,13 @@ body {
 }
 
 .linea-dock-approval:has(.linea-approval-actions) {
-  min-height: clamp(13rem, 45dvh, 18rem);
+  /* The least has to hold the title, the line that says it scrolls, and the buttons. */
+  min-height: clamp(var(--request-min, 13rem), 45dvh, 18rem);
+}
+
+/* And the line that says an answer was not sent. */
+.linea-dock-approval:has(.linea-approval-failure) {
+  min-height: clamp(var(--request-min, 13rem) + 2.75rem, 45dvh, 20.75rem);
 }
 
 .linea-dock .linea-approval-body[tabindex]::after {

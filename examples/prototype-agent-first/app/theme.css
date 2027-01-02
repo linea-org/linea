@@ -270,6 +270,8 @@
 }
 
 .shop .linea-dock-approval {
+  /* Its comment and buttons have room around them. */
+  --request-min: 17rem;
   padding-bottom: 0.75rem;
 }
 
@@ -476,7 +478,7 @@
   }
 }
 
-@media (max-width: 40rem) {
+@media (max-width: 40rem), (max-height: 30rem) {
   .shop .linea-queue-heading {
     font-size: 1.625rem;
     line-height: 2rem;
