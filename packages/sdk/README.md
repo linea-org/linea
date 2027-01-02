@@ -126,7 +126,8 @@ are removed with their proof key. Call `session.revoke()` for explicit sign-out,
 and before signing a different user in. It signs out whoever is signed in now, in
 every tab, also when the page that calls it still shows an earlier user. While
 one `revoke()` runs, a second one rejects with `session_unavailable`; the user is
-signed out either way.
+signed out either way. It succeeds too when the API had already ended the
+session.
 
 `session.onUserChange(listener)` calls `listener` when what you loaded for the
 user should go. That is when `session.revoke()` starts, without waiting for the
@@ -207,9 +208,10 @@ write, and callers that overlap share one request, also in other tabs where the
 browser has Web Locks. The API ends the whole session when it receives a token
 that was already replaced, so other calls wait while a refresh runs, and a
 refresh first waits up to 5 seconds for the calls already sent. A call that has
-waited 15 seconds rejects with `LineaUserNetworkError` and is not sent; a refresh
-fails the same way when the API has not answered after 30 seconds. Without Web
-Locks only the calls of the same client wait for each other.
+waited 15 seconds rejects with `LineaUserNetworkError` and is not sent. A refresh
+fails the same way after 30 seconds, which includes its wait for other tabs, so
+they give up together. Without Web Locks only the calls of the same client wait
+for each other.
 
 Refresh only works while the current session is still
 valid; an expired session cannot be refreshed. The API also limits how long one

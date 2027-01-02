@@ -9,9 +9,10 @@ declare global {
     signIn: (code: string, state: string) => Promise<void>
     signOut: () => void
     refresh: () => Promise<string>
-    /** Calls the API again and again, at random moments, and gives the errors it got. */
-    keepCalling: () => Promise<void>
-    callErrors: string[]
+    /** Calls the API and refreshes again and again, at random moments. */
+    startWork: () => void
+    /** Waits for the work under way, and gives the errors there were. */
+    stopWork: () => Promise<string[]>
   }
 }
 
@@ -27,14 +28,31 @@ window.signIn = async (code, state) => {
   await client.session.completeAuthorization({ code, state })
 }
 window.refresh = async () => (await client.session.refresh()).externalSubjectId
-window.callErrors = []
-window.keepCalling = async () => {
-  while (true) {
-    await new Promise((done) => setTimeout(done, Math.random() * 40))
-    await client.approvalRequests
-      .list()
-      .catch((error: unknown) => window.callErrors.push(String(error)))
+let isWorking = false
+let work: Promise<unknown> = Promise.resolve()
+const errors: string[] = []
+async function repeat(
+  longestPauseMs: number,
+  task: () => Promise<unknown>
+): Promise<void> {
+  while (isWorking) {
+    await new Promise((done) =>
+      setTimeout(done, Math.random() * longestPauseMs)
+    )
+    await task().catch((error: unknown) => errors.push(String(error)))
   }
+}
+window.startWork = () => {
+  isWorking = true
+  work = Promise.all([
+    repeat(40, () => client.approvalRequests.list()),
+    repeat(150, () => client.session.refresh()),
+  ])
+}
+window.stopWork = async () => {
+  isWorking = false
+  await work
+  return errors
 }
 window.signOut = () => void client.session.revoke()
 

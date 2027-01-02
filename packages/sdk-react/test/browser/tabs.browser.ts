@@ -265,30 +265,23 @@ describe("tabs of one app", () => {
     ],
   ])(
     "keeps the session through many refreshes: %i open, %s Web Locks",
+    { timeout: 90_000 },
     async (count, _, content) => {
-      const { pages, first } = await openTabs(count, (context) =>
+      const { pages } = await openTabs(count, (context) =>
         context.addInitScript({ content })
       )
-      // The hooks refresh in the last minute, so this is a refresh about every 300 ms.
-      api.sessionSeconds = 60.3
-      await first.evaluate(() => window.refresh())
-      for (const page of pages) await page.reload()
-      await shows(pages, "Refund for Nadia")
       api.refreshAnswerMs = 60
-      for (const page of pages)
-        await page.evaluate(() => void window.keepCalling())
-      const before = api.refreshes
+      for (const page of pages) await page.evaluate(() => window.startWork())
       await expect
         .poll(() => api.refreshes + api.lostSessions * 1_000, {
-          timeout: 20_000,
+          timeout: 40_000,
         })
-        .toBeGreaterThan(before + wantedRefreshes)
-      for (const page of pages)
-        expect(await page.evaluate(() => window.callErrors)).toEqual([])
-      // No more refreshes, as a reload during one would lose the new token.
-      api.sessionSeconds = 3_600
-      for (const _ of [1, 2]) await first.evaluate(() => window.refresh())
-      await first.waitForTimeout(500)
+        .toBeGreaterThan(wantedRefreshes)
+      // Stopped before the reload, as one during a refresh would lose the new token.
+      const errors = await Promise.all(
+        pages.map((page) => page.evaluate(() => window.stopWork()))
+      )
+      expect(errors.flat()).toEqual([])
       await stayedSignedIn(pages)
     }
   )

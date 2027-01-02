@@ -43,6 +43,7 @@ import {
   abortable,
   abortReason,
   sleep,
+  timeoutReason,
   type IdempotencyOptions,
   type RequestOptions,
 } from "../http/request-control.js"
@@ -74,10 +75,14 @@ import {
 } from "./transport.js"
 
 const DEFAULT_RECONNECT_DELAY_MS = 1_000
-// A refresh still unanswered then has failed, or every call would wait for it for good.
+// A refresh without an answer then has failed, or every call would wait for it for good. It includes the wait for other tabs, so that they give up together.
 const refreshLimitMs = 30_000
+// With less time left a refresh is not sent, as giving up on one that the API has accepted loses the session.
+const leastRefreshMs = 10_000
 // A call gives up on a refresh before it, and is not sent: its token may be the replaced one.
 const callWaitLimitMs = 15_000
+// A cancelled call may still be on its way to the API for this long, so a refresh waits for it.
+const cancelledCallMs = 2_000
 
 type ResponseSchema<T> = z.ZodType<T>
 type SessionRequest = {
@@ -128,6 +133,14 @@ function shouldRetryNetwork(
     attempt < maximumAttempts &&
     !request.signal?.aborted &&
     error instanceof LineaUserNetworkError
+  )
+}
+
+// The API ends the whole session, in every tab, before it gives either answer. A refresh in another tab can lead to the first.
+function isEndedForGood(error: unknown): boolean {
+  return (
+    error instanceof LineaUserApiError &&
+    (error.code === "session_rotated" || error.code === "session_revoked")
   )
 }
 
@@ -560,12 +573,21 @@ export class LineaUser {
   // Another tab may be refreshing too, and then its new token serves both.
   private async refreshOnce(signal: AbortSignal): Promise<LineaUserSession> {
     const found = await this.requireSession(this.lastSubjectId)
-    return this.turns.refresh(signal, async () => {
-      const current = await this.requireSession(found.externalSubjectId)
-      return current.accessToken === found.accessToken
-        ? this.sendRefresh(current, signal)
-        : this.publicSession(current)
-    })
+    const { path } = refreshEndUserSessionOperation
+    const startedAt = Date.now()
+    return withUserRequestControl(
+      { signal, timeoutMs: refreshLimitMs },
+      path,
+      (limited = signal) =>
+        this.turns.refresh(limited, async () => {
+          const current = await this.requireSession(found.externalSubjectId)
+          if (current.accessToken !== found.accessToken)
+            return this.publicSession(current)
+          if (Date.now() - startedAt > refreshLimitMs - leastRefreshMs)
+            throw new LineaUserNetworkError(path, timeoutReason(refreshLimitMs))
+          return this.sendRefresh(current, limited)
+        })
+    )
   }
 
   // Never repeated: success replaces the token, so a second request would be refused. A refusal clears the sign-in.
@@ -575,35 +597,29 @@ export class LineaUser {
   ): Promise<LineaUserSession> {
     let refreshed: { credential: EndUserSessionCredential; nonce: string }
     try {
-      refreshed = await withUserRequestControl(
-        { signal, timeoutMs: refreshLimitMs },
-        refreshEndUserSessionOperation.path,
-        (limited) =>
-          this.sendWithSession(
-            {
-              method: refreshEndUserSessionOperation.method,
-              path: refreshEndUserSessionOperation.path,
-              query: undefined,
-              body: undefined,
-              lastEventId: undefined,
-              retryable: false,
-              signal: limited,
-              idempotencyKey: undefined,
-              session: sent,
-            },
-            async (response) => {
-              const credential = await parseJsonResponse(
-                response,
-                refreshEndUserSessionOperation.path,
-                refreshEndUserSessionOperation.response.body
-              )
-              return {
-                credential,
-                nonce:
-                  response.headers.get("dpop-nonce") ?? credential.dpopNonce,
-              }
-            }
+      refreshed = await this.sendWithSession(
+        {
+          method: refreshEndUserSessionOperation.method,
+          path: refreshEndUserSessionOperation.path,
+          query: undefined,
+          body: undefined,
+          lastEventId: undefined,
+          retryable: false,
+          signal,
+          idempotencyKey: undefined,
+          session: sent,
+        },
+        async (response) => {
+          const credential = await parseJsonResponse(
+            response,
+            refreshEndUserSessionOperation.path,
+            refreshEndUserSessionOperation.response.body
           )
+          return {
+            credential,
+            nonce: response.headers.get("dpop-nonce") ?? credential.dpopNonce,
+          }
+        }
       )
     } catch (error) {
       // The session was already removed when the server said it is finished.
@@ -664,6 +680,8 @@ export class LineaUser {
           })
           if (!response.ok)
             throw await parseErrorResponse(response, response.url)
+        } catch (error) {
+          if (!isEndedForGood(error)) throw error
         } finally {
           // A slow cleanup finishes after the call is reported over, and still removes the key.
           await this.proofKeys.remove(session.proofKeyId)
@@ -908,12 +926,16 @@ export class LineaUser {
     }
   }
 
-  private waitForRefresh(request: SessionRequest): Promise<() => void> {
-    return withUserRequestControl(
+  private async waitForRefresh(request: SessionRequest): Promise<() => void> {
+    const finish = await withUserRequestControl(
       { signal: request.signal, timeoutMs: callWaitLimitMs },
       request.path,
       (signal) => this.turns.startCall(signal)
     )
+    return () => {
+      if (request.signal?.aborted) setTimeout(finish, cancelledCallMs)
+      else finish()
+    }
   }
 
   private async retryAfterNetworkError<T>(

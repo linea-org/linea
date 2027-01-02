@@ -21,6 +21,13 @@ const nadia = "subject_nadia"
 const sam = "subject_sam"
 const later = "2099-01-01T00:00:00.000Z"
 
+// For signing and locks, which take real time where the timers are fake.
+const realTimeout = globalThis.setTimeout
+const realPause = () =>
+  new Promise<void>((resolve) => {
+    realTimeout(resolve, 50)
+  })
+
 function json(
   body: unknown,
   status = 200,
@@ -496,6 +503,42 @@ describe("a sign-out", () => {
     expect(sent[1]?.nonce).toBe(challenge)
   })
 
+  it("has worked when the API ended the session because another tab was refreshing", async () => {
+    const { answers, first, keys, second, sent } = await signedInTabs()
+    const answer = deferred()
+    answers.refreshAnswer = () => answer.promise
+    const refresh = first.client.session.refresh()
+    const outcome = expect(refresh).rejects.toMatchObject({
+      code: "session_unavailable",
+    })
+    await vi.waitFor(() => expect(sent).toHaveLength(1))
+    await second.client.session.revoke()
+    expect(sent).toHaveLength(2)
+    answer.resolve()
+    await outcome
+    for (const { client } of [first, second])
+      await expect(client.session.get()).resolves.toBeUndefined()
+    expect(keys.size).toBe(0)
+  })
+
+  it.each([
+    { code: "session_revoked", hasWorked: true },
+    { code: "authentication_failed", hasWorked: false },
+    { code: "internal_error", hasWorked: false },
+  ])("answered with $code has worked: $hasWorked", async (answer) => {
+    const { answers, first } = await signedInTabs()
+    answers.revoke = () =>
+      new Response(
+        JSON.stringify({ error: { code: answer.code, message: "Refused" } }),
+        { status: 401 }
+      )
+    const outcome = await first.client.session.revoke().then(
+      () => true,
+      () => false
+    )
+    expect(outcome).toBe(answer.hasWorked)
+  })
+
   it("lets no call through when storage keeps the session", async () => {
     const { answers, first, sent } = await signedInTabs()
     answers.isStorageReadOnly = true
@@ -713,6 +756,29 @@ describe.each([
     expect(sent.length).toBeGreaterThan(before)
   })
 
+  it("waits a moment for a cancelled call, which may still reach the API", async () => {
+    const { answers, calling, refreshing, sent } = await setUp()
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] })
+    answers.respond = () => new Promise<Response>(() => undefined)
+    const cancel = new AbortController()
+    const call = calling.conversations.list({}, { signal: cancel.signal })
+    const outcome = expect(call).rejects.toMatchObject({ name: "AbortError" })
+    await vi.waitFor(() => expect(sent).toHaveLength(1))
+    cancel.abort()
+    await outcome
+    // Other calls go on.
+    answers.respond = answered
+    await calling.conversations.list()
+    const refresh = refreshing.session.refresh()
+    await realPause()
+    await vi.advanceTimersByTimeAsync(1_900)
+    await realPause()
+    expect(sent).toHaveLength(2)
+    await vi.advanceTimersByTimeAsync(200)
+    await refresh
+    expect(sent.at(-1)?.call).toBe(refreshCall)
+  })
+
   it("forgets a call that is cancelled while it waits", async () => {
     const { answers, calling, refreshing, sent } = await setUp()
     const answer = deferred()
@@ -757,6 +823,67 @@ it("sends one refresh for two tabs that ask together", async () => {
     second.client.session.refresh(),
   ])
   expect(sent).toHaveLength(1)
+})
+
+describe("several tabs that refresh together", () => {
+  beforeEach(() => {
+    vi.stubGlobal("document", new EventTarget())
+  })
+  afterEach(() => {
+    vi.useRealTimers()
+    vi.unstubAllGlobals()
+  })
+
+  async function refreshInThreeTabs() {
+    const shared = await signedInTabs()
+    const third = shared.openTab()
+    await third.client.session.get()
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "Date"] })
+    const answer = deferred()
+    shared.answers.refreshAnswer = () => answer.promise
+    const clients = [shared.first, shared.second, third].map(
+      ({ client }) => client
+    )
+    const settled: string[] = []
+    const refreshes: Promise<unknown>[] = []
+    for (const client of clients) {
+      refreshes.push(
+        client.session.refresh().then(
+          () => settled.push("refreshed"),
+          (error: Error) => settled.push(error.name)
+        )
+      )
+      await vi.advanceTimersByTimeAsync(1_000)
+    }
+    await vi.waitFor(() => expect(shared.sent).toHaveLength(1))
+    return { ...shared, answer, clients, refreshes, settled }
+  }
+
+  it("give up together when the API does not answer", async () => {
+    const { refreshes, sent, settled } = await refreshInThreeTabs()
+    await vi.advanceTimersByTimeAsync(26_000)
+    expect(settled).toEqual([])
+    // The first has given up, and the second has its turn shortly before its own limit.
+    await vi.advanceTimersByTimeAsync(1_300)
+    await vi.waitFor(() => expect(settled).not.toEqual([]))
+    await realPause()
+    await vi.advanceTimersByTimeAsync(2_000)
+    await Promise.all(refreshes)
+    expect(settled).toEqual(Array(3).fill("LineaUserNetworkError"))
+    // With no time left for an answer, a second request could only lose the session.
+    expect(sent).toHaveLength(1)
+  })
+
+  it("all use the new session, also when it comes late", async () => {
+    const { answer, clients, refreshes, sent, settled } =
+      await refreshInThreeTabs()
+    await vi.advanceTimersByTimeAsync(25_000)
+    answer.resolve()
+    await Promise.all(refreshes)
+    expect(settled).toEqual(Array(3).fill("refreshed"))
+    expect(sent).toHaveLength(1)
+    for (const client of clients) await client.conversations.list()
+  })
 })
 
 it("does not make the users of one server wait for each other", async () => {
