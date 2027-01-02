@@ -89,36 +89,40 @@ function useUserScroll(isWatching: boolean): RefObject<number> {
   return scrolledAt
 }
 
+/** Spread it on the element around the buttons that answer a request. */
+export type PressGuardProps = {
+  ref: (element: HTMLElement | null) => void
+  onClickCapture: (event: MouseEvent) => void
+  onPointerDownCapture: (event: MouseEvent) => void
+}
+
 /**
  * A mouse or touch press counts once this request's buttons have been in the same place on the screen for a second, so it cannot be one meant for what was there before.
  * `isReady` is false until then, for the buttons to show. An ignored press starts the second again, so pressing quickly does not get through.
  * A press on something that covers the buttons starts it again too, so the second click of a double click on an overlay does not get through.
  * It measures on a timer as well as on a press, because a card can move without rendering. Scrolling by the user does not count as moving.
  * Keyboard and assistive technology presses without a pointer go by focus, and always count.
+ * It does nothing until `pressGuardProps` are on an element, and starts the second again when they move to another.
  */
 export function usePressGuard(
-  area: RefObject<HTMLElement | null>,
   requestId: string,
   status: string,
   isOpen: boolean
-): {
-  isReady: boolean
-  guardPress: (event: MouseEvent) => void
-  /** For `onPointerDownCapture`, as `guardPress` is for `onClickCapture`. */
-  notePress: (event: MouseEvent) => void
-} {
+): { isReady: boolean; pressGuardProps: PressGuardProps } {
+  const [area, setArea] = useState<HTMLElement | null>(null)
+  const isWatching = isOpen && area !== null
   const [isReady, setIsReady] = useState(false)
   const still = useRef<{ spot: Spot | undefined; since: number }>({
     spot: undefined,
     since: 0,
   })
-  const scrolledAt = useUserScroll(isOpen)
+  const scrolledAt = useUserScroll(isWatching)
   const pressed = useRef<{ event: Event; since: number }>(undefined)
 
   const check = useCallback(() => {
-    if (!area.current) return false
+    if (!area) return false
     const now = performance.now()
-    const spot = spotOf(area.current)
+    const spot = spotOf(area)
     const { spot: last = spot, since } = still.current
     const isUserScroll =
       now - scrolledAt.current < 2 * checkMs && isSameOnPage(last, spot)
@@ -131,27 +135,27 @@ export function usePressGuard(
 
   useIsomorphicLayoutEffect(() => {
     still.current = {
-      spot: area.current ? spotOf(area.current) : undefined,
+      spot: area ? spotOf(area) : undefined,
       since: performance.now(),
     }
     setIsReady(false)
   }, [area, requestId])
   useIsomorphicLayoutEffect(() => {
     // A card that changes its own size, as when an answer fails, is still the one the user was on.
-    if (area.current) still.current.spot = spotOf(area.current)
+    if (area) still.current.spot = spotOf(area)
   }, [area, status])
   useEffect(() => {
-    if (!isOpen) return
+    if (!isWatching) return
     const timer = setInterval(check, checkMs)
     return () => clearInterval(timer)
-  }, [isOpen, check])
+  }, [isWatching, check])
 
   useEffect(() => {
-    if (!isOpen) return
+    if (!isWatching) return
     // Takes every press at this place for one on something else, until `notePress` finds that it was on the card.
     const onPress = (event: PointerEvent | globalThis.MouseEvent) => {
       const isKeyboard = event.type === "click" && event.detail === 0
-      if (!area.current || isKeyboard || !isOver(area.current, event)) return
+      if (isKeyboard || !isOver(area, event)) return
       pressed.current = { event, since: still.current.since }
       still.current.since = performance.now()
     }
@@ -162,7 +166,7 @@ export function usePressGuard(
       window.removeEventListener("pointerdown", onPress, true)
       window.removeEventListener("click", onPress, true)
     }
-  }, [area, isOpen])
+  }, [area, isWatching])
 
   function notePress({ nativeEvent }: MouseEvent) {
     if (pressed.current?.event === nativeEvent)
@@ -178,5 +182,12 @@ export function usePressGuard(
     event.preventDefault()
     event.stopPropagation()
   }
-  return { isReady, guardPress, notePress }
+  return {
+    isReady,
+    pressGuardProps: {
+      ref: setArea,
+      onClickCapture: guardPress,
+      onPointerDownCapture: notePress,
+    },
+  }
 }

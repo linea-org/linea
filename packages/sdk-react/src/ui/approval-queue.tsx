@@ -8,6 +8,7 @@ import { useEffect, useId, useRef, useState, type ReactNode } from "react"
 import { showHiddenCharacters } from "../components/show-hidden-characters.js"
 import { useUserScope } from "../hooks/use-user-scope.js"
 import { useDecision, type ApprovalRequestsConnection } from "../index.js"
+import { Announcement } from "./announcement.js"
 import {
   ApprovalAnswer,
   ApprovalDetails,
@@ -101,7 +102,7 @@ function QueueItem({
     card.intent === "rejected"
       ? part.labels.rejectionFailed
       : part.labels.approvalFailed
-  const { title, description } = request.display
+  const { title, description } = card.request.display
   return (
     <li
       className={className("linea-queue-item", classNames.item)}
@@ -118,7 +119,7 @@ function QueueItem({
         >
           <Icon name="chevron" />
           <span className="linea-queue-title" dir="auto">
-            {showHiddenCharacters(title)}
+            {title}
           </span>{" "}
           <span className="linea-queue-state">
             {outcome ??
@@ -141,11 +142,16 @@ function QueueItem({
                 )}
                 dir="auto"
               >
-                {showHiddenCharacters(description)}
+                {description}
               </p>
             ) : null}
             <ApprovalDetails {...part} components={approval.components} />
-            <ApprovalAnswer {...part} components={approval.components} />
+            <ApprovalAnswer
+              {...part}
+              components={approval.components}
+              isReady={card.isReady}
+              pressGuardProps={card.pressGuardProps}
+            />
           </>
         ) : null}
       </div>
@@ -229,7 +235,7 @@ function Queue({
         {isLoading || hasFailed ? null : <span>{pending.length}</span>}
       </h2>
       {/* An answered request leaves the list, so its outcome is announced here. */}
-      <output className="linea-visually-hidden">
+      <Announcement>
         {latest ? (
           <AnsweredText
             request={latest}
@@ -237,7 +243,7 @@ function Queue({
             labels={cardText}
           />
         ) : null}
-      </output>
+      </Announcement>
       {isLoading ? (
         <output className="linea-note">{text.loading}</output>
       ) : null}

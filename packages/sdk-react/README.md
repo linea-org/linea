@@ -196,11 +196,29 @@ export function RefundCard({ request }: Pick<ApprovalCardProps, "request">) {
 }
 ```
 
-The built-in parts show hidden characters, such as ones that reverse the text, as codes. A part of your own shows the request as you draw it.
+An agent's text can hold characters that show nothing or reverse what is around them, and so mislead the person who approves. In the `request` a part receives, the title, description and details have them written as codes such as `[U+202E]`, so draw it as it is. The `request` you pass to the card is unchanged: use that one for a value you compare or put in a link.
+
+Anywhere else you draw such text yourself, as in a list from `useApprovalRequests` or the `render` of `ApprovalRequestCard`, use `showHiddenCharacters` from the main entry:
+
+```tsx
+import { showHiddenCharacters, useApprovalRequests } from "@linealabs/sdk-react"
+
+export function Titles() {
+  const { requests } = useApprovalRequests()
+  return requests.map(({ id, display }) => (
+    <li key={id}>{showHiddenCharacters(display.title)}</li>
+  ))
+}
+```
 
 ### 4. Only the hooks
 
 `useApprovalCard` is the state of the card with no markup: it keeps the comment, sends one answer at a time and remembers one that failed, for each request it is given. Its `status` is `pending`, `sending`, `failed`, `approved`, `rejected`, `timeout-decided` or `cancelled`; what a `timeout-decided` request came to is in `request.decision.outcome`. It needs no stylesheet.
+
+Two things keep your card as safe as the designed one:
+
+- **Draw `card.request`**, and not the request you passed. Its hidden characters are written as codes, as for a part of your own.
+- **Spread `card.pressGuardProps`** on the HTML element around your buttons. A mouse or touch press then counts only once they have been in the same place for a second, as in `ApprovalCard`. Show it with `isReady` and `aria-disabled`. Without these props every press counts at once, and one meant for what was there before can approve a request. They guard clicks, so answer in `onClick`. They are a `ref`, `onClickCapture` and `onPointerDownCapture`, so do not set those on that element yourself. Put nothing else in it that must work at once, such as a link.
 
 ```tsx
 import { useDecision, type ApprovalRequest } from "@linealabs/sdk-react"
@@ -214,14 +232,16 @@ export function Ticket({ request }: { request: ApprovalRequest }) {
   })
   return (
     <article>
-      <h2>{request.display.title}</h2>
+      <h2>{card.request.display.title}</h2>
       {card.status === "failed" ? <p role="alert">Not sent</p> : null}
-      <button
-        aria-disabled={!card.canDecide}
-        onClick={() => void card.decide("approved")}
-      >
-        Approve
-      </button>
+      <div {...card.pressGuardProps}>
+        <button
+          aria-disabled={!card.canDecide || !card.isReady}
+          onClick={() => void card.decide("approved")}
+        >
+          Approve
+        </button>
+      </div>
     </article>
   )
 }

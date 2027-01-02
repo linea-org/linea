@@ -600,21 +600,23 @@ function View({
       >
         {docked ? (
           <div key={docked.id} className="linea-dock-approval">
-            <div
-              className={
-                pending.length > 1 || (hasEnded && pending.length > 0)
-                  ? "linea-dock-count"
-                  : "linea-visually-hidden"
-              }
-            >
-              <h2 ref={dockHeading} tabIndex={-1}>
-                <output>{text.pending(pending.length)}</output>
-              </h2>
-              {hasEnded && pending.length > 0 ? (
-                <button type="button" onClick={showNext}>
-                  {text.showNext}
-                </button>
-              ) : null}
+            <div className="linea-visually-hidden-box">
+              <div
+                className={
+                  pending.length > 1 || (hasEnded && pending.length > 0)
+                    ? "linea-dock-count"
+                    : "linea-visually-hidden"
+                }
+              >
+                <h2 ref={dockHeading} tabIndex={-1}>
+                  <output>{text.pending(pending.length)}</output>
+                </h2>
+                {hasEnded && pending.length > 0 ? (
+                  <button type="button" onClick={showNext}>
+                    {text.showNext}
+                  </button>
+                ) : null}
+              </div>
             </div>
             <ApprovalCard
               {...approval}

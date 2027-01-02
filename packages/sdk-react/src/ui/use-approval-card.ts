@@ -4,11 +4,13 @@ import type {
   ApprovalRequest,
   DecideApprovalRequest,
 } from "@linealabs/sdk/user"
-import { useCallback, useRef, useState } from "react"
+import { useCallback, useMemo, useRef, useState } from "react"
+import { showHiddenCharactersIn } from "../components/show-hidden-characters.js"
 import { isUnmountAbort } from "../hooks/use-decision.js"
 import { useUserScope } from "../hooks/use-user-scope.js"
 import type { ApprovalRequestsConnection } from "../index.js"
 import { limitComment } from "./limit-comment.js"
+import { usePressGuard, type PressGuardProps } from "./use-press-guard.js"
 
 /** Where an approval card is, from `pending` to its outcome. What a `timeout-decided` request came to is in its `decision.outcome`. */
 export type ApprovalCardStatus =
@@ -30,6 +32,7 @@ export type ApprovalCardOptions = {
 
 /** What an approval card draws. `intent` is the answer being sent, sent or that failed to send. */
 export type ApprovalCardState = {
+  /** The request with the hidden characters in its `display` written as codes such as `[U+202E]`, so draw this one and not the one you passed. */
   request: ApprovalRequest
   status: ApprovalCardStatus
   intent: DecideApprovalRequest["decision"] | undefined
@@ -40,6 +43,10 @@ export type ApprovalCardState = {
   comment: string
   setComment: (comment: string) => void
   decide: (decision: DecideApprovalRequest["decision"]) => Promise<void>
+  /** False until the element with `pressGuardProps` has been in the same place for a second. Show it on your buttons with `aria-disabled`, not `disabled`. */
+  isReady: boolean
+  /** Spread it on the HTML element around your buttons, or a mouse or touch press meant for what was there before can answer. A press on them then counts only when `isReady`, and a keyboard press always. */
+  pressGuardProps: PressGuardProps
 }
 
 type Answer = {
@@ -73,6 +80,7 @@ export function resolveStatus(
 /**
  * The state behind {@link ApprovalCard}, for a card with your own markup. It keeps the comment and remembers a failed answer, so the user can try again.
  * It keeps these for each request, so one card can show one request after another. A comment stops at the 2048 bytes the API accepts.
+ * Draw the `request` it returns, whose text cannot hide or reverse anything, and put `pressGuardProps` around your buttons, so that a press meant for something else does not answer.
  *
  * @example
  * import { useDecision, type ApprovalRequest } from "@linealabs/sdk-react"
@@ -85,9 +93,15 @@ export function resolveStatus(
  *     onDecide: (input) => decide(request.id, input),
  *   })
  *   return (
- *     <button disabled={!card.canDecide} onClick={() => card.decide("approved")}>
- *       {card.status === "failed" ? "Try again" : "Approve"}
- *     </button>
+ *     <div {...card.pressGuardProps}>
+ *       <p>{card.request.display.title}</p>
+ *       <button
+ *         aria-disabled={!card.canDecide || !card.isReady}
+ *         onClick={() => void card.decide("approved")}
+ *       >
+ *         {card.status === "failed" ? "Try again" : "Approve"}
+ *       </button>
+ *     </div>
  *   )
  * }
  */
@@ -112,6 +126,11 @@ export function useApprovalCard({
   const answer = answers[id] ?? blank
   const sendingIds = useRef(new Set<string>())
   const status = resolveStatus(request, answer)
+  const { isReady, pressGuardProps } = usePressGuard(
+    id,
+    status,
+    status === "pending" || status === "sending" || status === "failed"
+  )
   const isConnected = connection === "ready"
   const canDecide = isConnected && (status === "pending" || status === "failed")
   const change = useCallback(
@@ -148,7 +167,7 @@ export function useApprovalCard({
     }
   }
   return {
-    request,
+    request: useMemo(() => showHiddenCharactersIn(request), [request]),
     status,
     intent: answer.intent,
     error: answer.error,
@@ -159,5 +178,7 @@ export function useApprovalCard({
     comment: answer.comment,
     setComment,
     decide,
+    isReady,
+    pressGuardProps,
   }
 }

@@ -13,6 +13,7 @@ import {
   ApprovalCard,
   useApprovalCard,
   type ApprovalCardActionsProps,
+  type ApprovalCardPartProps,
   type ApprovalCardProps,
   type ApprovalCardState,
 } from "../src/ui.js"
@@ -24,6 +25,21 @@ const second = anotherRequest(
   "Delete old contacts",
   "30000000-0000-4000-8000-00000000000a"
 )
+
+const misleading = {
+  ...waiting,
+  display: {
+    title: "Pay \u202Eecila",
+    description: "To\u200Bday",
+    // The second label spells out the code of the first one's hidden character.
+    details: { "T\u200Bo": "a\u200Bb", "T[U+200B]o": "c" },
+  },
+}
+const readable = {
+  title: "Pay [U+202E]ecila",
+  description: "To[U+200B]day",
+  details: { "T[U+200B]o": "a[U+200B]b", "T[U+200B]o (2)": "c" },
+}
 
 // An answer that stays on its way until the test settles it.
 function heldDecision() {
@@ -257,6 +273,22 @@ describe("ApprovalCard", () => {
     expect(text).toContain("200B")
   })
 
+  it("gives your own parts text with the hidden characters as codes", () => {
+    const Own = ({ request }: ApprovalCardPartProps) => (
+      <p>{JSON.stringify(request.display)}</p>
+    )
+    mountCard({
+      request: misleading,
+      components: { Header: Own, Details: Own, Deadline: Own, Actions: Own },
+    })
+    const drawn = screen.getAllByText(/^\{/)
+    expect(drawn).toHaveLength(4)
+    for (const { textContent } of drawn) {
+      expect(JSON.parse(textContent)).toEqual(readable)
+    }
+    expect(misleading.display.title).toBe("Pay \u202Eecila")
+  })
+
   it("adds your class names to its own, and takes your words", () => {
     const { container } = mountCard({
       classNames: { root: "mine", approve: "go" },
@@ -289,9 +321,9 @@ describe("ApprovalCard", () => {
   })
 })
 
-describe("a press on an ApprovalCard", () => {
-  // Where the answer area is on the screen, and how far its page is scrolled.
-  let top = 0
+// Where the answer area is on the screen.
+let top = 0
+function fixPlace() {
   beforeEach(() => {
     top = 500
     vi.useFakeTimers()
@@ -304,10 +336,14 @@ describe("a press on an ApprovalCard", () => {
     vi.restoreAllMocks()
     document.documentElement.scrollTop = 0
   })
+}
+const wait = (ms: number) => act(() => vi.advanceTimersByTimeAsync(ms))
+const isReady = () =>
+  button("Approve").getAttribute("aria-disabled") === "false"
 
-  const wait = (ms: number) => act(() => vi.advanceTimersByTimeAsync(ms))
-  const isReady = () =>
-    button("Approve").getAttribute("aria-disabled") === "false"
+describe("a press on an ApprovalCard", () => {
+  fixPlace()
+
   function mount() {
     const onDecide = vi.fn(() => Promise.resolve())
     return { onDecide, ...mountCard({ onDecide }) }
@@ -463,5 +499,92 @@ describe("useApprovalCard", () => {
     act(() => card?.setComment("a and b"))
     await held.refuse()
     expect(screen.getByText("a and b")).toBeTruthy()
+  })
+
+  it("returns text with the hidden characters as codes, and the same object until the request changes", () => {
+    const shown: ApprovalCardState["request"][] = []
+    function Own() {
+      const card = useApprovalCard({
+        request: misleading,
+        onDecide: () => Promise.resolve(),
+      })
+      shown.push(card.request)
+      return <button onClick={() => card.setComment("a")}>Comment</button>
+    }
+    render(<Own />)
+    fireEvent.click(button("Comment"))
+    expect(shown[0]).toEqual({ ...misleading, display: readable })
+    expect(new Set(shown).size).toBe(1)
+  })
+})
+
+describe("a press on buttons of your own", () => {
+  fixPlace()
+
+  function mount({ isGuarded = true } = {}) {
+    const onDecide = vi.fn(() => Promise.resolve())
+    function Own({ isOpen = true, request = waiting }) {
+      const card = useApprovalCard({ request, onDecide })
+      if (!isOpen) return null
+      return (
+        <div {...(isGuarded ? card.pressGuardProps : undefined)}>
+          <button
+            aria-disabled={!card.canDecide || !card.isReady}
+            onClick={() => void card.decide("approved")}
+          >
+            Approve
+          </button>
+        </div>
+      )
+    }
+    const view = render(<Own />)
+    return {
+      onDecide,
+      update: (props: Parameters<typeof Own>[0]) =>
+        view.rerender(<Own {...props} />),
+    }
+  }
+
+  it("counts once they have been in the same place for a second", async () => {
+    const { onDecide } = mount()
+    act(() => press(button("Approve")))
+    expect(isReady()).toBe(false)
+    await wait(1_300)
+    expect(isReady()).toBe(true)
+    top = 300
+    act(() => press(button("Approve")))
+    expect(onDecide).not.toHaveBeenCalled()
+    await wait(1_300)
+    await act(async () => press(button("Approve")))
+    expect(onDecide).toHaveBeenCalledOnce()
+  })
+
+  it("counts at once from the keyboard", async () => {
+    const { onDecide } = mount()
+    await act(async () => fireEvent.click(button("Approve")))
+    expect(onDecide).toHaveBeenCalledOnce()
+  })
+
+  it.each([
+    { what: "another request came", props: { request: second } },
+    { what: "they were taken away and came back", props: { isOpen: false } },
+  ])("does not count just after $what", async ({ props }) => {
+    const { onDecide, update } = mount()
+    await wait(1_300)
+    expect(isReady()).toBe(true)
+    update(props)
+    if ("isOpen" in props) {
+      await wait(1_300)
+      update({})
+    }
+    expect(isReady()).toBe(false)
+    act(() => press(button("Approve")))
+    expect(onDecide).not.toHaveBeenCalled()
+  })
+
+  it("counts at once without the guard, as before", async () => {
+    const { onDecide } = mount({ isGuarded: false })
+    await act(async () => press(button("Approve")))
+    expect(onDecide).toHaveBeenCalledOnce()
   })
 })

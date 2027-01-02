@@ -1,3 +1,5 @@
+import type { ApprovalRequest } from "@linealabs/sdk/user"
+
 // Characters that render as nothing or reorder their neighbours, bidi controls included.
 const HIDDEN = String.raw`[\p{Cc}\p{Default_Ignorable_Code_Point}\p{Zl}\p{Zp}\uFFF9-\uFFFB]`
 
@@ -36,7 +38,17 @@ const ORDINARY = [
 
 const ORDINARY_OR_HIDDEN = new RegExp(`(${ORDINARY})|${HIDDEN}`, "gu")
 
-/** Writes each hidden character as its code, such as [U+202E]. React escapes the result. */
+/**
+ * Writes each character that shows nothing, or that reverses the text around it, as its code, such as `[U+202E]`. Ordinary text in any language, and emoji, stay as they are.
+ * Use it where you draw text from an agent yourself, so that the text cannot mislead the reader. Text that went through it before does not change again.
+ *
+ * @example
+ * import { showHiddenCharacters, type ApprovalRequest } from "@linealabs/sdk-react"
+ *
+ * export function Title({ request }: { request: ApprovalRequest }) {
+ *   return <h3>{showHiddenCharacters(request.display.title)}</h3>
+ * }
+ */
 export function showHiddenCharacters(value: string): string {
   return value.replace(
     ORDINARY_OR_HIDDEN,
@@ -44,4 +56,37 @@ export function showHiddenCharacters(value: string): string {
       ordinary ??
       `[U+${match.codePointAt(0)!.toString(16).toUpperCase().padStart(4, "0")}]`
   )
+}
+
+function showHiddenCharactersInDetails(
+  details: Record<string, string>
+): Record<string, string> {
+  const shown = new Map<string, string>()
+  for (const [label, value] of Object.entries(details)) {
+    const text = showHiddenCharacters(label)
+    // A label can spell out the code of another's hidden character. Neither may take the other's place.
+    let unique = text
+    for (let count = 2; shown.has(unique); count += 1) {
+      unique = `${text} (${count})`
+    }
+    shown.set(unique, showHiddenCharacters(value))
+  }
+  return Object.fromEntries(shown)
+}
+
+/** The request with everything in its `display` put through {@link showHiddenCharacters}. */
+export function showHiddenCharactersIn(
+  request: ApprovalRequest
+): ApprovalRequest {
+  const { title, description, details } = request.display
+  return {
+    ...request,
+    display: {
+      title: showHiddenCharacters(title),
+      ...(description !== undefined && {
+        description: showHiddenCharacters(description),
+      }),
+      ...(details && { details: showHiddenCharactersInDetails(details) }),
+    },
+  }
 }

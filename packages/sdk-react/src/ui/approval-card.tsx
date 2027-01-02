@@ -12,9 +12,9 @@ import {
   type ComponentType,
   type ReactNode,
 } from "react"
-import { showHiddenCharacters } from "../components/show-hidden-characters.js"
 import { useUserScope } from "../hooks/use-user-scope.js"
 import { useDecision } from "../index.js"
+import { Announcement } from "./announcement.js"
 import {
   defaultApprovalCardLabels,
   type ApprovalCardLabels,
@@ -29,7 +29,6 @@ import {
   type ApprovalCardStatus,
 } from "./use-approval-card.js"
 import { useIsScrollable } from "./use-is-scrollable.js"
-import { usePressGuard } from "./use-press-guard.js"
 
 /** Your class names for the parts of an approval card, added to the built-in ones. */
 export type ApprovalCardClassNames = Partial<
@@ -52,6 +51,7 @@ export type ApprovalCardClassNames = Partial<
 
 /** What each replaceable part receives: the request, its answer so far, how to answer, and the card's `labels` and `classNames`. */
 export type ApprovalCardPartProps = {
+  /** The request with the hidden characters in its `display` written as codes such as `[U+202E]`, so a part can draw its text as it is. */
   request: ApprovalRequest
   status: ApprovalCardStatus
   /** The answer being sent, sent or that failed to send. */
@@ -170,8 +170,8 @@ function Details({
     <dl className={className("linea-approval-details", classNames.details)}>
       {Object.entries(request.display.details).map(([label, value]) => (
         <div key={label}>
-          <dt dir="auto">{showHiddenCharacters(label)}</dt>
-          <dd dir="auto">{showHiddenCharacters(value)}</dd>
+          <dt dir="auto">{label}</dt>
+          <dd dir="auto">{value}</dd>
         </div>
       ))}
     </dl>
@@ -248,7 +248,7 @@ function Actions({
   return (
     <div className={className("linea-approval-actions", classNames.actions)}>
       <span id={titleId} hidden>
-        {showHiddenCharacters(request.display.title)}
+        {request.display.title}
       </span>
       {buttons.map(({ decision, text, busy }) => {
         const isSending = status === "sending" && intent === decision
@@ -291,28 +291,27 @@ function Outcome(props: Readonly<ApprovalCardPartProps>): ReactNode {
 /** The bottom of the card: the comment and buttons, or what came of them. */
 export function ApprovalAnswer({
   components = {},
+  isReady,
+  pressGuardProps,
   ...part
 }: Readonly<
-  ApprovalCardPartProps & { components?: ApprovalCardComponents }
+  ApprovalCardPartProps &
+    Pick<ApprovalCardState, "isReady" | "pressGuardProps"> & {
+      components?: ApprovalCardComponents
+    }
 >): ReactNode {
-  const { request, status, intent, labels, classNames } = part
-  const answer = useRef<HTMLDivElement>(null)
+  const { status, intent, labels, classNames } = part
   const isSettled = outcomeLabel(part, labels) !== undefined
-  const { isReady, guardPress, notePress } = usePressGuard(
-    answer,
-    request.id,
-    status,
-    !isSettled
-  )
-  const keepsFocus = useRef(false)
+  // The answer area, while the user is on its buttons.
+  const focused = useRef<HTMLElement>(null)
   const wasOpen = useRef(!isSettled)
   const CommentPart = components.Comment ?? Comment
   const ActionsPart = components.Actions ?? Actions
   const OutcomePart = components.Outcome ?? Outcome
   useEffect(() => {
     // The buttons the user was on are gone, so their place goes to the outcome.
-    if (isSettled && keepsFocus.current) answer.current?.focus()
-    keepsFocus.current = false
+    if (isSettled) focused.current?.focus()
+    focused.current = null
   }, [isSettled])
   let announcement: string | undefined
   if (status === "sending") {
@@ -322,19 +321,17 @@ export function ApprovalAnswer({
   }
   return (
     <div
-      ref={answer}
+      {...pressGuardProps}
       className="linea-approval-answer"
       tabIndex={-1}
-      onClickCapture={guardPress}
-      onPointerDownCapture={notePress}
-      onFocus={() => {
-        keepsFocus.current = !isSettled
+      onFocus={({ currentTarget }) => {
+        focused.current = isSettled ? null : currentTarget
       }}
       onBlur={() => {
-        keepsFocus.current = false
+        focused.current = null
       }}
     >
-      <output className="linea-visually-hidden">{announcement}</output>
+      <Announcement>{announcement}</Announcement>
       {isSettled ? (
         <OutcomePart {...part} />
       ) : (
@@ -392,7 +389,7 @@ function CardView({
   const DeadlinePart = components.Deadline ?? Deadline
   const isOpen = outcomeLabel(part, part.labels) === undefined
   const name = HeaderPart
-    ? { "aria-label": showHiddenCharacters(title) }
+    ? { "aria-label": title }
     : { "aria-labelledby": titleId }
   return (
     <article
@@ -419,7 +416,7 @@ function CardView({
               className={className("linea-approval-title", classNames.title)}
               dir="auto"
             >
-              {showHiddenCharacters(title)}
+              {title}
             </h3>
             {description ? (
               <p
@@ -429,7 +426,7 @@ function CardView({
                 )}
                 dir="auto"
               >
-                {showHiddenCharacters(description)}
+                {description}
               </p>
             ) : null}
           </header>
@@ -437,7 +434,12 @@ function CardView({
         <ApprovalDetails {...part} components={components} />
       </section>
       {isOpen ? <DeadlinePart {...part} /> : null}
-      <ApprovalAnswer {...part} components={components} />
+      <ApprovalAnswer
+        {...part}
+        components={components}
+        isReady={card.isReady}
+        pressGuardProps={card.pressGuardProps}
+      />
     </article>
   )
 }
