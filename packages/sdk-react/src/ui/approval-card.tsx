@@ -25,6 +25,7 @@ import {
 } from "./approval-card-labels.js"
 import { className } from "./class-name.js"
 import { Icon } from "./icons.js"
+import { RequestBar } from "./request-bar.js"
 import { formatTime, useIsInBrowser, useNow } from "./time.js"
 import {
   isOpenStatus,
@@ -405,7 +406,9 @@ function CardView({
   const card = useApprovalAnswer(options)
   const titleId = useId()
   const body = useRef<HTMLElement>(null)
-  const isScrollable = useIsScrollable(body)
+  const note = useRef<HTMLParagraphElement>(null)
+  const isScrollable = useIsScrollable(body, note)
+  const isOpen = isOpenStatus(card.status)
   const part = useCardParts(card, { labels, classNames })
   const { title, description } = part.display
   const HeaderPart = components.Header
@@ -454,9 +457,17 @@ function CardView({
           </header>
         )}
         <ApprovalDetails {...part} components={components} />
+        {isOpen && isScrollable ? (
+          <p ref={note} className="linea-approval-more" aria-hidden="true">
+            {part.labels.scrollForMore}
+          </p>
+        ) : null}
       </section>
-      {isOpenStatus(card.status) ? <DeadlinePart {...part} /> : null}
+      {isOpen ? <DeadlinePart {...part} /> : null}
       <ApprovalAnswer {...part} components={components} />
+      {isOpen ? (
+        <RequestBar title={title} label={part.labels.scrollForMore} />
+      ) : null}
     </article>
   )
 }

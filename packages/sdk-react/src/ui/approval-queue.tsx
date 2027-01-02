@@ -25,7 +25,9 @@ import {
 import type { ApprovalCardLabels } from "./approval-card-labels.js"
 import { className } from "./class-name.js"
 import { Icon } from "./icons.js"
+import { RequestBar } from "./request-bar.js"
 import {
+  isOpenStatus,
   resolveStatus,
   useApprovalAnswer,
   type ApprovalAnswerState,
@@ -128,6 +130,7 @@ function QueueItem({
   const card = useApprovalAnswer({ request, connection, onDecide, onError })
   const bodyId = useId()
   const labels = resolveLabels(approval.labels)
+  const title = showHiddenCharacters(request.display.title)
   const outcome = outcomeLabel(card, labels)
   const failure =
     card.intent === "rejected" ? labels.rejectionFailed : labels.approvalFailed
@@ -147,7 +150,7 @@ function QueueItem({
         >
           <Icon name="chevron" />
           <span className="linea-queue-title" dir="auto">
-            {showHiddenCharacters(request.display.title)}
+            {title}
           </span>{" "}
           <span className="linea-queue-state">
             {outcome ??
@@ -162,6 +165,9 @@ function QueueItem({
       <div id={bodyId} className="linea-queue-body" hidden={!isOpen}>
         {isOpen ? <QueueItemBody card={card} approval={approval} /> : null}
       </div>
+      {isOpen && isOpenStatus(card.status) ? (
+        <RequestBar title={title} label={labels.scrollForMore} />
+      ) : null}
     </li>
   )
 }

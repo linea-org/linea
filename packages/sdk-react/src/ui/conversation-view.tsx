@@ -49,6 +49,7 @@ import { useApprovalFeed } from "./use-approval-feed.js"
 import { useDockedRequest } from "./use-docked-request.js"
 import { useIsMounted } from "./use-is-mounted.js"
 import { useIsomorphicLayoutEffect } from "./use-isomorphic-layout-effect.js"
+import { useRequestRoom } from "./use-request-room.js"
 import { useUnsentMessages, type UnsentMessage } from "./use-unsent-messages.js"
 
 /** The conversation's own words. Its approvals and runs have `labels` of their own. */
@@ -394,6 +395,7 @@ function View({
   const hasLookedForReply = useRef(false)
   const input = useRef<HTMLTextAreaElement>(null)
   const dock = useRef<HTMLDivElement>(null)
+  const requestRoom = useRequestRoom(dock, docked?.id)
   const dockHeading = useRef<HTMLHeadingElement>(null)
   const turns = useRef<HTMLDivElement>(null)
   const isInDock = useRef(false)
@@ -598,6 +600,7 @@ function View({
       <div
         ref={dock}
         className={className("linea-dock", classNames.dock)}
+        style={requestRoom}
         data-attached={docked !== undefined}
         onFocus={() => {
           isInDock.current = true

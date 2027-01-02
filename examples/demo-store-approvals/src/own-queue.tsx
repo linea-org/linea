@@ -12,6 +12,7 @@ import {
 import { useEffect, useRef } from "react"
 import { AgentFlag } from "./agents"
 import { FigureFirst } from "./figure-first"
+import { useScrollNote } from "./scroll-note"
 
 /** Only the hooks: none of the SDK's markup or styles. */
 export function OwnQueue({
@@ -20,6 +21,7 @@ export function OwnQueue({
   const { requests, connection, error } = useApprovalRequests()
   const { decide } = useDecision()
   useEffect(() => onError(error), [error, onError])
+  useScrollNote()
   const waiting = requests.filter(({ status }) => status === "pending")
   return (
     <section className="tickets" aria-label="Requests">

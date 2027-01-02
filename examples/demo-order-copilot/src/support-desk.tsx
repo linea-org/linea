@@ -49,7 +49,6 @@ const messageView = {
 
 const approvalClasses = {
   root: "slip",
-  title: "sticky-title",
   actions: "slip-actions",
 }
 

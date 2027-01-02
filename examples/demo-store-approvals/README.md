@@ -28,8 +28,8 @@ Open http://localhost:4112. Set `PORT` to use another port.
 The Hooks look spreads `approveButtonProps` and `rejectButtonProps` on its buttons, so it ignores a press
 just after they appeared or moved, as the SDK's own cards do. It draws `display`, in which hidden characters show.
 
-In every look, the title of an open request stays in sight while the page scrolls
-(`demo-kit/src/theme.css`).
+In every look, the title of an open request stays in sight while the page scrolls, and a line says when part of it
+is out of view. The SDK's own cards do this. The Hooks look draws its own, so it does it in `src/scroll-note.ts`.
 
 ## Try
 

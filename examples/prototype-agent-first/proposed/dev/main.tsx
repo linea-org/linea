@@ -1,5 +1,5 @@
 // The demo's frame around the developer's page: the bar on top is not part of the proposal.
-import { DemoBar, useScrollNote } from "linea-demo-kit"
+import { DemoBar } from "linea-demo-kit"
 import { useEffect, useRef, useState } from "react"
 import { createRoot } from "react-dom/client"
 import "linea-demo-kit/theme.css"
@@ -17,7 +17,6 @@ function openTab(path: string): void {
 }
 
 function Controls() {
-  useScrollNote()
   const [losesNextResult, setLosesNextResult] = useState(false)
   const [isDark, setIsDark] = useState(
     () => matchMedia("(prefers-color-scheme: dark)").matches

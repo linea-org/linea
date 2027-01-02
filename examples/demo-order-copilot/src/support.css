@@ -293,10 +293,6 @@
 
 /* The request, on the same paper as the order but with a border that asks for an answer */
 .support .slip {
-  /* Keeps its text for screen readers inside the part of the chat that scrolls. */
-  position: relative;
-  /* Not hidden, and with no box around the request below: its title then stays in sight down to the buttons. */
-  overflow: clip;
   max-width: none;
   margin-block: 0.75rem;
   border: 2px solid var(--demo-accent);
@@ -309,19 +305,6 @@
     [data-status="failed"]
   ) {
   border: 1px solid var(--demo-line-strong);
-}
-
-.slip :is(.linea-approval-body, .linea-approval-header) {
-  display: contents;
-}
-
-/* Let the approval heading stick to CopilotKit's outer message scroller. */
-.support-chat .cpk\:overflow-y-auto:has(.slip) {
-  overflow: clip;
-}
-
-.support-chat :has(> .cpk\:overflow-y-auto .slip) {
-  scroll-padding-block-start: 6.5rem;
 }
 
 /* Keep focused decisions above the composer, which otherwise overlays the messages. */
@@ -341,20 +324,10 @@
 }
 
 .slip .linea-approval-title {
-  padding: 1rem 1rem 0.25rem;
   font-size: 1.5rem;
   font-weight: 800;
   line-height: 1.875rem;
   letter-spacing: -0.02em;
-}
-
-.slip .linea-approval-title:last-child {
-  padding-bottom: 0.875rem;
-}
-
-.slip .linea-approval-header .linea-approval-description {
-  margin: 0;
-  padding: 0 1rem 0.875rem;
 }
 
 .slip .linea-approval-details dd {
@@ -449,15 +422,13 @@
 
 /* Small enough for the whole request to fit on a phone. */
 @media (max-width: 40rem), (max-height: 40rem) {
-  .slip .linea-approval-title {
-    padding-top: 0.75rem;
-    font-size: 1.25rem;
-    line-height: 1.5rem;
+  .slip .linea-approval-header {
+    padding-block: 0.75rem 0.5rem;
   }
 
-  .slip .linea-approval-title:last-child,
-  .slip .linea-approval-header .linea-approval-description {
-    padding-bottom: 0.5rem;
+  .slip .linea-approval-title {
+    font-size: 1.25rem;
+    line-height: 1.5rem;
   }
 
   .slip-actions {

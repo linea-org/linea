@@ -270,8 +270,6 @@
 }
 
 .shop .linea-dock-approval {
-  /* Its comment and buttons have room around them. */
-  --request-min: 17rem;
   padding-bottom: 0.75rem;
 }
 
@@ -336,10 +334,7 @@
 /* The team page */
 .shop .linea-approvals {
   position: relative;
-  /* The title of an open request stays at the top. */
-  scroll-padding-top: 6.5rem;
-  --scroll-padding: 2.5rem;
-  padding-block: var(--scroll-padding);
+  padding-block: 2.5rem;
 }
 
 .shop .linea-queue-heading {

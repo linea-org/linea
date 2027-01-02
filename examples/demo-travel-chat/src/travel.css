@@ -681,12 +681,22 @@
   }
 }
 
-@media (max-height: 30rem) {
-  /* Room for a flight with its time and route, above the buttons. */
-  .travel .linea-dock-approval {
-    --request-min: 14.5rem;
+/* The new time shows whole next to the buttons. */
+@media (max-width: 48rem) {
+  .change [data-flight] {
+    padding-top: 0.125rem;
   }
 
+  .change [data-flight] dt {
+    line-height: 1rem;
+  }
+
+  .change [data-flight] b {
+    line-height: 1.375rem;
+  }
+}
+
+@media (max-height: 30rem) {
   .ticket-actions {
     padding-block: 0.25rem 0.5rem;
   }
